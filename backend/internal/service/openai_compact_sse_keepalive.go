@@ -86,6 +86,17 @@ func startOpenAISSEKeepaliveWithPayload(c *gin.Context, key string, interval tim
 
 	state := getOrCreateOpenAISSEKeepaliveState(c, key)
 	originalWriter := c.Writer
+	// A nested compact attempt shares the request state with its outer
+	// heartbeat. Unwrap that heartbeat writer before writing under state.mu;
+	// otherwise its Stop/Write methods would acquire the same mutex again.
+	heartbeatWriter := originalWriter
+	for {
+		wrapped, ok := heartbeatWriter.(*openAISSEKeepaliveWriter)
+		if !ok || wrapped.k == nil || wrapped.k.state != state {
+			break
+		}
+		heartbeatWriter = wrapped.ResponseWriter
+	}
 	alreadyWritten := originalWriter.Written()
 	writtenSize := -1
 	if alreadyWritten {
@@ -93,7 +104,7 @@ func startOpenAISSEKeepaliveWithPayload(c *gin.Context, key string, interval tim
 	}
 	k := &openAISSEKeepalive{
 		state:   state,
-		writer:  originalWriter,
+		writer:  heartbeatWriter,
 		payload: payload,
 		stop:    make(chan struct{}),
 	}
@@ -102,7 +113,7 @@ func startOpenAISSEKeepaliveWithPayload(c *gin.Context, key string, interval tim
 	if state.active != nil {
 		state.active.markStoppedLocked()
 	}
-	state.writer = originalWriter
+	state.writer = heartbeatWriter
 	state.active = k
 	// A concurrency-wait keepalive may already have committed an SSE 200 before
 	// the upstream attempt starts. Preserve that response state.
@@ -123,7 +134,7 @@ func startOpenAISSEKeepaliveWithPayload(c *gin.Context, key string, interval tim
 	}
 	state.mu.Unlock()
 
-	wrappedWriter := &openAISSEKeepaliveWriter{ResponseWriter: originalWriter, k: k}
+	wrappedWriter := &openAISSEKeepaliveWriter{ResponseWriter: heartbeatWriter, k: k}
 	c.Writer = wrappedWriter
 
 	var reqDone <-chan struct{}
