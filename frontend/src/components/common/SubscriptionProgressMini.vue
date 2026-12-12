@@ -1,33 +1,28 @@
 <template>
   <div v-if="subscriptionFeatureEnabled && hasActiveSubscriptions" class="relative" ref="containerRef">
-    <!-- Mini Progress Display -->
+    <!-- PlanMiniBar: 72-96px compact capsule -->
     <button
       @click="toggleTooltip"
-      class="flex cursor-pointer items-center gap-2 rounded-xl bg-purple-50 px-3 py-1.5 transition-colors hover:bg-purple-100 dark:bg-purple-900/20 dark:hover:bg-purple-900/30"
+      class="flex h-7 min-w-[76px] max-w-[96px] cursor-pointer items-center justify-between gap-1.5 rounded-full border border-gray-200 bg-gray-100 px-2.5 transition-colors hover:border-gray-300 dark:border-dark-700 dark:bg-dark-800 dark:hover:border-dark-600"
       :title="t('subscriptionProgress.viewDetails')"
     >
-      <Icon name="creditCard" size="sm" class="text-purple-600 dark:text-purple-400" />
-      <div class="flex items-center gap-1.5">
-        <!-- Combined progress indicator -->
-        <div class="flex items-center gap-0.5">
-          <div
-            v-for="(sub, index) in displaySubscriptions.slice(0, 3)"
-            :key="index"
-            class="h-2 w-2 rounded-full"
-            :class="getProgressDotClass(sub)"
-          ></div>
-        </div>
-        <span class="text-xs font-medium text-purple-700 dark:text-purple-300">
-          {{ activeSubscriptions.length }}
-        </span>
+      <div class="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-dark-700">
+        <div
+          class="h-1 rounded-full transition-all duration-150"
+          :class="topSubscriptionBarClass"
+          :style="{ width: topSubscriptionWidth }"
+        ></div>
       </div>
+      <span class="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-gray-700 dark:text-dark-200">
+        {{ topSubscriptionLabel }}
+      </span>
     </button>
 
     <!-- Hover/Click Tooltip -->
     <transition name="dropdown">
       <div
         v-if="tooltipOpen"
-        class="absolute right-0 z-50 mt-2 w-[340px] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl dark:border-dark-700 dark:bg-dark-800"
+        class="absolute right-0 z-50 mt-2 w-[320px] overflow-hidden rounded-lg border border-gray-200 bg-paper-surface shadow-glass dark:border-dark-700 dark:bg-dark-900"
       >
         <div class="border-b border-gray-100 p-3 dark:border-dark-700">
           <h3 class="text-sm font-semibold text-gray-900 dark:text-white">
@@ -180,7 +175,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Icon from '@/components/icons/Icon.vue'
 import { useSubscriptionStore } from '@/stores'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import type { UserSubscription } from '@/types'
@@ -208,6 +202,31 @@ const displaySubscriptions = computed(() => {
   })
 })
 
+const topSubscription = computed(() => displaySubscriptions.value[0])
+
+const topSubscriptionPct = computed(() => {
+  const sub = topSubscription.value
+  if (!sub || isUnlimited(sub)) return 100
+  return Math.min(Math.round(getMaxUsagePercentage(sub)), 100)
+})
+
+const topSubscriptionWidth = computed(() => `${topSubscriptionPct.value}%`)
+
+const topSubscriptionLabel = computed(() => {
+  const sub = topSubscription.value
+  if (!sub) return '0%'
+  if (isUnlimited(sub)) return '∞'
+  return `${topSubscriptionPct.value}%`
+})
+
+const topSubscriptionBarClass = computed(() => {
+  const sub = topSubscription.value
+  if (!sub || isUnlimited(sub)) return 'bg-primary-500'
+  const pct = topSubscriptionPct.value
+  if (pct >= 90) return 'bg-red-600'
+  return 'bg-primary-500'
+})
+
 function getMaxUsagePercentage(sub: UserSubscription): number {
   const percentages: number[] = []
   if (sub.group?.daily_limit_usd) {
@@ -228,17 +247,6 @@ function isUnlimited(sub: UserSubscription): boolean {
     !sub.group?.weekly_limit_usd &&
     !sub.group?.monthly_limit_usd
   )
-}
-
-function getProgressDotClass(sub: UserSubscription): string {
-  // Unlimited subscriptions get a special color
-  if (isUnlimited(sub)) {
-    return 'bg-primary-500'
-  }
-  const maxPercentage = getMaxUsagePercentage(sub)
-  if (maxPercentage >= 90) return 'bg-red-500'
-  if (maxPercentage >= 70) return 'bg-orange-500'
-  return 'bg-primary-500'
 }
 
 function getProgressBarClass(used: number | undefined, limit: number | null | undefined): string {

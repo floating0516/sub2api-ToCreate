@@ -32,7 +32,7 @@
         </div>
 
         <!-- Markdown mode with TOC -->
-        <div v-else-if="isMarkdownMode" class="flex h-full overflow-hidden">
+        <div v-else-if="isMarkdownMode" class="relative flex h-full overflow-hidden">
           <!-- TOC Sidebar -->
           <aside
             v-show="tocVisible"
@@ -74,7 +74,8 @@
           <!-- Content -->
           <div
             ref="markdownContainer"
-            class="markdown-page-content flex-1 h-full overflow-auto p-6 md:p-10"
+            class="markdown-page-content h-full min-w-0 flex-1 overflow-auto"
+            :class="{ 'pt-14': !tocVisible && tocItems.length }"
             v-html="renderedHtml"
             @scroll="onContentScroll"
           ></div>
@@ -539,8 +540,8 @@ onUnmounted(() => {
 
 .custom-embed-shell {
   @apply relative;
-  @apply h-full w-full overflow-hidden rounded-2xl;
-  @apply bg-gradient-to-b from-gray-50 to-white dark:from-dark-900 dark:to-dark-950;
+  @apply h-full w-full overflow-hidden rounded-lg;
+  background: var(--bg);
   @apply p-0;
 }
 
@@ -563,13 +564,19 @@ onUnmounted(() => {
 
 <style>
 .markdown-page-content {
-  line-height: 1.7;
-  color: inherit;
+  padding-inline: max(1.25rem, calc((100% - 46rem) / 2));
+  padding-bottom: 3rem;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--fg);
+  overflow-wrap: anywhere;
 }
-.markdown-page-content h1 { @apply text-3xl font-bold mt-8 mb-4 pb-2 border-b border-gray-200 dark:border-dark-600; }
-.markdown-page-content h2 { @apply text-2xl font-bold mt-6 mb-3; }
-.markdown-page-content h3 { @apply text-xl font-semibold mt-5 mb-2; }
-.markdown-page-content h4 { @apply text-lg font-semibold mt-4 mb-2; }
+.markdown-page-content:not(.pt-14) { padding-top: 1.75rem; }
+.markdown-page-content :is(h1, h2, h3, h4) { font-weight: 560; scroll-margin-top: 3.5rem; }
+.markdown-page-content h1 { @apply mb-5 text-2xl; }
+.markdown-page-content h2 { @apply mb-3 mt-8 text-xl; }
+.markdown-page-content h3 { @apply mb-2 mt-6 text-lg; }
+.markdown-page-content h4 { @apply mb-2 mt-4 text-base; }
 .markdown-page-content p { @apply mb-4; }
 .markdown-page-content ul { @apply list-disc pl-6 mb-4; }
 .markdown-page-content ol { @apply list-decimal pl-6 mb-4; }
@@ -581,25 +588,19 @@ onUnmounted(() => {
 .markdown-page-content th { @apply border border-gray-300 dark:border-dark-500 px-3 py-2 bg-gray-50 dark:bg-dark-700 font-semibold text-left; }
 .markdown-page-content td { @apply border border-gray-300 dark:border-dark-500 px-3 py-2; }
 .markdown-page-content code { @apply bg-gray-100 dark:bg-dark-700 px-1.5 py-0.5 rounded text-sm font-mono; }
-.markdown-page-content pre { @apply bg-gray-900 dark:bg-dark-900 text-gray-100 p-4 rounded-lg overflow-x-auto my-4 relative; }
+.markdown-page-content pre {
+  @apply relative my-4 overflow-x-auto rounded-lg border px-4 pb-4 pt-10 font-mono tabular-nums;
+  background: var(--card);
+  border-color: var(--border);
+}
 .markdown-page-content pre code { @apply bg-transparent p-0 text-inherit; }
 .markdown-page-content hr { @apply my-6 border-gray-200 dark:border-dark-600; }
 
-.copy-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 4px 10px;
-  font-size: 12px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.15);
-  color: #e2e8f0;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.2s, background 0.2s;
-  font-family: inherit;
+.markdown-page-content .copy-btn {
+  @apply absolute right-2 top-2 cursor-pointer rounded border px-2 py-1 font-sans text-xs transition-colors;
+  color: var(--subtle);
+  background: var(--surface);
+  border-color: var(--border);
 }
-.copy-btn:hover { background: rgba(255, 255, 255, 0.25); }
-pre:hover .copy-btn { opacity: 1; }
+.markdown-page-content .copy-btn:hover { color: var(--fg); }
 </style>

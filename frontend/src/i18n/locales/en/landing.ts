@@ -40,7 +40,11 @@ export default {
       backHome: 'Back to home',
       authEyebrow: 'Sign in',
       authHeadline: 'Sign in with email',
-      authDescription: 'Use the same email to create an account if you do not have one yet.'
+      authDescription: 'Use the same email to create an account if you do not have one yet.',
+      modelsLine: 'Claude · GPT · Gemini · Grok · DeepSeek',
+      startNow: 'Get started',
+      copyEndpoint: 'Copy',
+      copiedEndpoint: 'Copied'
     },
     // User-focused value proposition
     heroSubtitle: 'One key, multiple models',

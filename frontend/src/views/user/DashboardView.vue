@@ -595,24 +595,24 @@ onMounted(refreshDashboard)
 
 <style scoped>
 .dashboard-page {
-  --dashboard-border: rgba(42, 47, 40, 0.12);
-  --dashboard-text: #262823;
-  --dashboard-muted: #6f726c;
-  --dashboard-subtle: #999b94;
-  --dashboard-surface: #fffefb;
-  --dashboard-surface-subtle: #f6f4ef;
-  --dashboard-surface-active: #fffefb;
-  --dashboard-body-text: #3e413b;
-  --dashboard-accent: #aa7149;
-  --dashboard-accent-deep: #895634;
-  --dashboard-divider: rgba(42, 47, 40, 0.1);
-  --dashboard-skeleton: #eeebe3;
+  --dashboard-border: var(--border, #e8e6dc);
+  --dashboard-text: var(--fg, #141413);
+  --dashboard-muted: var(--subtle, #5e5d59);
+  --dashboard-subtle: var(--muted, #87867f);
+  --dashboard-surface: var(--surface, #ffffff);
+  --dashboard-surface-subtle: var(--card, #f0eee6);
+  --dashboard-surface-active: var(--surface, #ffffff);
+  --dashboard-body-text: var(--fg, #141413);
+  --dashboard-accent: var(--accent, #c6613f);
+  --dashboard-accent-deep: #ad4f30;
+  --dashboard-divider: var(--border, #e8e6dc);
+  --dashboard-skeleton: var(--card, #f0eee6);
   display: grid;
-  gap: 20px;
+  gap: 16px;
   width: 100%;
   color: var(--dashboard-text);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-  transition: background-color 180ms ease, color 180ms ease;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+  transition: background-color 150ms ease, color 150ms ease;
   letter-spacing: 0;
 }
 
@@ -620,12 +620,12 @@ onMounted(refreshDashboard)
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  border: 1px solid #fecaca;
+  min-height: 38px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
   border-radius: 8px;
-  background: #fff7f7;
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
   padding: 8px 12px;
-  color: #b42318;
+  color: var(--danger);
   font-size: 13px;
 }
 
@@ -636,47 +636,53 @@ onMounted(refreshDashboard)
 
 .dashboard-card {
   border: 1px solid var(--dashboard-border);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--dashboard-surface);
-  box-shadow: 0 1px 2px rgb(17 24 39 / 2%);
-  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+  box-shadow: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.dashboard-metric-card {
+  background: var(--dashboard-surface-subtle);
 }
 
 .dashboard-metric-card:hover {
-  border-color: rgba(170, 113, 73, 0.28);
-  box-shadow: 0 8px 20px rgba(42, 47, 40, 0.05);
+  border-color: color-mix(in srgb, var(--dashboard-text) 22%, var(--dashboard-border));
+  box-shadow: none;
 }
 
 .dashboard-metric-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
+  gap: 12px;
 }
 
 .dashboard-metric-card {
   display: flex;
-  height: 160px;
+  height: 152px;
   min-width: 0;
   flex-direction: column;
   overflow: hidden;
-  padding: 17px 20px 14px;
+  padding: 15px 17px 13px;
 }
 
 .dashboard-metric-label {
   color: var(--dashboard-muted);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
-  line-height: 18px;
+  line-height: 17px;
 }
 
 .dashboard-metric-value {
-  margin-top: 5px;
+  margin-top: 6px;
   overflow: hidden;
   color: var(--dashboard-text);
-  font-size: 28px;
+  font-family: ui-monospace, "IBM Plex Mono", "Geist Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 24px;
   font-variant-numeric: tabular-nums;
   font-weight: 650;
-  line-height: 34px;
+  letter-spacing: 0;
+  line-height: 30px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -829,10 +835,10 @@ onMounted(refreshDashboard)
 
 .dashboard-title-row h2 {
   color: var(--dashboard-text);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 22px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 20px;
 }
 
 .dashboard-info {
@@ -955,9 +961,10 @@ onMounted(refreshDashboard)
 }
 
 .dashboard-segmented button.active {
-  background: #f8f1ea;
-  color: var(--dashboard-accent-deep);
-  box-shadow: 0 1px 2px rgb(137 86 52 / 8%);
+  background: var(--dashboard-surface);
+  color: var(--dashboard-text);
+  border: 1px solid var(--dashboard-border);
+  box-shadow: none;
 }
 
 .dashboard-select-shell {
@@ -1010,18 +1017,18 @@ onMounted(refreshDashboard)
 }
 
 :global(html.dark .dashboard-page) {
-  --dashboard-border: rgba(240, 238, 230, 0.12);
-  --dashboard-text: #f1eee7;
-  --dashboard-muted: #b6b7b0;
-  --dashboard-subtle: #858981;
-  --dashboard-surface: #232620;
-  --dashboard-surface-subtle: #1b1d19;
-  --dashboard-surface-active: #232620;
-  --dashboard-body-text: #d8d5ce;
-  --dashboard-accent: #d09a71;
-  --dashboard-accent-deep: #e3b48f;
-  --dashboard-divider: rgba(240, 238, 230, 0.1);
-  --dashboard-skeleton: #343730;
+  --dashboard-border: #30302e;
+  --dashboard-text: #faf9f5;
+  --dashboard-muted: #b0aea5;
+  --dashboard-subtle: #87867f;
+  --dashboard-surface: #161615;
+  --dashboard-surface-subtle: #1f1e1d;
+  --dashboard-surface-active: #161615;
+  --dashboard-body-text: #faf9f5;
+  --dashboard-accent: #c6613f;
+  --dashboard-accent-deep: #d07d5c;
+  --dashboard-divider: #30302e;
+  --dashboard-skeleton: #1f1e1d;
   color-scheme: dark;
 }
 
@@ -1031,8 +1038,12 @@ onMounted(refreshDashboard)
   box-shadow: none;
 }
 
+:global(html.dark .dashboard-metric-card) {
+  background: var(--dashboard-surface-subtle);
+}
+
 :global(html.dark .dashboard-metric-card:hover) {
-  border-color: rgba(208, 154, 113, 0.35);
+  border-color: #42413e;
   box-shadow: none;
 }
 
@@ -1041,8 +1052,8 @@ onMounted(refreshDashboard)
 }
 
 :global(html.dark .dashboard-segmented button.active) {
-  background: #3a2a1c;
-  color: #e3b48f;
+  background: var(--dashboard-surface);
+  color: var(--dashboard-text);
 }
 
 :global(html.dark .dashboard-select-shell select) {

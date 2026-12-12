@@ -221,6 +221,12 @@ export default {
     contentModeration: '内容审计',
     promptAudit: '提示词审计',
     auditLogs: '操作日志',
+    sectionWorkspace: '工作台',
+    sectionBilling: '计费',
+    sectionDocs: '文档',
+    moreBilling: '兑换与订单',
+    moreTools: '更多功能',
+    dailyCheckin: '每日签到',
   },
 
   // Auth

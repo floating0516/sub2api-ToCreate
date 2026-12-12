@@ -221,6 +221,12 @@ export default {
     contentModeration: 'Content Moderation',
     promptAudit: 'Prompt Audit',
     auditLogs: 'Audit Logs',
+    sectionWorkspace: 'Workspace',
+    sectionBilling: 'Billing',
+    sectionDocs: 'Docs',
+    moreBilling: 'Redeem & Orders',
+    moreTools: 'More',
+    dailyCheckin: 'Daily Check-in',
   },
 
   // Auth

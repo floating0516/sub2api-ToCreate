@@ -17,9 +17,8 @@
           v-for="toast in toasts"
           :key="toast.id"
           :class="[
-            'pointer-events-auto min-w-[320px] max-w-md overflow-hidden rounded-lg shadow-lg',
-            'bg-white dark:bg-dark-800',
-            'border-l-4',
+            'pointer-events-auto min-w-[280px] max-w-sm overflow-hidden rounded-lg border border-gray-200 bg-paper-surface shadow-glass dark:border-dark-700 dark:bg-dark-900',
+            'border-l-2',
             getBorderColor(toast.type)
           ]"
         >

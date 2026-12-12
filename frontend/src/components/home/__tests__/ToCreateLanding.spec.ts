@@ -1,17 +1,17 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ToCreateLanding from '@/components/home/ToCreateLanding.vue'
 import zhLanding from '@/i18n/locales/zh/landing'
 
-const { getPublicPlans } = vi.hoisted(() => ({
-  getPublicPlans: vi.fn(),
+const { appStore } = vi.hoisted(() => ({
+  appStore: {
+    cachedPublicSettings: {} as Record<string, unknown>,
+  },
 }))
 
-vi.mock('@/api/payment', () => ({
-  paymentAPI: {
-    getPublicPlans,
-  },
+vi.mock('@/stores/app', () => ({
+  useAppStore: () => appStore,
 }))
 
 vi.mock('vue-i18n', async (importOriginal) => {
@@ -19,10 +19,7 @@ vi.mock('vue-i18n', async (importOriginal) => {
   return {
     ...actual,
     useI18n: () => ({
-      t: (key: string, params?: { n?: number }) => {
-        if (key === 'home.pricing.validityDays') {
-          return `${params?.n ?? 0} 天`
-        }
+      t: (key: string) => {
         const parts = key.split('.')
         let current: unknown = zhLanding
         for (const part of parts) {
@@ -60,58 +57,36 @@ function mountLanding(isAuthenticated = false) {
         },
         LocaleSwitcher: { template: '<div />' },
         Icon: { template: '<span />' },
-        EmailFirstAuthDialog: { template: '<div data-testid="email-auth-stub" />' },
+        EmailFirstAuthDialog: {
+          props: ['open'],
+          template: '<div data-testid="email-auth-stub" :data-open="String(open)" />',
+        },
       },
     },
   })
 }
 
-describe('ToCreateLanding pricing', () => {
+describe('ToCreateLanding minimal Warm Ink layout', () => {
   beforeEach(() => {
-    getPublicPlans.mockReset().mockResolvedValue({
-      data: [
-        {
-          id: 20,
-          name: 'GPT Pro 日卡',
-          description: '低门槛体验档，1 天内最多可用 $50 额度。',
-          price: 6.9,
-          validity_days: 1,
-          validity_unit: 'days',
-          features: ['1 天有效，最多可用 $50 额度', '支付宝按人民币结算'],
-          sort_order: 10,
-        },
-        {
-          id: 22,
-          name: 'GPT Pro 标准周卡',
-          description: '推荐档，适合一周连续开发，最高可用 $350 额度。',
-          price: 39.9,
-          validity_days: 7,
-          validity_unit: 'days',
-          features: ['7 天有效，每日 $50、每周 $350'],
-          sort_order: 30,
-        },
-      ],
-    })
+    appStore.cachedPublicSettings = {
+      api_base_url: 'https://api.lihe.chat',
+    }
   })
 
-  it('renders live plan prices and the recommended weekly plan', async () => {
-    const wrapper = mountLanding()
-    await flushPromises()
+  it('renders minimal single-screen hero with endpoint snippet and opens auth dialog', async () => {
+    const wrapper = mountLanding(false)
 
-    expect(wrapper.text()).toContain('当前在售价格')
-    expect(wrapper.text()).toContain('GPT Pro 日卡')
-    expect(wrapper.text()).toContain('¥6.90')
-    expect(wrapper.text()).toContain('GPT Pro 标准周卡')
-    expect(wrapper.text()).toContain('¥39.90')
-    expect(wrapper.text()).toContain('推荐')
-    expect(wrapper.text()).not.toContain('支付宝按人民币结算')
+    expect(wrapper.text()).toContain('测试站')
+    expect(wrapper.text()).toContain('统一 AI 网关')
+    expect(wrapper.text()).toContain('https://api.lihe.chat/v1')
+
+    await wrapper.get('[data-testid="landing-primary-cta"]').trigger('click')
+    expect(wrapper.get('[data-testid="email-auth-stub"]').attributes('data-open')).toBe('true')
   })
 
-  it('sends signed-in visitors to the matching purchase plan', async () => {
+  it('routes authenticated users directly to their dashboard', () => {
     const wrapper = mountLanding(true)
-    await flushPromises()
-
-    const buyLinks = wrapper.findAll('.tc-plan-action')
-    expect(buyLinks.some((link) => link.attributes('href') === '/purchase?tab=subscription&plan_id=22')).toBe(true)
+    const links = wrapper.findAll('a')
+    expect(links.some((link) => link.attributes('href') === '/dashboard')).toBe(true)
   })
 })

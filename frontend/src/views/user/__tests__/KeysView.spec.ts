@@ -322,6 +322,16 @@ describe('user KeysView column settings', () => {
     isCurrentStep.mockReturnValue(false)
   })
 
+  it('opens row actions from the keyboard and dismisses them with Escape', async () => {
+    const wrapper = await mountView()
+    const trigger = wrapper.get('[aria-haspopup="menu"]')
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    await trigger.trigger('keydown', { key: 'ArrowDown' })
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+    await wrapper.get('[role="menu"]').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+  })
+
   it.each([
     { initialStatus: 'quota_exhausted', status: 'active', formStatus: 'active' },
     { initialStatus: 'inactive', status: 'inactive', formStatus: 'inactive' },
@@ -334,6 +344,7 @@ describe('user KeysView column settings', () => {
     listKeys.mockResolvedValueOnce({ items: [key], total: 1, page: 1, page_size: 20, pages: 1 })
     updateKey.mockResolvedValue({ ...key, status, quota_used: 0 })
     const wrapper = await mountView()
+    await wrapper.get('[aria-haspopup="menu"]').trigger('click')
     await getButtonByText(wrapper, 'common.edit').trigger('click')
     await wrapper.get('[data-tour="key-form-name"]').setValue('Unsaved name')
     const statusSelect = wrapper.findAllComponents({ name: 'Select' })
@@ -390,6 +401,7 @@ describe('user KeysView column settings', () => {
     })
     const wrapper = await mountView()
 
+    await wrapper.get('[aria-haspopup="menu"]').trigger('click')
     const importAction = wrapper.get('[data-test="lihe-import-button"]')
     expect(importAction.text()).toContain('Import to chat site')
     expect(importAction.attributes('href')).toBe(
@@ -421,19 +433,23 @@ describe('user KeysView column settings', () => {
     })
 
     const wrapper = await mountView()
-    const actions = wrapper.findAll('[data-test="lihe-import-button"]')
-
-    expect(actions).toHaveLength(2)
-    expect(actions.map((action) => action.attributes('href'))).toEqual([
+    const targets = []
+    for (const trigger of wrapper.findAll('[aria-haspopup="menu"]')) {
+      await trigger.trigger('click')
+      targets.push(wrapper.get('[data-test="lihe-import-button"]').attributes('href'))
+      await trigger.trigger('click')
+    }
+    expect(targets).toEqual([
       'https://lihe.chat/login?redirect_to=%2Fconnect%2Flihe%3Fapi_key_id%3D1%26reconnect%3D1',
       'https://lihe.chat/login?redirect_to=%2Fconnect%2Flihe%3Fapi_key_id%3D2%26reconnect%3D1',
     ])
-    expect(actions.map((action) => action.attributes('href')).join(' ')).not.toContain('sk-')
+    expect(targets.join(' ')).not.toContain('sk-')
   })
 
   it('does not load or show the Lihe Chat import action while disabled', async () => {
     const wrapper = await mountView()
 
+    await wrapper.get('[aria-haspopup="menu"]').trigger('click')
     expect(wrapper.find('[data-test="lihe-import-button"]').exists()).toBe(false)
     expect(getLiheIntegration).not.toHaveBeenCalled()
   })
@@ -733,6 +749,7 @@ describe('user KeysView column settings', () => {
       expect(optionIds(wrapper)).toEqual([1])
       expect(groupSelect(wrapper).props('modelValue')).toBeNull()
       await wrapper.get('[data-test="close-dialog"]').trigger('click')
+      await wrapper.get('[aria-haspopup="menu"]').trigger('click')
       await getButtonByText(wrapper, 'common.edit').trigger('click')
       expect(wrapper.find('[data-tour="key-form-provider"]').exists()).toBe(false)
       expect(optionIds(wrapper)).toHaveLength(12)

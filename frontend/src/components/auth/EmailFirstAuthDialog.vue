@@ -1078,43 +1078,37 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   border: 0;
-  background: rgba(39, 35, 30, 0.34);
-  backdrop-filter: blur(8px) saturate(0.85);
-  animation: email-auth-backdrop-in 180ms ease-out both;
+  background: rgba(20, 20, 19, 0.42);
+  animation: email-auth-backdrop-in 150ms ease-out both;
 }
 
 :global(html.dark .email-auth-backdrop) {
-  background: rgba(12, 13, 11, 0.62);
+  background: rgba(0, 0, 0, 0.65);
 }
 
 .email-auth-dialog {
-  --auth-bg: #fffefb;
-  --auth-surface: #fbfaf7;
-  --auth-ink: #2c2c2c;
-  --auth-muted: #9a9080;
-  --auth-subtle: #b0a898;
-  --auth-line: rgba(61, 54, 47, 0.13);
-  --auth-brand: #c4956a;
-  --auth-brand-deep: #a87d5a;
-  --auth-brand-soft: #f7f2ec;
-  --auth-danger: #b45050;
+  --auth-bg: #ffffff;
+  --auth-surface: #faf9f5;
+  --auth-ink: #141413;
+  --auth-muted: #5e5d59;
+  --auth-subtle: #87867f;
+  --auth-line: #e8e6dc;
+  --auth-brand: #c6613f;
+  --auth-brand-deep: #ad4f30;
+  --auth-brand-soft: #f0eee6;
+  --auth-danger: #bf4d43;
   position: relative;
   z-index: 1;
-  width: min(432px, calc(100vw - 32px));
-  min-height: 568px;
+  width: min(410px, calc(100vw - 32px));
+  min-height: 440px;
   overflow: hidden;
-  padding: 34px 38px 22px;
-  border: 1px solid rgba(69, 58, 48, 0.12);
-  border-radius: 20px;
+  padding: 26px 28px 20px;
+  border: 1px solid var(--auth-line);
+  border-radius: 8px;
   color: var(--auth-ink);
-  background:
-    radial-gradient(circle at 50% -13%, rgba(218, 184, 153, 0.23), transparent 170px),
-    var(--auth-bg);
-  box-shadow:
-    0 36px 90px rgba(35, 29, 24, 0.22),
-    0 8px 26px rgba(35, 29, 24, 0.1),
-    inset 0 1px rgba(255, 255, 255, 0.85);
-  animation: email-auth-dialog-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  background: var(--auth-bg);
+  box-shadow: 0 14px 36px -10px rgba(20, 20, 19, 0.16);
+  animation: email-auth-dialog-in 160ms ease-out both;
 }
 
 .email-auth-layer.is-embedded .email-auth-dialog {
@@ -1130,24 +1124,19 @@ onBeforeUnmount(() => {
 }
 
 :global(html.dark .email-auth-dialog) {
-  --auth-bg: #232620;
-  --auth-surface: #2a2d27;
-  --auth-ink: #f1eee7;
-  --auth-muted: #b6b7b0;
-  --auth-subtle: #858981;
-  --auth-line: rgba(240, 238, 230, 0.12);
-  --auth-brand: #d09a71;
-  --auth-brand-deep: #c08a60;
-  --auth-brand-soft: #3a2a1c;
-  --auth-danger: #e07a7a;
-  border-color: rgba(240, 238, 230, 0.12);
-  background:
-    radial-gradient(circle at 50% -13%, rgba(208, 154, 113, 0.16), transparent 170px),
-    var(--auth-bg);
-  box-shadow:
-    0 36px 90px rgba(0, 0, 0, 0.46),
-    0 8px 26px rgba(0, 0, 0, 0.25),
-    inset 0 1px rgba(255, 255, 255, 0.06);
+  --auth-bg: #161615;
+  --auth-surface: #0f0f0e;
+  --auth-ink: #faf9f5;
+  --auth-muted: #b0aea5;
+  --auth-subtle: #87867f;
+  --auth-line: #30302e;
+  --auth-brand: #c6613f;
+  --auth-brand-deep: #d07d5c;
+  --auth-brand-soft: #1f1e1d;
+  --auth-danger: #e07a72;
+  border-color: #30302e;
+  background: var(--auth-bg);
+  box-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.58);
 }
 
 :global(html.dark .email-auth-layer.is-embedded .email-auth-dialog) {
@@ -1187,62 +1176,58 @@ onBeforeUnmount(() => {
 
 .email-auth-brand {
   position: relative;
-  width: 57px;
-  height: 57px;
+  width: 30px;
+  height: 30px;
   display: grid;
-  margin: 2px auto 19px;
-  border: 1px solid rgba(185, 130, 88, 0.2);
-  border-radius: 16px;
-  color: #a8754f;
-  background: linear-gradient(145deg, #f5e9dc, #ead5c2);
-  box-shadow: 0 9px 22px rgba(151, 103, 67, 0.13), inset 0 1px rgba(255, 255, 255, 0.72);
+  margin: 0 auto 14px;
+  border: 1px solid var(--auth-line);
+  border-radius: 6px;
+  color: var(--auth-brand);
+  background: var(--auth-brand-soft);
   place-items: center;
 }
 
 .email-auth-brand img {
-  width: 38px;
-  height: 38px;
-  border-radius: 7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
   object-fit: contain;
 }
 
 .email-auth-orbit {
-  position: absolute;
-  width: 72px;
-  height: 24px;
-  border: 1px solid color-mix(in srgb, var(--auth-brand) 25%, transparent);
-  border-radius: 50%;
+  display: none;
 }
 
-.email-auth-orbit-one { transform: rotate(27deg); }
-.email-auth-orbit-two { transform: rotate(-27deg); }
+.email-auth-orbit-one { transform: none; }
+.email-auth-orbit-two { transform: none; }
 
 .email-auth-stage {
-  min-height: 340px;
-  animation: email-auth-stage-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  min-height: 280px;
+  animation: email-auth-stage-in 150ms ease-out both;
 }
 
 .email-auth-copy {
-  margin-bottom: 23px;
+  margin-bottom: 18px;
   text-align: center;
 }
 
 .email-auth-copy > p,
 .email-auth-progress > p {
-  margin: 0 0 8px;
-  color: var(--auth-brand);
-  font-size: 9px;
-  font-weight: 760;
+  margin: 0 0 6px;
+  color: var(--auth-subtle);
+  font-family: ui-monospace, "IBM Plex Mono", "Geist Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
   text-transform: uppercase;
 }
 
 .email-auth-copy h2,
 .email-auth-progress h2 {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 29px;
-  font-weight: 500;
-  line-height: 1.12;
+  font-size: 22px;
+  font-weight: 540;
+  letter-spacing: 0;
+  line-height: 1.2;
 }
 
 .email-auth-copy > span,
@@ -1283,23 +1268,21 @@ onBeforeUnmount(() => {
 .email-auth-confirm-label { margin-top: 12px; }
 
 .email-auth-input-shell {
-  height: 47px;
+  height: 40px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 13px;
+  gap: 9px;
+  padding: 0 12px;
   border: 1px solid var(--auth-line);
-  border-radius: 10px;
+  border-radius: 8px;
   color: var(--auth-subtle);
   background: var(--auth-surface);
-  box-shadow: inset 0 1px 2px rgba(54, 44, 36, 0.025);
-  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  transition: border-color 150ms ease, background 150ms ease;
 }
 
 .email-auth-input-shell:focus-within {
-  border-color: rgba(181, 126, 84, 0.55);
+  border-color: var(--auth-ink);
   background: var(--auth-bg);
-  box-shadow: 0 0 0 3px rgba(185, 130, 88, 0.09);
 }
 
 .email-auth-input-shell.is-error,
@@ -1370,32 +1353,30 @@ onBeforeUnmount(() => {
 
 .email-auth-primary {
   width: 100%;
-  height: 47px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 8px;
   border: 0;
-  border-radius: 10px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--auth-brand), var(--auth-brand-deep));
-  box-shadow: 0 9px 19px rgba(137, 89, 53, 0.16), inset 0 1px rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  color: var(--solid-fg, #faf9f5);
+  background: var(--solid, #141413);
   cursor: pointer;
-  font-size: 12px;
-  font-weight: 700;
-  transition: filter 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: opacity 150ms ease;
 }
 
 :global(html.dark .email-auth-primary) {
-  color: #fff;
-  background: linear-gradient(135deg, var(--auth-brand), var(--auth-brand-deep));
-  box-shadow: 0 9px 19px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255, 255, 255, 0.18);
+  color: #141413;
+  background: #faf9f5;
 }
 
 .email-auth-choice {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 8px;
 }
 
 .email-auth-choice.is-single {
@@ -1404,19 +1385,19 @@ onBeforeUnmount(() => {
 
 .email-auth-secondary {
   width: 100%;
-  height: 47px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 10px;
+  gap: 8px;
+  border: 1px solid var(--auth-line);
+  border-radius: 8px;
   color: var(--auth-ink);
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--auth-bg);
   cursor: pointer;
-  font-size: 12px;
-  font-weight: 700;
-  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: border-color 150ms ease, background 150ms ease;
 }
 
 .email-auth-primary:disabled,

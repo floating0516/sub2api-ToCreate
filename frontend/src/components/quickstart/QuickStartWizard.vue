@@ -6,7 +6,7 @@
           <Icon name="terminal" size="lg" :stroke-width="2" />
         </div>
         <div>
-          <h1 class="text-2xl font-bold text-gray-950 dark:text-white">
+          <h1 class="page-title">
             {{ t('quickStart.title') }}
           </h1>
           <p class="mt-1 max-w-2xl text-sm leading-6 text-gray-600 dark:text-dark-300">
@@ -634,7 +634,7 @@
         </div>
         <div
           v-else
-          class="quickstart-faq-content overflow-hidden rounded-lg border border-gray-200 bg-white p-5 text-gray-800 dark:border-dark-600 dark:bg-dark-900 dark:text-dark-100 md:p-7"
+          class="quickstart-faq-content mx-auto max-w-3xl overflow-x-auto py-4 text-sm text-[var(--fg)]"
           v-html="faqHtml"
         ></div>
       </div>
@@ -1185,11 +1185,13 @@ onUnmounted(() => {
 }
 
 .quickstart-faq-content :deep(h1) {
-  @apply mb-4 mt-2 border-b border-gray-200 pb-3 text-2xl font-bold dark:border-dark-600;
+  @apply mb-4 mt-2 text-2xl;
+  font-weight: 560;
 }
 
 .quickstart-faq-content :deep(h2) {
-  @apply mb-3 mt-8 text-xl font-bold;
+  @apply mb-3 mt-8 text-xl;
+  font-weight: 560;
 }
 
 .quickstart-faq-content :deep(h3) {
@@ -1245,7 +1247,9 @@ onUnmounted(() => {
 }
 
 .quickstart-faq-content :deep(pre) {
-  @apply my-4 overflow-x-auto rounded-lg bg-gray-950 p-4 text-gray-100;
+  @apply my-4 overflow-x-auto rounded-lg border p-4 font-mono tabular-nums;
+  background: var(--card);
+  border-color: var(--border);
 }
 
 .quickstart-faq-content :deep(pre code) {

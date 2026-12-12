@@ -40,7 +40,11 @@ export default {
       backHome: '返回首页',
       authEyebrow: '登录',
       authHeadline: '使用邮箱登录',
-      authDescription: '没有账户时，可用同一邮箱注册。'
+      authDescription: '没有账户时，可用同一邮箱注册。',
+      modelsLine: 'Claude · GPT · Gemini · Grok · DeepSeek',
+      startNow: '开始使用',
+      copyEndpoint: '复制',
+      copiedEndpoint: '已复制'
     },
     // 新增：面向用户的价值主张
     heroSubtitle: '一个密钥，调用多个模型',
