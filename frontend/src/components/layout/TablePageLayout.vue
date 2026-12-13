@@ -7,12 +7,16 @@
     ]"
   >
     <!-- 固定区域：操作按钮 -->
-    <div v-if="$slots.actions" class="layout-section-fixed">
+    <header v-if="title" class="layout-section-fixed management-heading">
+      <h1>{{ title }}</h1>
+      <slot name="actions" />
+    </header>
+    <div v-else-if="$slots.actions" class="layout-section-fixed">
       <slot name="actions" />
     </div>
 
     <!-- 固定区域：搜索和过滤器 -->
-    <div v-if="$slots.filters" class="layout-section-fixed">
+    <div v-if="$slots.filters" class="layout-section-fixed layout-filters">
       <slot name="filters" />
     </div>
 
@@ -36,6 +40,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 
 withDefaults(defineProps<{
+  title?: string
   contentVariant?: 'table' | 'cards'
 }>(), {
   contentVariant: 'table'

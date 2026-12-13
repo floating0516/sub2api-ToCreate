@@ -1,0 +1,100 @@
+<template>
+  <div class="trend-explorer">
+    <div class="trend-plot">
+      <div class="trend-modes" role="group" :aria-label="t('dashboard.tokenUsageTrend')">
+        <button v-for="mode in modes" :key="mode" type="button" :aria-pressed="view === mode" @click="view = mode">
+          {{ t('dashboard.overview.' + mode) }}
+        </button>
+        <span v-if="visibleTotal" class="trend-total">{{ compact(visibleTotal) }} Token</span>
+      </div>
+      <DashboardTrendChart :labels="labels" :series="visible" :loading="loading" :share="view === 'share'" />
+    </div>
+    <aside class="trend-key">
+      <header>
+        <strong>{{ title }}</strong>
+        <span class="font-mono">{{ visible.length }}/{{ series.length }}</span>
+        <button type="button" :disabled="!hidden.size" :title="t('common.reset')" :aria-label="t('common.reset')" @click="hidden.clear()">
+          <Icon name="refresh" size="sm" />
+        </button>
+      </header>
+      <ol v-if="rows.length">
+        <li v-for="(row, index) in rows" :key="row.label">
+          <label :title="row.label + ' · ' + row.total.toLocaleString()">
+            <span class="dashboard-legend-rank sr-only">{{ index + 1 }}</span>
+            <input type="checkbox" :checked="!hidden.has(row.label)" :style="{ accentColor: row.color }"
+              :disabled="visible.length === 1 && !hidden.has(row.label)" @change="toggle(row.label)" />
+            <span class="truncate">{{ row.label }}</span>
+            <span class="trend-share">{{ hidden.has(row.label) || !visibleTotal ? '-' : (row.total / visibleTotal * 100).toFixed(1) + '%' }}</span>
+            <i :style="{ background: row.color }" />
+          </label>
+        </li>
+      </ol>
+      <p v-else class="text-[var(--muted)]">{{ loading ? t('common.loading') : t('common.noData') }}</p>
+    </aside>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Icon from '@/components/icons/Icon.vue'
+import DashboardTrendChart, { type DashboardTrendSeries } from './DashboardTrendChart.vue'
+
+const props = defineProps<{ labels: string[]; series: DashboardTrendSeries[]; loading?: boolean; title: string }>()
+const { t } = useI18n()
+const modes = ['trend', 'share'] as const
+const view = ref<typeof modes[number]>('trend')
+const hidden = ref(new Set<string>())
+const rows = computed(() => props.series.map(row => ({
+  ...row, total: row.total ?? row.values.reduce((sum, value) => sum + value, 0)
+})))
+const visible = computed(() => rows.value.filter(row => !hidden.value.has(row.label)))
+const visibleTotal = computed(() => visible.value.reduce((sum, row) => sum + row.total, 0))
+const compact = (n: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 }).format(n)
+
+watch(() => props.series.map(row => row.label), (labels) => {
+  for (const label of hidden.value) if (!labels.includes(label)) hidden.value.delete(label)
+  if (!visible.value.length) hidden.value.clear()
+})
+
+function toggle(label: string) {
+  if (hidden.value.has(label)) hidden.value.delete(label)
+  else if (visible.value.length > 1) hidden.value.add(label)
+}
+</script>
+
+<style scoped>
+.trend-explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(208px, 22%);
+  gap: 22px;
+  margin-top: 18px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.trend-plot { min-width: 0; }
+.trend-plot :deep(.dashboard-trend-stage) { height: clamp(290px, 38vh, 420px); min-height: 0; }
+.trend-modes, .trend-key header, .trend-key label { display: flex; align-items: center; gap: 10px; }
+.trend-modes { gap: 18px; margin-bottom: 8px; }
+.trend-modes button { color: var(--subtle); padding-block: 5px; border-bottom: 2px solid transparent; }
+.trend-modes button[aria-pressed=true] { color: var(--fg); border-color: var(--accent); }
+.trend-total, .trend-share { margin-left: auto; font-family: ui-monospace, monospace; color: var(--subtle); white-space: nowrap; }
+.trend-key { min-width: 0; padding-left: 18px; border-left: 1px solid var(--border); }
+.trend-key header { color: var(--muted); margin-bottom: 8px; }
+.trend-key strong { color: var(--fg); font-weight: 600; font-size: 14px; }
+.trend-key button { margin-left: auto; padding: 7px; color: var(--fg); }
+.trend-key button:disabled { opacity: .35; }
+.trend-key ol { max-height: clamp(290px, 38vh, 420px); overflow-y: auto; }
+.trend-key label { cursor: pointer; gap: 8px; min-height: 34px; padding-right: 3px; }
+.trend-key label:hover { background: var(--card); }
+.trend-key label:has(input:not(:checked)) { color: var(--muted); }
+.trend-key input { width: 13px; height: 13px; flex: none; }
+.trend-key i { flex: none; height: 7px; width: 7px; border-radius: 50%; }
+@media (max-width: 850px) {
+  .trend-explorer { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .trend-plot :deep(.dashboard-trend-stage) { height: 240px; }
+  .trend-key { padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--border); }
+  .trend-key ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); column-gap: 22px; max-height: 200px; }
+  .trend-key li { min-width: 0; }
+}
+</style>

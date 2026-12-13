@@ -1,304 +1,93 @@
 <template>
   <AppLayout>
-    <div class="space-y-6">
-      <!-- Loading State -->
-      <div v-if="loading" class="flex items-center justify-center py-12">
-        <LoadingSpinner />
-      </div>
-
+    <div class="admin-overview">
+      <header class="management-heading">
+        <h1>{{ t('admin.dashboard.title') }}</h1>
+        <div class="flex flex-wrap items-center gap-3">
+          <button v-if="canUseBatchImage" class="btn btn-ghost" :title="t('admin.dashboard.batchImageDesc')" @click="router.push('/batch-image')">
+            <Icon name="sparkles" size="sm" />{{ t('admin.dashboard.batchImage') }}
+          </button>
+          <button class="btn btn-ghost" :title="t('admin.dashboard.groupPricingDesc')" @click="router.push('/admin/groups')">
+            <Icon name="grid" size="sm" />{{ t('admin.dashboard.groupPricing') }}
+          </button>
+          <button class="btn btn-secondary" :title="t('common.refresh')" :disabled="chartsLoading" @click="loadDashboardStats">
+            <Icon name="refresh" size="sm" :class="{ 'animate-spin': chartsLoading }" />
+          </button>
+        </div>
+      </header>
+      <div v-if="loading" class="flex justify-center py-12"><LoadingSpinner /></div>
       <template v-else-if="stats">
-        <!-- Row 1: Core Stats -->
-        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <!-- Total API Keys -->
-          <div class="card p-4">
-            <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-blue-100 p-2 dark:bg-blue-900/30">
-                <Icon name="key" size="md" class="text-blue-600 dark:text-blue-400" :stroke-width="2" />
-              </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {{ t('admin.dashboard.apiKeys') }}
-                </p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white">
-                  {{ stats.total_api_keys }}
-                </p>
-                <p class="text-xs text-green-600 dark:text-green-400">
-                  {{ stats.active_api_keys }} {{ t('common.active') }}
-                </p>
+        <dl class="overview-kpis">
+          <div>
+            <dt>{{ t('admin.dashboard.todayRequests') }}</dt>
+            <dd>{{ formatNumber(stats.today_requests) }}</dd>
+            <small>{{ t('common.total') }} {{ formatNumber(stats.total_requests) }}</small>
+          </div>
+          <div>
+            <dt>{{ t('admin.dashboard.todayTokens') }}</dt>
+            <dd>{{ formatTokens(stats.today_tokens) }}</dd>
+            <small>{{ t('admin.dashboard.totalTokens') }} {{ formatTokens(stats.total_tokens) }}</small>
+          </div>
+          <div>
+            <dt>{{ t('admin.dashboard.performance') }}</dt>
+            <dd>{{ formatTokens(stats.rpm) }} <span>RPM</span></dd>
+            <small>{{ formatTokens(stats.tpm) }} TPM</small>
+          </div>
+          <div>
+            <dt>{{ t('admin.dashboard.avgResponse') }}</dt>
+            <dd>{{ formatDuration(stats.average_duration_ms) }}</dd>
+            <small>{{ t('admin.dashboard.activeUsers') }} {{ stats.active_users }}</small>
+          </div>
+        </dl>
+
+        <div class="overview-charts">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2>{{ t('admin.dashboard.tokenUsageTrend') }}</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <DateRangePicker v-model:start-date="startDate" v-model:end-date="endDate" @change="onDateRangeChange" />
+              <div class="w-28">
+                <Select v-model="granularity" :options="granularityOptions" :aria-label="t('admin.dashboard.granularity')" @change="loadChartData" />
               </div>
             </div>
           </div>
+          <TrendExplorer :labels="bucketLabels" :series="tokenSeries" :loading="chartsLoading" :title="t('admin.dashboard.tokens')" />
 
-          <!-- Service Accounts -->
-          <div class="card p-4">
-            <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-purple-100 p-2 dark:bg-purple-900/30">
-                <Icon name="server" size="md" class="text-purple-600 dark:text-purple-400" :stroke-width="2" />
-              </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {{ t('admin.dashboard.accounts') }}
-                </p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white">
-                  {{ stats.total_accounts }}
-                </p>
-                <p class="text-xs">
-                  <span class="text-green-600 dark:text-green-400"
-                    >{{ stats.normal_accounts }} {{ t('common.active') }}</span
-                  >
-                  <span v-if="stats.error_accounts > 0" class="ml-1 text-red-500"
-                    >{{ stats.error_accounts }} {{ t('common.error') }}</span
-                  >
-                </p>
-              </div>
+          <dl class="overview-breakdown">
+            <div>
+              <dt>{{ t('admin.dashboard.apiKeys') }}</dt>
+              <dd>{{ stats.total_api_keys }} · {{ stats.active_api_keys }} {{ t('common.active') }}</dd>
             </div>
-          </div>
-
-          <!-- Today Requests -->
-          <div class="card p-4">
-            <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-green-100 p-2 dark:bg-green-900/30">
-                <Icon name="chart" size="md" class="text-green-600 dark:text-green-400" :stroke-width="2" />
-              </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {{ t('admin.dashboard.todayRequests') }}
-                </p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white">
-                  {{ stats.today_requests }}
-                </p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
-                  {{ t('common.total') }}: {{ formatNumber(stats.total_requests) }}
-                </p>
-              </div>
+            <div>
+              <dt>{{ t('nav.accounts') }}</dt>
+              <dd>{{ stats.total_accounts }} · {{ stats.normal_accounts }} {{ t('common.active') }}
+                <span v-if="stats.error_accounts" class="text-[var(--danger)]">{{ stats.error_accounts }} {{ t('common.error') }}</span>
+              </dd>
             </div>
-          </div>
-
-          <!-- New Users Today -->
-          <div class="card p-4">
-            <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-emerald-100 p-2 dark:bg-emerald-900/30">
-                <Icon name="userPlus" size="md" class="text-emerald-600 dark:text-emerald-400" :stroke-width="2" />
-              </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {{ t('admin.dashboard.users') }}
-                </p>
-                <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400">
-                  +{{ stats.today_new_users }}
-                </p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
-                  {{ t('common.total') }}: {{ formatNumber(stats.total_users) }}
-                </p>
-              </div>
+            <div>
+              <dt>{{ t('admin.dashboard.users') }}</dt>
+              <dd>+{{ stats.today_new_users }} · {{ t('common.total') }} {{ formatNumber(stats.total_users) }}</dd>
             </div>
-          </div>
-        </div>
-
-        <!-- Row 2: Token Stats -->
-        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <!-- Today Tokens -->
-          <div class="card p-4">
-            <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-amber-100 p-2 dark:bg-amber-900/30">
-                <Icon name="cube" size="md" class="text-amber-600 dark:text-amber-400" :stroke-width="2" />
-              </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {{ t('admin.dashboard.todayTokens') }}
-                </p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white">
-                  {{ formatTokens(stats.today_tokens) }}
-                </p>
-                <p class="text-xs">
-                  <span
-                    class="text-green-600 dark:text-green-400"
-                    :title="t('admin.dashboard.actual')"
-                    >${{ formatCost(stats.today_actual_cost) }}</span
-                  >
-                  <span class="text-gray-400 dark:text-gray-500"> / </span>
-                  <span
-                    class="text-orange-500 dark:text-orange-400"
-                    :title="t('admin.dashboard.accountCost')"
-                    >${{ formatCost(stats.today_account_cost) }}</span
-                  >
-                  <span class="text-gray-400 dark:text-gray-500"> / </span>
-                  <span
-                    class="text-gray-400 dark:text-gray-500"
-                    :title="t('admin.dashboard.standard')"
-                    >${{ formatCost(stats.today_cost) }}</span
-                  >
-                </p>
-              </div>
-            </div>
+          </dl>
+          <div class="overflow-x-auto">
+            <table class="w-full text-right text-xs">
+              <thead><tr>
+                <th class="text-left">{{ t('admin.dashboard.timeRange') }}</th>
+                <th>{{ t('admin.dashboard.actual') }}</th>
+                <th>{{ t('admin.dashboard.accountCost') }}</th>
+                <th>{{ t('admin.dashboard.standard') }}</th>
+              </tr></thead>
+              <tbody class="font-mono">
+                <tr><td class="text-left font-sans">{{ t('dates.today') }}</td>
+                  <td>${{ formatCost(stats.today_actual_cost) }}</td><td>${{ formatCost(stats.today_account_cost) }}</td><td>${{ formatCost(stats.today_cost) }}</td>
+                </tr>
+                <tr><td class="text-left font-sans">{{ t('common.total') }}</td>
+                  <td>${{ formatCost(stats.total_actual_cost) }}</td><td>${{ formatCost(stats.total_account_cost) }}</td><td>${{ formatCost(stats.total_cost) }}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
-          <!-- Total Tokens -->
-          <div class="card p-4">
-            <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-indigo-100 p-2 dark:bg-indigo-900/30">
-                <Icon name="database" size="md" class="text-indigo-600 dark:text-indigo-400" :stroke-width="2" />
-              </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {{ t('admin.dashboard.totalTokens') }}
-                </p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white">
-                  {{ formatTokens(stats.total_tokens) }}
-                </p>
-                <p class="text-xs">
-                  <span
-                    class="text-green-600 dark:text-green-400"
-                    :title="t('admin.dashboard.actual')"
-                    >${{ formatCost(stats.total_actual_cost) }}</span
-                  >
-                  <span class="text-gray-400 dark:text-gray-500"> / </span>
-                  <span
-                    class="text-orange-500 dark:text-orange-400"
-                    :title="t('admin.dashboard.accountCost')"
-                    >${{ formatCost(stats.total_account_cost) }}</span
-                  >
-                  <span class="text-gray-400 dark:text-gray-500"> / </span>
-                  <span
-                    class="text-gray-400 dark:text-gray-500"
-                    :title="t('admin.dashboard.standard')"
-                    >${{ formatCost(stats.total_cost) }}</span
-                  >
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Performance (RPM/TPM) -->
-          <div class="card p-4">
-            <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-violet-100 p-2 dark:bg-violet-900/30">
-                <Icon name="bolt" size="md" class="text-violet-600 dark:text-violet-400" :stroke-width="2" />
-              </div>
-              <div class="flex-1">
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {{ t('admin.dashboard.performance') }}
-                </p>
-                <div class="flex items-baseline gap-2">
-                  <p class="text-xl font-bold text-gray-900 dark:text-white">
-                    {{ formatTokens(stats.rpm) }}
-                  </p>
-                  <span class="text-xs text-gray-500 dark:text-gray-400">RPM</span>
-                </div>
-                <div class="flex items-baseline gap-2">
-                  <p class="text-sm font-semibold text-violet-600 dark:text-violet-400">
-                    {{ formatTokens(stats.tpm) }}
-                  </p>
-                  <span class="text-xs text-gray-500 dark:text-gray-400">TPM</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Avg Response Time -->
-          <div class="card p-4">
-            <div class="flex items-center gap-3">
-              <div class="rounded-lg bg-rose-100 p-2 dark:bg-rose-900/30">
-                <Icon name="clock" size="md" class="text-rose-600 dark:text-rose-400" :stroke-width="2" />
-              </div>
-              <div>
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {{ t('admin.dashboard.avgResponse') }}
-                </p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white">
-                  {{ formatDuration(stats.average_duration_ms) }}
-                </p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
-                  {{ stats.active_users }} {{ t('admin.dashboard.activeUsers') }}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Quick Actions -->
-        <div class="card p-4">
-          <div class="mb-3 flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-gray-900 dark:text-white">
-              {{ t('admin.dashboard.quickActions') }}
-            </h2>
-          </div>
-          <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <button
-              v-if="canUseBatchImage"
-              type="button"
-              class="group flex items-center gap-3 rounded-lg bg-gray-50 p-3 text-left transition-colors hover:bg-sky-50 dark:bg-dark-800/50 dark:hover:bg-sky-900/20"
-              @click="router.push('/batch-image')"
-            >
-              <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400">
-                <Icon name="sparkles" size="md" :stroke-width="2" />
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block text-sm font-medium text-gray-900 dark:text-white">
-                  {{ t('admin.dashboard.batchImage') }}
-                </span>
-                <span class="block text-xs text-gray-500 dark:text-gray-400">
-                  {{ t('admin.dashboard.batchImageDesc') }}
-                </span>
-              </span>
-              <Icon name="chevronRight" size="sm" class="text-gray-400 group-hover:text-sky-500" />
-            </button>
-            <button
-              type="button"
-              class="group flex items-center gap-3 rounded-lg bg-gray-50 p-3 text-left transition-colors hover:bg-emerald-50 dark:bg-dark-800/50 dark:hover:bg-emerald-900/20"
-              @click="router.push('/admin/groups')"
-            >
-              <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
-                <Icon name="grid" size="md" :stroke-width="2" />
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block text-sm font-medium text-gray-900 dark:text-white">
-                  {{ t('admin.dashboard.groupPricing') }}
-                </span>
-                <span class="block text-xs text-gray-500 dark:text-gray-400">
-                  {{ t('admin.dashboard.groupPricingDesc') }}
-                </span>
-              </span>
-              <Icon name="chevronRight" size="sm" class="text-gray-400 group-hover:text-emerald-500" />
-            </button>
-          </div>
-        </div>
-
-        <!-- Charts Section -->
-        <div class="space-y-6">
-          <!-- Date Range Filter -->
-          <div class="card p-4">
-            <div class="flex flex-wrap items-center gap-4">
-              <div class="flex items-center gap-2">
-                <span class="text-sm font-medium text-gray-700 dark:text-gray-300"
-                  >{{ t('admin.dashboard.timeRange') }}:</span
-                >
-                <DateRangePicker
-                  v-model:start-date="startDate"
-                  v-model:end-date="endDate"
-                  @change="onDateRangeChange"
-                />
-              </div>
-              <button @click="loadDashboardStats" :disabled="chartsLoading" class="btn btn-secondary">
-                {{ t('common.refresh') }}
-              </button>
-              <div class="ml-auto flex items-center gap-2">
-                <span class="text-sm font-medium text-gray-700 dark:text-gray-300"
-                  >{{ t('admin.dashboard.granularity') }}:</span
-                >
-                <div class="w-28">
-                  <Select
-                    v-model="granularity"
-                    :options="granularityOptions"
-                    @change="loadChartData"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Charts Grid -->
-          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="overview-secondary">
             <ModelDistributionChart
               :model-stats="modelStats"
               :enable-ranking-view="true"
@@ -374,6 +163,8 @@ import DateRangePicker from '@/components/common/DateRangePicker.vue'
 import Select from '@/components/common/Select.vue'
 import ModelDistributionChart from '@/components/charts/ModelDistributionChart.vue'
 import TokenUsageTrend from '@/components/charts/TokenUsageTrend.vue'
+import TrendExplorer from '@/components/user/dashboard/TrendExplorer.vue'
+import { dashboardModelTrendPalette } from '@/components/user/dashboard/dashboardActivityTheme'
 import { useBatchImageAccess } from '@/composables/useBatchImageAccess'
 import { useHtmlDarkMode } from '@/composables/useHtmlDarkMode'
 import { activityAxisColor, activityGridColor } from '@/components/user/dashboard/dashboardActivityTheme'
@@ -413,6 +204,13 @@ const rankingError = ref(false)
 
 // Chart data
 const trendData = ref<TrendDataPoint[]>([])
+const bucketLabels = computed(() => trendData.value.map(point => point.date))
+const tokenSeries = computed(() => [
+  { label: t('dashboard.overview.inputTokens'), values: trendData.value.map(point => point.input_tokens) },
+  { label: t('dashboard.overview.outputTokens'), values: trendData.value.map(point => point.output_tokens) },
+  { label: t('usage.cacheCreationTokensLabel'), values: trendData.value.map(point => point.cache_creation_tokens) },
+  { label: t('usage.cacheReadTokensLabel'), values: trendData.value.map(point => point.cache_read_tokens) }
+].map((row, i) => ({ ...row, color: dashboardModelTrendPalette[i] })))
 const modelStats = ref<ModelStat[]>([])
 const userTrend = ref<UserUsageTrendPoint[]>([])
 const userTrendMetric = ref<'tokens' | 'actual_cost'>('tokens')
@@ -778,4 +576,33 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.admin-overview { font-variant-numeric: tabular-nums; }
+.overview-kpis, .overview-breakdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  padding-block: 22px;
+  border-bottom: 1px solid var(--border);
+}
+.overview-kpis dt, .overview-kpis span, .overview-kpis small, .overview-breakdown dt {
+  font-size: 12px;
+  color: var(--subtle);
+}
+.overview-kpis dd { font-size: 28px; line-height: 1.25; font-weight: 550; margin-block: 6px; overflow-wrap: anywhere; }
+.overview-breakdown { grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--border); }
+.overview-breakdown dd { font-size: 14px; margin-top: 5px; }
+.overview-charts { padding-top: 18px; }
+.overview-charts h2 { font-size: 15px; font-weight: 600; }
+.overview-charts > * + * { margin-top: 18px; }
+.overview-charts th, .overview-charts td { padding: 10px 0 10px 12px; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.overview-charts th { font-weight: 500; color: var(--subtle); }
+.overview-charts tr > :first-child { padding-left: 0; }
+.overview-secondary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.overview-charts :deep(.card) { border: 0; padding-inline: 0; box-shadow: none; min-width: 0; }
+@media (max-width: 900px) {
+  .overview-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-kpis dd { font-size: 22px; }
+  .overview-breakdown, .overview-secondary { grid-template-columns: minmax(0, 1fr); }
+  .overview-breakdown div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+}
 </style>

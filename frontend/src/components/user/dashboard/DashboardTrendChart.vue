@@ -5,7 +5,7 @@
     </div>
     <VChart
       v-if="hasData"
-      :key="isDark ? 'dark' : 'light'"
+      :key="String(isDark) + ':' + String(share)"
       class="dashboard-echart"
       :option="chartOption"
       :update-options="updateOptions"
@@ -54,6 +54,7 @@ const props = defineProps<{
   labels: string[]
   series: DashboardTrendSeries[]
   loading?: boolean
+  share?: boolean
 }>()
 
 const { t } = useI18n()
@@ -105,7 +106,7 @@ const formatTrendTooltip = (params: TooltipComponentFormatterCallbackParams): st
   const rows = sortedPoints.map(({ point, value }) => {
     const marker = point.marker ?? ''
     const label = escapeTooltipText(point.seriesName)
-    return `${marker}${label} <strong>${formatTokens(value)}</strong>`
+    return `${marker}${label} <strong>${props.share ? value.toFixed(1) + '%' : formatTokens(value)}</strong>`
   })
 
   return [escapeTooltipText(heading), ...rows].join('<br/>')
@@ -130,6 +131,9 @@ const chartOption = computed<EChartsOption>(() => {
   const tooltipTitle = dark ? '#f1eee7' : '#3e413b'
   const chartSurface = 'transparent'
   const showSymbols = props.labels.length <= 7
+  const totals = props.share
+    ? props.labels.map((_, i) => props.series.reduce((sum, row) => sum + (row.values[i] || 0), 0))
+    : null
 
   return {
     backgroundColor: chartSurface,
@@ -196,6 +200,7 @@ const chartOption = computed<EChartsOption>(() => {
     yAxis: {
       type: 'value',
       min: 0,
+      max: props.share ? 100 : undefined,
       splitNumber: 4,
       axisLine: { show: false },
       axisTick: { show: false },
@@ -204,7 +209,7 @@ const chartOption = computed<EChartsOption>(() => {
         fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
         fontSize: 11,
         margin: 12,
-        formatter: (value: number) => formatTokens(value)
+        formatter: (value: number) => props.share ? value + '%' : formatTokens(value)
       },
       splitLine: {
         show: true,
@@ -219,13 +224,14 @@ const chartOption = computed<EChartsOption>(() => {
       id: `dashboard-series-${item.label}`,
       name: item.label,
       type: 'line',
-      data: item.values,
+      stack: props.share ? 'share' : undefined,
+      data: totals ? item.values.map((value, i) => totals[i] ? value * 100 / totals[i] : null) : item.values,
       showSymbol: showSymbols,
       symbol: 'circle',
       symbolSize: 5,
-      smooth: 0.32,
+      smooth: false,
       smoothMonotone: 'x',
-      connectNulls: true,
+      connectNulls: false,
       clip: true,
       universalTransition: true,
       lineStyle: {
@@ -238,7 +244,7 @@ const chartOption = computed<EChartsOption>(() => {
         color: item.color,
         borderWidth: 0
       },
-      areaStyle: index === 0
+      areaStyle: props.share ? { color: item.color, opacity: 0.7 } : index === 0
         ? {
             color: hexToRgba(item.color, dark ? 0.12 : 0.09),
             origin: 'start'

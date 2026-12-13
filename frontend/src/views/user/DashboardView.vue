@@ -101,15 +101,8 @@
             </label>
           </div>
         </header>
-        <ol class="dashboard-legend">
-          <li v-for="(item, index) in chartSeries" :key="item.label"
-            :title="`${item.label} · ${formatTokens(item.total || 0)}`">
-            <span class="dashboard-legend-rank sr-only">{{ index + 1 }}</span>
-            <i :style="{ backgroundColor: item.color }" />
-            <span class="truncate">{{ item.label }}</span>
-          </li>
-        </ol>
-        <DashboardTrendChart :labels="chartLabels" :series="chartSeries" :loading="loadingChart" />
+        <TrendExplorer :labels="chartLabels" :series="chartSeries" :loading="loadingChart"
+          :title="groupMode === 'model' ? t('dashboard.model') : t('usage.apiKeyFilter')" />
       </section>
 
       <section>
@@ -180,9 +173,8 @@ import DashboardDateRangePicker from '@/components/user/dashboard/DashboardDateR
 import DashboardUsageCalendar, {
   type DashboardCalendarPoint
 } from '@/components/user/dashboard/DashboardUsageCalendar.vue'
-import DashboardTrendChart, {
-  type DashboardTrendSeries
-} from '@/components/user/dashboard/DashboardTrendChart.vue'
+import type { DashboardTrendSeries } from '@/components/user/dashboard/DashboardTrendChart.vue'
+import TrendExplorer from '@/components/user/dashboard/TrendExplorer.vue'
 import DashboardDailyReportDialog from '@/components/user/dashboard/DashboardDailyReportDialog.vue'
 import { usageAPI, type UserDashboardStats } from '@/api/usage'
 import { paymentAPI } from '@/api/payment'
@@ -638,7 +630,7 @@ onMounted(refreshDashboard)
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.dashboard-error, .section-heading, .section-heading a, .details-toggle, .dashboard-legend, .dashboard-legend li,
+.dashboard-error, .section-heading, .section-heading a, .details-toggle,
 .dashboard-chart-controls, .dashboard-segmented, .model-name {
   display: flex;
   align-items: center;
@@ -678,10 +670,7 @@ section:last-child { border: 0; }
 }
 .dashboard-select-shell select { padding-right: 27px; }
 .dashboard-select-shell svg { position: absolute; top: 8px; right: 7px; pointer-events: none; color: var(--muted); }
-.dashboard-legend { flex-wrap: wrap; gap: 6px 19px; margin: 14px 0 0; color: var(--subtle); font-size: 12px; }
-.dashboard-legend li { max-width: 100%; }
 i { flex: none; width: 7px; height: 7px; border-radius: 2px; }
-.dashboard-trend-card :deep(.dashboard-trend-stage) { height: 235px; min-height: 0; }
 .model-table { margin-top: 10px; width: 100%; text-align: right; }
 th, td { padding-block: 13px; border-bottom: 1px solid var(--border); }
 th { font-size: 12px; color: var(--subtle); font-weight: 400; white-space: nowrap; }
@@ -704,6 +693,5 @@ tr:last-child td { border: 0; }
   td:first-child { font-size: 13px; }
   .dashboard-chart-controls { width: 100%; gap: 5px; }
   .dashboard-chart-controls :deep(.dashboard-date-popover) { left: 0; right: auto; }
-  .dashboard-trend-card :deep(.dashboard-trend-stage) { height: 215px; }
 }
 </style>

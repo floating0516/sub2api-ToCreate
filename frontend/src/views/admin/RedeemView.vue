@@ -1,6 +1,33 @@
 <template>
   <AppLayout>
-    <TablePageLayout>
+    <TablePageLayout :title="t('admin.redeem.title')">
+      <template #actions>
+        <div class="flex flex-1 flex-wrap items-center justify-end gap-2">
+          <button
+            @click="loadCodes"
+            :disabled="loading"
+            class="btn btn-secondary"
+            :title="t('common.refresh')"
+          >
+            <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
+          </button>
+          <button @click="handleExportCodes" class="btn btn-secondary">
+            {{ t('admin.redeem.exportCsv') }}
+          </button>
+          <button
+            data-test="batch-update-open"
+            @click="openBatchUpdateDialog"
+            :disabled="selectedCount === 0 || batchUpdating"
+            class="btn btn-secondary"
+          >
+            <Icon name="edit" size="md" class="mr-2" />
+            {{ t('admin.redeem.batchUpdate') }}
+          </button>
+          <button @click="showGenerateDialog = true" class="btn btn-primary">
+            {{ t('admin.redeem.generateCodes') }}
+          </button>
+        </div>
+      </template>
       <template #filters>
         <div class="flex flex-wrap items-center gap-3">
           <!-- Left: Search + Filters -->
@@ -25,33 +52,6 @@
             class="w-36"
             @change="loadCodes"
           />
-
-          <!-- Right: Action buttons -->
-          <div class="flex flex-1 flex-wrap items-center justify-end gap-2">
-            <button
-              @click="loadCodes"
-              :disabled="loading"
-              class="btn btn-secondary"
-              :title="t('common.refresh')"
-            >
-              <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
-            </button>
-            <button @click="handleExportCodes" class="btn btn-secondary">
-              {{ t('admin.redeem.exportCsv') }}
-            </button>
-            <button
-              data-test="batch-update-open"
-              @click="openBatchUpdateDialog"
-              :disabled="selectedCount === 0 || batchUpdating"
-              class="btn btn-secondary"
-            >
-              <Icon name="edit" size="md" class="mr-2" />
-              {{ t('admin.redeem.batchUpdate') }}
-            </button>
-            <button @click="showGenerateDialog = true" class="btn btn-primary">
-              {{ t('admin.redeem.generateCodes') }}
-            </button>
-          </div>
         </div>
       </template>
 

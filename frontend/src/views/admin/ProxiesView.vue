@@ -1,10 +1,62 @@
 <template>
   <AppLayout>
-    <TablePageLayout>
+    <TablePageLayout :title="t('admin.proxies.title')">
+      <template #actions>
+        <div class="flex flex-1 flex-wrap items-center justify-end gap-2">
+          <button
+            @click="loadProxies"
+            :disabled="loading"
+            class="btn btn-secondary"
+            :title="t('common.refresh')"
+          >
+            <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
+          </button>
+          <button
+            @click="handleBatchTest"
+            :disabled="batchTesting || loading"
+            class="btn btn-secondary"
+            :title="t('admin.proxies.testConnection')"
+          >
+            <Icon name="play" size="md" class="mr-2" />
+            {{ t('admin.proxies.testConnection') }}
+          </button>
+          <button
+            @click="handleBatchQualityCheck"
+            :disabled="batchQualityChecking || loading"
+            class="btn btn-secondary"
+            :title="t('admin.proxies.batchQualityCheck')"
+          >
+            <Icon name="shield" size="md" class="mr-2" :class="batchQualityChecking ? 'animate-pulse' : ''" />
+            {{ t('admin.proxies.batchQualityCheck') }}
+          </button>
+          <button
+            v-if="selectedCount > 0"
+            @click="openBatchDelete"
+            class="btn btn-danger"
+            :title="t('admin.proxies.batchDeleteAction')"
+          >
+            <Icon name="trash" size="md" class="mr-2" />
+            {{ t('admin.proxies.batchDeleteAction') }}
+          </button>
+          <button @click="showImportData = true" class="btn btn-secondary" :title="t('admin.proxies.dataImport')">
+            <Icon name="upload" size="sm" />
+            <span class="sr-only">{{ t('admin.proxies.dataImport') }}</span>
+          </button>
+          <button @click="showExportDataDialog = true" class="btn btn-secondary"
+            :title="selectedCount > 0 ? t('admin.proxies.dataExportSelected') : t('admin.proxies.dataExport')">
+            <Icon name="download" size="sm" />
+            <span class="sr-only">{{ selectedCount > 0 ? t('admin.proxies.dataExportSelected') : t('admin.proxies.dataExport') }}</span>
+          </button>
+          <button @click="showCreateModal = true" class="btn btn-primary">
+            <Icon name="plus" size="md" class="mr-2" />
+            {{ t('admin.proxies.createProxy') }}
+          </button>
+        </div>
+      </template>
       <template #filters>
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
           <!-- Left: Search + Filters -->
-          <div class="relative w-full sm:w-64">
+          <div class="relative col-span-2 w-full sm:w-64">
             <Icon
               name="search"
               size="md"
@@ -34,55 +86,6 @@
               :placeholder="t('admin.proxies.allStatus')"
               @change="handleFilterChange"
             />
-          </div>
-
-          <!-- Right: All action buttons -->
-          <div class="flex flex-1 flex-wrap items-center justify-end gap-2">
-            <button
-              @click="loadProxies"
-              :disabled="loading"
-              class="btn btn-secondary"
-              :title="t('common.refresh')"
-            >
-              <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
-            </button>
-            <button
-              @click="handleBatchTest"
-              :disabled="batchTesting || loading"
-              class="btn btn-secondary"
-              :title="t('admin.proxies.testConnection')"
-            >
-              <Icon name="play" size="md" class="mr-2" />
-              {{ t('admin.proxies.testConnection') }}
-            </button>
-            <button
-              @click="handleBatchQualityCheck"
-              :disabled="batchQualityChecking || loading"
-              class="btn btn-secondary"
-              :title="t('admin.proxies.batchQualityCheck')"
-            >
-              <Icon name="shield" size="md" class="mr-2" :class="batchQualityChecking ? 'animate-pulse' : ''" />
-              {{ t('admin.proxies.batchQualityCheck') }}
-            </button>
-            <button
-              @click="openBatchDelete"
-              :disabled="selectedCount === 0"
-              class="btn btn-danger"
-              :title="t('admin.proxies.batchDeleteAction')"
-            >
-              <Icon name="trash" size="md" class="mr-2" />
-              {{ t('admin.proxies.batchDeleteAction') }}
-            </button>
-            <button @click="showImportData = true" class="btn btn-secondary">
-              {{ t('admin.proxies.dataImport') }}
-            </button>
-            <button @click="showExportDataDialog = true" class="btn btn-secondary">
-              {{ selectedCount > 0 ? t('admin.proxies.dataExportSelected') : t('admin.proxies.dataExport') }}
-            </button>
-            <button @click="showCreateModal = true" class="btn btn-primary">
-              <Icon name="plus" size="md" class="mr-2" />
-              {{ t('admin.proxies.createProxy') }}
-            </button>
           </div>
         </div>
       </template>
@@ -278,76 +281,22 @@
           </template>
 
           <template #cell-actions="{ row }">
-            <div class="flex items-center gap-1">
-              <button
-                @click="handleTestConnection(row)"
-                :disabled="testingProxyIds.has(row.id)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-emerald-50 hover:text-emerald-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400"
-              >
-                <svg
-                  v-if="testingProxyIds.has(row.id)"
-                  class="h-4 w-4 animate-spin"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    class="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    stroke-width="4"
-                  ></circle>
-                  <path
-                    class="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                <Icon v-else name="checkCircle" size="sm" />
-                <span class="text-xs">{{ t('admin.proxies.testConnection') }}</span>
+            <div class="row-tools">
+              <button type="button" :title="t('admin.proxies.testConnection')" @click="handleTestConnection(row)" :disabled="testingProxyIds.has(row.id)">
+                <Icon :name="testingProxyIds.has(row.id) ? 'refresh' : 'checkCircle'" :class="{ 'animate-spin': testingProxyIds.has(row.id) }" size="sm" />
+                <span class="sr-only">{{ t('admin.proxies.testConnection') }}</span>
               </button>
-              <button
-                @click="handleQualityCheck(row)"
-                :disabled="qualityCheckingProxyIds.has(row.id)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-blue-50 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
-              >
-                <svg
-                  v-if="qualityCheckingProxyIds.has(row.id)"
-                  class="h-4 w-4 animate-spin"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    class="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    stroke-width="4"
-                  ></circle>
-                  <path
-                    class="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                <Icon v-else name="shield" size="sm" />
-                <span class="text-xs">{{ t('admin.proxies.qualityCheck') }}</span>
+              <button type="button" :title="t('admin.proxies.qualityCheck')" @click="handleQualityCheck(row)" :disabled="qualityCheckingProxyIds.has(row.id)">
+                <Icon :name="qualityCheckingProxyIds.has(row.id) ? 'refresh' : 'shield'" :class="{ 'animate-spin': qualityCheckingProxyIds.has(row.id) }" size="sm" />
+                <span class="sr-only">{{ t('admin.proxies.qualityCheck') }}</span>
               </button>
-              <button
-                @click="handleEdit(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
-              >
+              <button type="button" :title="t('common.edit')" @click="handleEdit(row)">
                 <Icon name="edit" size="sm" />
-                <span class="text-xs">{{ t('common.edit') }}</span>
+                <span class="sr-only">{{ t('common.edit') }}</span>
               </button>
-              <button
-                @click="handleDelete(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-              >
+              <button type="button" class="danger" :title="t('common.delete')" @click="handleDelete(row)">
                 <Icon name="trash" size="sm" />
-                <span class="text-xs">{{ t('common.delete') }}</span>
+                <span class="sr-only">{{ t('common.delete') }}</span>
               </button>
             </div>
           </template>

@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-paper dark:bg-dark-950" :class="{ workspace: !isAdmin }">
+  <div class="workspace min-h-screen" :class="{ 'admin-workspace': $route.path.startsWith('/admin/') }">
     <!-- Sidebar -->
     <AppSidebar />
 
@@ -22,6 +22,7 @@
 <script setup lang="ts">
 import '@/styles/onboarding.css'
 import '@/styles/workspace.css'
+import '@/styles/admin-workspace.css'
 import { computed, onMounted } from 'vue'
 import { useAppStore } from '@/stores'
 import { useAuthStore } from '@/stores/auth'

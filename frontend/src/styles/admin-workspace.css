@@ -1,0 +1,179 @@
+/* The admin table is a viewport tool: leave space for shell borders, header and page padding. */
+.admin-workspace .workspace-main {
+  max-width: none;
+  min-width: 0;
+  padding: 22px 28px;
+}
+.admin-workspace .table-page-layout:not(.mobile-mode):not(.content-variant-cards) {
+  height: calc(100dvh - 109px);
+  min-height: 490px;
+  gap: 14px;
+}
+.admin-workspace .management-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.admin-workspace .management-heading > div {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+  gap: 7px;
+}
+.admin-workspace .management-heading h1 { overflow-wrap: anywhere; }
+.admin-workspace .management-heading .btn {
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+.admin-workspace .management-heading .btn > svg {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.admin-workspace .management-heading .btn:has(> svg:only-child),
+.admin-workspace .management-heading .btn:has(> .sr-only) {
+  width: 32px;
+  padding-inline: 0;
+}
+.admin-workspace .layout-filters :is(.flex-wrap, .grid) { gap: 8px; }
+.admin-workspace .layout-filters .flex-1 { min-width: 0; }
+.admin-workspace .layout-filters .input { min-width: 0; }
+.admin-workspace .layout-filters .relative > svg.absolute { width: 16px; height: 16px; }
+.admin-workspace .btn:not(.btn-lg),
+body:has(.admin-workspace) .modal-content .btn:not(.btn-lg) {
+  min-height: 32px;
+  padding-block: 5px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.admin-workspace .btn-secondary { background: var(--card); }
+.admin-workspace .btn-secondary:hover:not(:disabled) { background: var(--selected); }
+.admin-workspace :is(.input:not(textarea), .select-trigger, .date-picker-trigger) {
+  min-height: 32px;
+  height: 32px;
+  font-size: 13px;
+  padding-block: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: none;
+  color: var(--fg);
+  background-color: var(--card);
+}
+.admin-workspace :is(.input:focus, .select-trigger-open, .date-picker-trigger-open) {
+  border-color: var(--muted);
+  background-color: var(--surface);
+}
+.admin-workspace .select-value { min-width: 0; text-overflow: ellipsis; }
+.admin-workspace .table-page-layout .table-scroll-container {
+  background: var(--surface);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.admin-workspace .table-wrapper :is(.table-header, .table-body) {
+  background-color: var(--surface);
+  border-color: var(--border);
+}
+.admin-workspace .table-wrapper :is(th, td) {
+  padding: 10px 12px;
+  border-color: var(--border);
+  color: var(--fg);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.admin-workspace .table-wrapper th.sticky-header-cell {
+  background: var(--card);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--subtle);
+  text-transform: none;
+  border-top: 1px solid var(--border);
+}
+.admin-workspace .table-wrapper .table-body td.sticky-col { background-color: var(--surface); }
+.admin-workspace .table-wrapper .table-body tr[data-row-id]:hover,
+.admin-workspace .table-wrapper .table-body tr[data-row-id]:hover td.sticky-col {
+  background-color: var(--card);
+}
+.admin-workspace .table-wrapper .table-body tr:has(input[type=checkbox]:checked) { background-color: var(--selected); }
+.admin-workspace :is(.table-wrapper, .mobile-row) .text-sm { font-size: 13px; }
+.admin-workspace :is(.table-wrapper, .mobile-row) :is(.text-gray-900, .text-gray-800, .text-gray-700) { color: var(--fg); }
+.admin-workspace :is(.table-wrapper, .mobile-row) :is(.text-gray-500, .text-gray-600) { color: var(--subtle); }
+.admin-workspace .table-wrapper [data-field=address] code { padding: 0; background: none; color: var(--fg); }
+.admin-workspace .table-wrapper [data-field=actions] button.flex-col {
+  flex-direction: row;
+  gap: 4px;
+  font-size: 12px;
+}
+.admin-workspace .row-tools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.admin-workspace .row-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 5px;
+  color: var(--subtle);
+}
+.admin-workspace .row-tools button:hover { color: var(--fg); background: var(--selected); }
+.admin-workspace .row-tools button.danger:hover { color: var(--danger); }
+.admin-workspace .row-tools button:disabled { opacity: .5; cursor: wait; }
+.workspace .pagination-bar {
+  padding: 12px 0 0;
+  color: var(--subtle);
+  background: var(--surface);
+  border-color: var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.workspace .pagination-bar .text-sm { font-size: 12px; color: var(--subtle); }
+.workspace .pagination-bar nav { box-shadow: none; }
+.workspace .pagination-bar nav button {
+  padding: 5px 10px;
+  min-width: 32px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+.workspace .pagination-bar nav button:hover:not(:disabled) { background: var(--card); }
+.workspace .pagination-bar nav button[aria-current=page] { background: var(--selected); color: var(--fg); }
+.workspace .pagination-bar > .sm\:flex,
+.workspace .pagination-bar > .sm\:flex > div { flex-wrap: wrap; row-gap: 8px; }
+/* Menus and dialogs are teleported to body. */
+body:has(.admin-workspace) :is(.select-dropdown-portal, .modal-content, .dropdown, .account-tools-menu) {
+  border-color: var(--border);
+  border-radius: 8px;
+  color: var(--fg);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+body:has(.admin-workspace) .select-dropdown-portal .select-option {
+  font-size: 13px;
+  padding-block: 7px;
+}
+body:has(.admin-workspace) .select-dropdown-portal :is(.select-option-selected, .select-option:hover) {
+  color: var(--fg);
+  background: var(--selected);
+}
+@media (max-width: 1023px) {
+  .admin-workspace .workspace-main { padding: 18px 16px; }
+  .admin-workspace .table-page-layout { gap: 14px; }
+  .admin-workspace .management-heading > div { justify-content: flex-start; }
+  .admin-workspace .table-page-layout .mobile-row { border-color: var(--border); background: var(--surface); padding: 14px; }
+  .admin-workspace .mobile-row [data-field] { gap: 10px; overflow-wrap: anywhere; }
+  .admin-workspace .mobile-row [data-field] > span { letter-spacing: 0; text-transform: none; color: var(--muted); }
+  .admin-workspace .mobile-row .mobile-actions { border-color: var(--border); }
+  .admin-workspace .row-tools { justify-content: flex-end; gap: 10px; }
+  .admin-workspace .row-tools button { height: 34px; width: 34px; }
+}
+@media (max-width: 639px) {
+  .admin-workspace .management-heading > div { flex-basis: 100%; }
+  .admin-workspace .management-heading .btn { font-size: 12px; padding-inline: 8px; }
+}

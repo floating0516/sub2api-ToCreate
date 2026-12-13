@@ -11,15 +11,15 @@
           <Icon name="menu" size="md" />
         </button>
 
-        <template v-if="!authStore.isAdmin">
-          <button class="hidden lg:flex btn-ghost btn-icon" :title="appStore.sidebarCollapsed ? t('nav.expand') : t('nav.collapse')" @click="appStore.toggleSidebar()">
-            <Icon name="menu" size="sm" />
-          </button>
-          <span class="hidden lg:inline border-l border-[var(--border)] pl-4 text-[var(--subtle)]">{{ t('nav.sectionWorkspace') }}</span>
-          <Icon name="chevronRight" size="xs" class="hidden lg:block text-[var(--muted)]" />
-        </template>
-        <div class="min-w-0" :class="{ 'hidden lg:block': authStore.isAdmin }">
-          <h1 class="truncate text-[15px] font-semibold tracking-tight text-gray-900 dark:text-dark-50">
+        <button class="hidden lg:flex btn-ghost btn-icon" :title="appStore.sidebarCollapsed ? t('nav.expand') : t('nav.collapse')" @click="appStore.toggleSidebar()">
+          <Icon name="menu" size="sm" />
+        </button>
+        <span class="hidden shrink-0 border-l border-[var(--border)] pl-4 text-[var(--subtle)] lg:inline">
+          {{ route.path?.startsWith('/admin/') ? t('nav.sidebar.admin') : t('nav.sectionWorkspace') }}
+        </span>
+        <Icon name="chevronRight" size="xs" class="hidden shrink-0 text-[var(--muted)] lg:block" />
+        <div class="min-w-0">
+          <h1 class="truncate text-[15px] font-semibold text-gray-900 dark:text-dark-50">
             {{ pageTitle }}
           </h1>
         </div>
@@ -29,7 +29,7 @@
       <div class="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
         <AnnouncementBell v-if="user" />
 
-        <LocaleSwitcher :compact="!authStore.isAdmin" />
+        <LocaleSwitcher compact />
 
         <button
           type="button"
