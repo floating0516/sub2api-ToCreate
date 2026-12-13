@@ -35,8 +35,6 @@
 .workspace .sidebar-header { height: 64px; border: 0; gap: 7px; }
 .workspace .sidebar-brand-title { font-size: 17px; letter-spacing: 0; }
 .workspace .sidebar-nav { padding: 0 13px; }
-.workspace .sidebar-section { margin-bottom: 22px; }
-.workspace .sidebar-section-title { font-size: 12px; letter-spacing: 0; margin-bottom: 8px; font-weight: 400; }
 .workspace .sidebar-link { min-height: 35px; color: var(--fg); border: 0; border-radius: 6px; font-weight: 400; }
 .workspace .sidebar-link svg { color: var(--muted); }
 .workspace .sidebar-link:hover { background: var(--card); }
