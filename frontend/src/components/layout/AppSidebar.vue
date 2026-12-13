@@ -18,7 +18,7 @@
       <div class="sidebar-brand" :class="{ 'sidebar-brand-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
         <router-link
           :to="homePath"
-          class="sidebar-brand-title text-sm font-semibold tracking-tight text-gray-900 transition-colors hover:text-primary-600 dark:text-dark-50 dark:hover:text-primary-300"
+          class="sidebar-brand-title text-[17px] font-semibold text-gray-900 transition-colors hover:text-primary-600 dark:text-dark-50 dark:hover:text-primary-300"
           @click="handleMenuItemClick(homePath)"
         >
           {{ siteName }}
@@ -56,7 +56,7 @@
             @click="appStore.sidebarSectionOpen[section.key] = !sectionOpen(section)">
             {{ section.title }}
             <Icon v-if="!searchTerm && !tourActive" name="chevronRight" size="xs"
-              class="transition-transform duration-150" :class="{ 'rotate-90': sectionOpen(section) }" />
+              class="nav-chevron" :class="{ 'rotate-90': sectionOpen(section) }" />
           </button>
           <div v-show="sectionOpen(section)" :id="'sidebar-' + section.key">
             <template v-for="item in section.items" :key="item.path">
@@ -81,7 +81,7 @@
                   >
                     <span class="min-w-0 truncate">{{ item.label }}</span>
                     <ChevronDownIcon
-                      class="h-3.5 w-3.5 flex-shrink-0 transition-transform duration-150"
+                      class="nav-chevron h-3.5 w-3.5 flex-shrink-0"
                       :class="isGroupExpanded(item) ? 'rotate-180' : ''"
                     />
                   </span>
@@ -94,7 +94,7 @@
                     v-for="child in item.children"
                     :key="child.path"
                     :to="child.path"
-                    class="sidebar-link mb-0.5 py-1 text-xs"
+                    class="sidebar-link mb-0.5 py-1"
                     :class="{ 'sidebar-link-active': route.path === child.path }"
                     @click="handleMenuItemClick(child.path)"
                   >
@@ -1158,20 +1158,39 @@ onBeforeUnmount(() => {
 }
 
 .nav-section {
-  margin-bottom: 10px;
+  margin-bottom: 14px;
 }
 
 .nav-section + .nav-section {
-  padding-top: 7px;
-  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
 }
 
 .section-trigger {
   width: 100%;
   padding-inline: 10px;
   justify-content: space-between;
+  color: color-mix(in srgb, var(--subtle) 72%, var(--muted));
   font-weight: 600;
-  margin-bottom: 2px;
+}
+
+.nav-chevron {
+  opacity: 0.7;
+  transition: transform 150ms, opacity 150ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .section-trigger {
+    min-height: 28px;
+  }
+
+  .nav-chevron {
+    opacity: 0.55;
+  }
+}
+
+.sidebar-nav button:is(:hover, :focus-visible) .nav-chevron {
+  opacity: 1;
 }
 
 .section-trigger:disabled {
@@ -1181,6 +1200,10 @@ onBeforeUnmount(() => {
 
 .nav-section:has(.nav-divider) {
   margin-bottom: 6px;
+}
+
+.nav-section + .nav-section:has(.nav-divider) {
+  padding-top: 7px;
 }
 
 .sidebar-nav .sidebar-link {

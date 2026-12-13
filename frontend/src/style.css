@@ -536,8 +536,8 @@
   }
 
   .sidebar-link {
-    color: var(--subtle);
-    @apply flex items-center gap-2.5 overflow-hidden rounded-lg py-1.5 text-[13px] font-medium;
+    color: var(--fg);
+    @apply flex items-center gap-2.5 overflow-hidden rounded-lg py-1.5 text-[14px] font-normal;
     @apply transition-colors duration-150;
     @apply hover:bg-white/70 hover:text-gray-900 dark:hover:bg-dark-900/70 dark:hover:text-dark-50;
     padding-left: 0.75rem;
@@ -546,9 +546,8 @@
 
   .sidebar-link-active {
     background-color: var(--surface);
-    color: var(--fg);
     border: 1px solid var(--border);
-    @apply font-semibold;
+    @apply font-medium;
   }
 
   .sidebar-section {

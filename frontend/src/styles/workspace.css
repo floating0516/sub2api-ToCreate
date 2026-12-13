@@ -33,12 +33,11 @@
 .workspace h1 { color: var(--fg); font-size: 21px; line-height: 32px; font-weight: 600; letter-spacing: 0; }
 .workspace .sidebar { background: var(--bg); border: 0; }
 .workspace .sidebar-header { height: 64px; border: 0; gap: 7px; }
-.workspace .sidebar-brand-title { font-size: 17px; letter-spacing: 0; }
 .workspace .sidebar-nav { padding: 0 13px; }
-.workspace .sidebar-link { min-height: 35px; color: var(--fg); border: 0; border-radius: 6px; font-weight: 400; }
+.workspace .sidebar-link { min-height: 35px; border: 0; border-radius: 6px; }
 .workspace .sidebar-link svg { color: var(--muted); }
 .workspace .sidebar-link:hover { background: var(--card); }
-.workspace .sidebar-link-active, .workspace .sidebar-link-active:hover { background: var(--selected); font-weight: 500; }
+.workspace .sidebar-link-active, .workspace .sidebar-link-active:hover { background: var(--selected); }
 .workspace .sidebar-link-active svg { color: var(--fg); }
 .workspace .glass { height: 47px; border-color: var(--border); background: var(--surface); border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .workspace .glass > div { height: 100%; }
