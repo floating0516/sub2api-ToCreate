@@ -1,0 +1,58 @@
+.workspace {
+  --bg: #f5f5f7;
+  --surface: #fff;
+  --card: #f7f7f8;
+  --fg: #202126;
+  --subtle: #555865;
+  --muted: #727584;
+  --border: #e4e5e9;
+  --selected: #e7e8ec;
+  --ok: #19886b;
+  --solid: #202126;
+  --solid-fg: #fff;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dark .workspace {
+  --bg: #101113;
+  --surface: #18191c;
+  --card: #212226;
+  --fg: #eceef2;
+  --subtle: #b1b4c0;
+  --muted: #9498a7;
+  --border: #2c2e34;
+  --selected: #292a2f;
+  --ok: #61c3a6;
+  --solid: #eceef2;
+  --solid-fg: #18191c;
+}
+.workspace .workspace-body { background: var(--surface); }
+.workspace .workspace-main { max-width: 1490px; padding: 21px 18px; margin: auto; }
+.workspace h1 { color: var(--fg); font-size: 21px; line-height: 32px; font-weight: 600; letter-spacing: 0; }
+.workspace .sidebar { background: var(--bg); border: 0; }
+.workspace .sidebar-header { height: 64px; border: 0; gap: 7px; }
+.workspace .sidebar-brand-title { font-size: 17px; letter-spacing: 0; }
+.workspace .sidebar-nav { padding: 0 13px; }
+.workspace .sidebar-section { margin-bottom: 22px; }
+.workspace .sidebar-section-title { font-size: 12px; letter-spacing: 0; margin-bottom: 8px; font-weight: 400; }
+.workspace .sidebar-link { min-height: 35px; color: var(--fg); border: 0; border-radius: 6px; font-weight: 400; }
+.workspace .sidebar-link svg { color: var(--muted); }
+.workspace .sidebar-link:hover { background: var(--card); }
+.workspace .sidebar-link-active, .workspace .sidebar-link-active:hover { background: var(--selected); font-weight: 500; }
+.workspace .sidebar-link-active svg { color: var(--fg); }
+.workspace .glass { height: 47px; border-color: var(--border); background: var(--surface); border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.workspace .glass > div { height: 100%; }
+.workspace .glass h1 { font-size: 13px; line-height: 20px; font-weight: 500; }
+.workspace .btn { font-size: 13px; border-radius: 6px; }
+.workspace .btn-primary { background: var(--solid); color: var(--solid-fg); border-color: var(--solid); }
+.workspace .btn-primary:hover { opacity: .87; }
+@media (min-width: 1024px) {
+  .workspace { padding: 8px 8px 8px 0; }
+  .workspace .sidebar.w-60 { width: 221px; }
+  .workspace .workspace-body { min-height: calc(100vh - 16px); border: 1px solid var(--border); border-radius: 8px; }
+  .workspace .workspace-body.lg\:ml-60 { margin-left: 221px; }
+  .workspace .workspace-main { padding: 28px 38px; }
+  .workspace h1 { font-size: 23px; }
+}

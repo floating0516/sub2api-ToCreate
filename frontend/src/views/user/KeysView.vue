@@ -1,58 +1,40 @@
 <template>
   <AppLayout>
-    <TablePageLayout>
-      <template #filters>
-        <div class="flex flex-col gap-3">
-          <div class="flex flex-wrap items-center gap-3">
-            <SearchInput
-              v-model="filterSearch"
-              :placeholder="t('keys.searchPlaceholder')"
-              class="w-full sm:w-64"
-              @search="onFilterChange"
-            />
-            <Select
-              :model-value="filterGroupId"
-              class="w-40"
-              :options="groupFilterOptions"
-              @update:model-value="onGroupFilterChange"
-            />
-            <Select
-              :model-value="filterStatus"
-              class="w-40"
-              :options="statusFilterOptions"
-              @update:model-value="onStatusFilterChange"
-            />
-          </div>
-          <EndpointPopover
+    <TablePageLayout class="key-page">
+      <template #actions>
+        <div class="key-title">
+          <h1>{{ t('nav.apiKeys') }}</h1>
+          <router-link v-if="guide" :to="guide" class="btn btn-secondary hidden sm:inline-flex">
+            <Icon name="terminal" size="sm" />{{ t('quickStart.title') }}
+          </router-link>
+          <button @click="showCreateModal = true" class="btn btn-primary" data-tour="keys-create-btn">
+            <Icon name="plus" size="md" class="mr-2" />
+            {{ t('keys.createKey') }}
+          </button>
+        </div>
+          <EndpointPopover class="key-endpoints"
             v-if="publicSettings?.api_base_url || (publicSettings?.custom_endpoints?.length ?? 0) > 0"
             :api-base-url="publicSettings?.api_base_url || ''"
             :custom-endpoints="publicSettings?.custom_endpoints || []"
           />
-          <div v-if="selectedIds.length" class="flex flex-wrap items-center gap-3 text-sm">
-            <span class="text-gray-600 dark:text-gray-300">
-              {{ t('keys.bulkEdit.selectedCount', { count: selectedIds.length }) }}
-            </span>
-            <button
-              class="btn btn-primary btn-sm"
-              :disabled="loading"
-              data-test="bulk-edit-keys"
-              @click="showBulkEditModal = true"
-            >
-              {{ t('keys.bulkEdit.title') }}
-            </button>
-            <button class="btn btn-secondary btn-sm" @click="selectedIds = []">
-              {{ t('keys.bulkEdit.clearSelection') }}
-            </button>
-          </div>
-        </div>
       </template>
-
-      <template #actions>
-        <div class="flex flex-wrap justify-end gap-3">
+      <template #filters>
+        <div class="key-tabs" role="group" :aria-label="t('common.status')">
+          <button v-for="option in statusFilterOptions" :key="option.value" type="button"
+            :aria-pressed="filterStatus === option.value" @click="onStatusFilterChange(option.value)">
+            {{ option.label }}
+            <span v-if="!loading && filterStatus === option.value">{{ pagination.total }}</span>
+          </button>
+        </div>
+        <div class="key-controls">
+          <SearchInput v-model="filterSearch" :placeholder="t('keys.searchPlaceholder')"
+            class="min-w-0 flex-1 sm:max-w-64" @search="onFilterChange" />
+          <Select :model-value="filterGroupId" class="ml-auto w-28 sm:w-40" :options="groupFilterOptions"
+            @update:model-value="onGroupFilterChange" />
           <button
             @click="loadApiKeys"
             :disabled="loading"
-            class="btn btn-secondary"
+            class="btn btn-secondary hidden sm:inline-flex"
             :title="t('common.refresh')"
           >
             <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
@@ -60,13 +42,12 @@
           <div class="relative" ref="columnDropdownRef">
             <button
               @click="showColumnDropdown = !showColumnDropdown"
-              class="btn btn-secondary px-2 md:px-3"
+              class="btn btn-secondary px-2"
               :title="t('keys.columnSettings')"
             >
-              <svg class="h-4 w-4 md:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z" />
               </svg>
-              <span class="hidden md:inline">{{ t('keys.columnSettings') }}</span>
             </button>
             <div
               v-if="showColumnDropdown"
@@ -89,11 +70,23 @@
               </button>
             </div>
           </div>
-          <button @click="showCreateModal = true" class="btn btn-primary" data-tour="keys-create-btn">
-            <Icon name="plus" size="md" class="mr-2" />
-            {{ t('keys.createKey') }}
-          </button>
         </div>
+          <div v-if="selectedIds.length" class="flex flex-wrap items-center gap-3 text-sm">
+            <span class="text-gray-600 dark:text-gray-300">
+              {{ t('keys.bulkEdit.selectedCount', { count: selectedIds.length }) }}
+            </span>
+            <button
+              class="btn btn-primary btn-sm"
+              :disabled="loading"
+              data-test="bulk-edit-keys"
+              @click="showBulkEditModal = true"
+            >
+              {{ t('keys.bulkEdit.title') }}
+            </button>
+            <button class="btn btn-secondary btn-sm" @click="selectedIds = []">
+              {{ t('keys.bulkEdit.clearSelection') }}
+            </button>
+          </div>
       </template>
 
       <template #table>
@@ -127,7 +120,13 @@
 
           <template #cell-name="{ value, row }">
             <div class="flex items-center gap-1.5">
-              <span class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
+              <span class="hidden font-medium md:inline">{{ value }}</span>
+              <button class="flex min-w-0 items-center gap-1 font-medium md:hidden"
+                :aria-expanded="expandedRows.has(row.id)"
+                @click="expandedRows.has(row.id) ? expandedRows.delete(row.id) : expandedRows.add(row.id)">
+                <span class="truncate">{{ value }}</span>
+                <Icon name="chevronDown" size="xs" :class="{ 'rotate-180': expandedRows.has(row.id) }" />
+              </button>
               <Icon
                 v-if="row.ip_whitelist?.length > 0 || row.ip_blacklist?.length > 0"
                 name="shield"
@@ -161,7 +160,6 @@
                 <span v-else class="text-sm text-gray-400 dark:text-dark-500">{{
                   t('keys.noGroup')
                 }}</span>
-                <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('keys.selectGroup') }}</span>
                 <svg
                   class="h-3.5 w-3.5 text-gray-400 opacity-60 transition-opacity group-hover/dropdown:opacity-100"
                   fill="none"
@@ -201,7 +199,7 @@
           </template>
 
           <template #cell-usage="{ row }">
-            <div class="text-sm">
+            <div class="key-usage font-mono text-xs tabular-nums">
               <div class="flex items-center gap-1.5">
                 <span class="text-gray-500 dark:text-gray-400">{{ t('keys.today') }}:</span>
                 <span
@@ -371,8 +369,8 @@
           </template>
 
           <template #cell-last_used_at="{ value }">
-            <span v-if="value" class="text-sm text-gray-500 dark:text-dark-400">
-              {{ formatDateTime(value) }}
+            <span v-if="value" class="text-xs text-[var(--subtle)]" :title="formatDateTime(value)">
+              {{ formatRelativeTime(value) }}
             </span>
             <span v-else class="text-sm text-gray-400 dark:text-dark-500">-</span>
           </template>
@@ -1234,7 +1232,7 @@ import BulkEditKeysModal from '@/components/keys/BulkEditKeysModal.vue'
 	import type { ApiKey, Group, PublicSettings, SubscriptionType, GroupPlatform, UpdateApiKeyRequest } from '@/types'
 import type { Column } from '@/components/common/types'
 import type { BatchApiKeyUsageStats } from '@/api/usage'
-import { formatDateTime } from '@/utils/format'
+import { formatDateTime, formatRelativeTime } from '@/utils/format'
 import { maskApiKey } from '@/utils/maskApiKey'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 
@@ -1288,7 +1286,7 @@ const allColumns = computed<Column[]>(() => [
 ])
 
 const ALWAYS_VISIBLE_COLUMNS = new Set(['name', 'actions'])
-const DEFAULT_HIDDEN_COLUMNS = ['id', 'rate_limit', 'last_used_at', 'last_used_ip']
+const DEFAULT_HIDDEN_COLUMNS = ['id', 'rate_limit', 'last_used_ip', 'models', 'current_concurrency', 'expires_at', 'created_at']
 const HIDDEN_COLUMNS_KEY = 'api-key-hidden-columns'
 const COLUMN_SETTINGS_VERSION_KEY = 'api-key-column-settings-version'
 const COLUMN_SETTINGS_VERSION = 3
@@ -1414,6 +1412,7 @@ const sortState = ref({
 // Filter state
 const filterSearch = ref('')
 const filterStatus = ref('')
+const expandedRows = reactive(new Set<number>())
 const filterGroupId = ref<string | number>('')
 
 const showCreateModal = ref(false)
@@ -1431,6 +1430,12 @@ const groupSelectorKeyId = ref<number | null>(null)
 const publicSettings = ref<PublicSettings | null>(null)
 const liheIntegration = ref<LiheIntegration | null>(null)
 const dropdownRef = ref<HTMLElement | null>(null)
+const guide = computed(() => {
+  if (!publicSettings.value?.quick_start_installer_enabled) return ''
+  const item = publicSettings.value.custom_menu_items?.find(item =>
+    item.visibility === 'user' && ['codex-claude-import', 'quick-start'].includes(item.id))
+  return item ? '/custom/' + item.id : ''
+})
 const columnDropdownRef = ref<HTMLElement | null>(null)
 const dropdownPosition = ref<{ top?: number; bottom?: number; left: number } | null>(null)
 const groupButtonRefs = ref<Map<number, HTMLElement>>(new Map())
@@ -2176,3 +2181,59 @@ onUnmounted(() => {
   if (resetTimer) clearInterval(resetTimer)
 })
 </script>
+
+<style scoped>
+.key-page.table-page-layout { gap: 18px; min-height: 520px; }
+.key-title, .key-tabs, .key-controls { display: flex; gap: 10px; align-items: center; }
+.key-title h1 { margin-right: auto; }
+.key-title .btn, .key-controls .btn, .key-controls :deep(.input) { height: 32px; min-height: 32px; font-size: 13px; }
+.key-page .btn-secondary, .key-controls :deep(.input) { background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; box-shadow: none; }
+.key-endpoints { margin-top: 12px; }
+.key-endpoints :deep(> div) { padding: 0; border: 0; background: none; max-width: 100%; }
+.key-endpoints :deep(> div:first-child > span) { display: none; }
+.key-endpoints :deep(code) { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.key-tabs { gap: 22px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.key-tabs button { padding: 12px 0 10px; border-bottom: 2px solid transparent; color: var(--subtle); white-space: nowrap; }
+.key-tabs button[aria-pressed=true] { color: var(--fg); border-color: var(--fg); }
+.key-tabs span { font: 12px ui-monospace, monospace; color: var(--muted); }
+.key-controls { padding-top: 18px; }
+.key-controls > button { width: 32px; padding: 0; }
+.key-page :deep(.table-scroll-container) { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.key-page :deep(.table-wrapper) { scrollbar-gutter: auto; }
+.key-page :deep(.table-wrapper thead), .key-page :deep(.table-wrapper th), .key-page :deep(.table-wrapper td) {
+  background: var(--surface); border-color: var(--border); color: var(--fg); font-size: 13px; padding: 10px 7px;
+}
+.key-page :deep(.table-wrapper th) {
+  font-weight: 400; font-size: 12px; color: var(--subtle); border-top: 1px solid var(--border); letter-spacing: 0;
+}
+.key-page :deep(.table-wrapper tbody tr:hover td) { background: var(--card); }
+.key-page :deep(.table-wrapper tr > :first-child) { width: 27px; min-width: 27px; padding-left: 0; }
+.key-page :deep(.table-wrapper tr > :last-child) { text-align: right; padding-right: 0; }
+.key-page :deep(button:has(.select-all)) { padding: 2px 0; border: 0; background: none; color: var(--subtle); }
+.key-page :deep(input[type=checkbox]) { width: 14px; height: 14px; accent-color: var(--subtle); }
+@media (max-width: 767px) {
+  .key-page.table-page-layout { gap: 12px; min-height: 0; }
+  .key-tabs, .key-controls { gap: 10px; }
+  .key-tabs button { font-size: 12px; }
+  .key-controls { padding-top: 14px; }
+  .key-page :deep(.mobile-row) {
+    border: 0; border-top: 1px solid var(--border); background: transparent; border-radius: 0; margin: 0; padding: 14px 0;
+  }
+  .key-page :deep(.mobile-row > div) {
+    display: grid; align-items: center; grid-template-columns: 16px minmax(0, 1fr) auto 30px; gap: 7px;
+  }
+  .key-page :deep(.mobile-row > div > div) { margin: 0; }
+  .key-page :deep(.mobile-selection) { grid-column: 1; grid-row: 1 / 3; }
+  .key-page :deep(.mobile-actions) { grid-column: 4; grid-row: 1 / 3; border: 0; padding: 0; }
+  .key-page :deep([data-field]) { grid-column: 2 / -1; }
+  .key-page :deep([data-field=name]) { grid-area: 1 / 2; }
+  .key-page :deep([data-field=key]) { grid-area: 2 / 2; }
+  .key-page :deep([data-field=status]) { grid-area: 1 / 3; justify-content: end; }
+  .key-page :deep([data-field=usage]) { grid-area: 2 / 3; justify-content: end; }
+  .key-page :deep([data-field]:is([data-field=name],[data-field=key],[data-field=status],[data-field=usage]) > span:first-child) { display: none; }
+  .key-page :deep(.mobile-row:not(:has([aria-expanded=true])) [data-field]:not([data-field=name],[data-field=key],[data-field=status],[data-field=usage])) { display: none; }
+  .key-page :deep(.mobile-row:not(:has([aria-expanded=true])) .key-usage > :not(:nth-child(2))) { display: none; }
+  .key-page :deep(.mobile-row:not(:has([aria-expanded=true])) .key-usage > :nth-child(2) > span:first-child) { display: none; }
+  .key-page :deep(.mobile-row:has([aria-expanded=true]) [data-field=usage]) { grid-area: 3 / 2 / auto / -1; justify-content: start; }
+}
+</style>

@@ -124,19 +124,19 @@ const chartOption = computed<EChartsOption>(() => {
   const dark = isDark.value
   const axisColor = activityAxisColor(dark)
   const gridColor = dark ? 'rgba(240, 238, 230, 0.08)' : 'rgba(42, 47, 40, 0.08)'
-  const tooltipBackground = dark ? '#232620' : '#fffefb'
+  const tooltipBackground = dark ? '#212226' : '#fffefb'
   const tooltipBorder = dark ? 'rgba(240, 238, 230, 0.12)' : 'rgba(42, 47, 40, 0.12)'
   const tooltipText = axisColor
   const tooltipTitle = dark ? '#f1eee7' : '#3e413b'
-  const chartSurface = dark ? '#232620' : '#fffefb'
-  const showSymbols = props.labels.length <= 31
+  const chartSurface = 'transparent'
+  const showSymbols = props.labels.length <= 7
 
   return {
     backgroundColor: chartSurface,
     animation: true,
     animationThreshold: 2000,
-    animationDuration: 300,
-    animationDurationUpdate: 240,
+    animationDuration: 160,
+    animationDurationUpdate: 160,
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
     textStyle: {
@@ -148,8 +148,8 @@ const chartOption = computed<EChartsOption>(() => {
       decal: { show: false }
     },
     grid: {
-      top: 30,
-      right: 12,
+      top: 18,
+      right: 21,
       bottom: 8,
       left: 8,
       containLabel: true
@@ -196,7 +196,7 @@ const chartOption = computed<EChartsOption>(() => {
     yAxis: {
       type: 'value',
       min: 0,
-      splitNumber: 6,
+      splitNumber: 4,
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
@@ -230,7 +230,7 @@ const chartOption = computed<EChartsOption>(() => {
       universalTransition: true,
       lineStyle: {
         color: item.color,
-        width: index === 0 ? 2.2 : 2,
+        width: index === 0 ? 1.9 : 1.7,
         cap: 'round',
         join: 'round'
       },

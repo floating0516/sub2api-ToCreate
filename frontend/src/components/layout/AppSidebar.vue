@@ -6,14 +6,14 @@
       { '-translate-x-full lg:translate-x-0': !mobileOpen }
     ]"
   >
-    <!-- Logo/Brand (18px brand mark per Warm Ink contract) -->
+    <!-- Site identity -->
     <div class="sidebar-header" :class="{ 'sidebar-header-collapsed': sidebarCollapsed }">
       <router-link
         :to="homePath"
         class="sidebar-logo flex h-6 w-6 items-center justify-center overflow-hidden rounded transition-opacity hover:opacity-80"
         @click="handleMenuItemClick(homePath)"
       >
-        <img v-if="settingsLoaded" :src="siteLogo || '/logo.svg'" alt="Logo" class="h-[18px] w-[18px] object-contain" />
+        <img v-if="settingsLoaded" :src="siteLogo || '/logo.svg'" alt="Logo" class="h-6 w-9 rounded object-cover" />
       </router-link>
       <div class="sidebar-brand" :class="{ 'sidebar-brand-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
         <router-link
@@ -24,7 +24,7 @@
           {{ siteName }}
         </router-link>
         <!-- Version Badge -->
-        <VersionBadge :version="siteVersion" />
+        <VersionBadge v-if="isAdmin" :version="siteVersion" />
       </div>
     </div>
 
@@ -127,8 +127,14 @@
 
       <!-- Regular User View: 3 Grouped Sections (Workspace / Billing / Docs, <= 8 primary items) -->
       <template v-else-if="!appStore.backendModeEnabled">
+        <label v-if="!sidebarCollapsed" class="sidebar-link mb-5 focus-within:bg-black/5 dark:focus-within:bg-white/5">
+          <Icon name="search" size="sm" />
+          <input v-model="navQuery" type="search" :placeholder="t('common.search')" :aria-label="t('common.search')"
+            class="min-w-0 flex-1 bg-transparent placeholder:text-current focus:outline-none" @keydown.esc="navQuery = ''" />
+        </label>
+        <p v-if="!visibleSections.length" class="px-3">{{ t('common.noData') }}</p>
         <div
-          v-for="section in userNavSections"
+          v-for="section in visibleSections"
           :key="section.key"
           class="sidebar-section"
         >
@@ -212,7 +218,7 @@
     </nav>
 
     <!-- Bottom Section -->
-    <div class="mt-auto border-t border-gray-100 p-3 dark:border-dark-800">
+    <div v-if="isAdmin" class="mt-auto border-t border-gray-100 p-3 dark:border-dark-800">
       <!-- Collapse Button -->
       <button
         @click="toggleSidebar"
@@ -224,6 +230,14 @@
         <ChevronDoubleRightIcon v-else class="h-5 w-5 flex-shrink-0" />
         <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ t('nav.collapse') }}</span>
       </button>
+    </div>
+    <div v-else class="p-3">
+      <router-link to="/profile" class="sidebar-link" :class="{ 'sidebar-link-collapsed': sidebarCollapsed }"
+        :title="t('nav.profile')" @click="handleMenuItemClick('/profile')">
+        <Icon name="cog" size="sm" />
+        <span v-if="!sidebarCollapsed">{{ t('common.settings') }}</span>
+      </router-link>
+      <div id="workspace-account" class="mt-3 border-t border-[var(--border)] pt-3" />
     </div>
   </aside>
 
@@ -298,7 +312,7 @@ const onboardingStore = useOnboardingStore()
 const adminSettingsStore = useAdminSettingsStore()
 const { canUseBatchImage, refreshBatchImageAccess } = useBatchImageAccess()
 
-const sidebarCollapsed = computed(() => appStore.sidebarCollapsed)
+const sidebarCollapsed = computed(() => appStore.sidebarCollapsed && !appStore.mobileOpen)
 const mobileOpen = computed(() => appStore.mobileOpen)
 const isAdmin = computed(() => authStore.isAdmin)
 const sidebarNavRef = ref<HTMLElement | null>(null)
@@ -866,7 +880,7 @@ interface UserNavSection {
 
 const userNavSections = computed((): UserNavSection[] => {
   const workspacePrimary: NavItem[] = [
-    { path: '/dashboard', label: t('nav.dashboard'), icon: DashboardIcon },
+    { path: '/dashboard', label: t('dashboard.title'), icon: DashboardIcon },
     { path: '/keys', label: t('nav.apiKeys'), icon: KeyIcon },
     { path: '/usage', label: t('nav.usage'), icon: ChartIcon, hideInSimpleMode: true },
     { path: '/monitor', label: t('nav.channelStatus'), icon: SignalIcon, featureFlag: flagChannelMonitor },
@@ -901,15 +915,7 @@ const userNavSections = computed((): UserNavSection[] => {
     { path: '/orders', label: t('nav.myOrders'), icon: OrderListIcon, hideInSimpleMode: true, featureFlag: flagUserOrders },
   ])
 
-  if (billingSecondary.length > 0) {
-    billingPrimary.push({
-      path: '/billing-more',
-      label: t('nav.moreBilling'),
-      icon: TicketIcon,
-      expandOnly: true,
-      children: billingSecondary,
-    })
-  }
+  billingPrimary.push(...billingSecondary)
 
   const docItems: NavItem[] = canAccessQuickStartInstaller()
     ? customMenuItemsForUser.value.filter(isQuickStartMenuItem).map(customMenuItemToNavItem)
@@ -926,6 +932,17 @@ const userNavSections = computed((): UserNavSection[] => {
     sections.push({ key: 'billing', title: t('nav.sectionBilling'), items: billingPrimary })
   }
   return sections
+})
+
+const navQuery = ref('')
+const visibleSections = computed(() => {
+  const query = navQuery.value.trim().toLowerCase()
+  if (!query || sidebarCollapsed.value) return userNavSections.value
+  return userNavSections.value.map(section => ({
+    ...section,
+    items: section.items.flatMap(item => item.children ?? [item])
+      .filter(item => item.label.toLowerCase().includes(query))
+  })).filter(section => section.items.length)
 })
 
 // Personal navigation items (for admin's "My Account" section, without Dashboard).
@@ -1095,7 +1112,11 @@ function toggleGroup(item: NavItem) {
  *   (router-link semantics) and ensure the group is expanded.
  */
 function handleGroupClick(item: NavItem) {
-  if (sidebarCollapsed.value) return
+  if (sidebarCollapsed.value) {
+    toggleSidebar()
+    groupExpandOverrides.value.set(item.path, true)
+    return
+  }
   if (item.expandOnly) {
     toggleGroup(item)
     return

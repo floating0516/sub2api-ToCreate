@@ -2,7 +2,7 @@
   <header class="glass sticky top-0 z-30 border-b border-gray-200 dark:border-dark-700">
     <div class="flex h-14 items-center justify-between gap-2 px-3 sm:px-5 md:px-6">
       <!-- Left: Mobile Menu Toggle + Page Title -->
-      <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div class="flex min-w-0 items-center gap-2 sm:gap-3">
         <button
           @click="toggleMobileSidebar"
           class="btn-ghost btn-icon lg:hidden"
@@ -11,8 +11,15 @@
           <Icon name="menu" size="md" />
         </button>
 
-        <div class="hidden lg:block">
-          <h1 class="text-[15px] font-semibold tracking-tight text-gray-900 dark:text-dark-50">
+        <template v-if="!authStore.isAdmin">
+          <button class="hidden lg:flex btn-ghost btn-icon" :title="appStore.sidebarCollapsed ? t('nav.expand') : t('nav.collapse')" @click="appStore.toggleSidebar()">
+            <Icon name="menu" size="sm" />
+          </button>
+          <span class="hidden lg:inline border-l border-[var(--border)] pl-4 text-[var(--subtle)]">{{ t('nav.sectionWorkspace') }}</span>
+          <Icon name="chevronRight" size="xs" class="hidden lg:block text-[var(--muted)]" />
+        </template>
+        <div class="min-w-0" :class="{ 'hidden lg:block': authStore.isAdmin }">
+          <h1 class="truncate text-[15px] font-semibold tracking-tight text-gray-900 dark:text-dark-50">
             {{ pageTitle }}
           </h1>
         </div>
@@ -22,7 +29,7 @@
       <div class="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
         <AnnouncementBell v-if="user" />
 
-        <LocaleSwitcher />
+        <LocaleSwitcher :compact="!authStore.isAdmin" />
 
         <button
           type="button"
@@ -39,14 +46,16 @@
         <!-- BalanceCapsule (tabular mono) -->
         <div
           v-if="user"
-          class="group relative hidden h-7 items-center gap-1.5 rounded-full border border-gray-200 bg-paper-surface px-2.5 dark:border-dark-700 dark:bg-dark-900 sm:flex"
+          class="group relative order-first flex h-7 items-center gap-2"
+          :class="{ 'hidden sm:flex': authStore.isAdmin }"
         >
+          <span class="hidden lg:block text-[var(--subtle)]">{{ t('common.balance') }}</span>
           <span class="font-mono text-xs font-semibold tabular-nums text-gray-900 dark:text-dark-50">
             {{ formatHeaderMoney(availableBalance) }}
           </span>
           <span
             v-if="frozenBalance > 0"
-            class="rounded-full bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-gray-600 dark:bg-dark-800 dark:text-dark-300"
+            class="hidden md:block rounded-full bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-gray-600 dark:bg-dark-800 dark:text-dark-300"
           >
             {{ balanceFrozenLabel }}
           </span>
@@ -77,9 +86,12 @@
         </div>
 
         <!-- User Dropdown -->
-        <div v-if="user" class="relative" ref="dropdownRef">
+        <Teleport defer :disabled="authStore.isAdmin" to="#workspace-account">
+        <div v-if="user" class="relative" ref="dropdownRef" @keydown.esc="closeDropdown">
           <button
             @click="toggleDropdown"
+            :aria-expanded="dropdownOpen"
+            :class="{ 'w-full justify-center': !authStore.isAdmin }"
             class="flex items-center gap-2 rounded-lg p-1 transition-colors hover:bg-gray-100 dark:hover:bg-dark-800"
             :aria-label="t('common.userMenu')"
           >
@@ -94,11 +106,14 @@
               />
               <span v-else>{{ userInitials }}</span>
             </div>
-            <Icon name="chevronDown" size="xs" class="hidden text-gray-400 md:block" />
+            <span v-if="!authStore.isAdmin && (!appStore.sidebarCollapsed || appStore.mobileOpen)" class="min-w-0 flex-1 truncate text-left">
+              {{ displayName }}
+            </span>
+            <Icon v-if="authStore.isAdmin || !appStore.sidebarCollapsed || appStore.mobileOpen" name="chevronDown" size="xs" class="text-gray-400" />
           </button>
 
           <transition name="dropdown">
-            <div v-if="dropdownOpen" class="dropdown right-0 mt-1.5 w-56">
+            <div v-if="dropdownOpen" class="dropdown w-56" :class="authStore.isAdmin ? 'right-0 mt-1.5' : 'bottom-full left-0 mb-2 max-h-[75dvh] overflow-y-auto'">
               <div class="border-b border-gray-200 px-3 py-2.5 dark:border-dark-700">
                 <div class="truncate text-[13px] font-semibold text-gray-900 dark:text-dark-50">
                   {{ displayName }}
@@ -217,6 +232,7 @@
             </div>
           </transition>
         </div>
+        </Teleport>
       </div>
     </div>
   </header>

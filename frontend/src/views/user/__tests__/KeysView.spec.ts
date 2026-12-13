@@ -377,15 +377,13 @@ describe('user KeysView column settings', () => {
       'name',
       'key',
       'group',
-      'current_concurrency',
       'usage',
-      'expires_at',
       'status',
-      'created_at',
+      'last_used_at',
       'actions',
     ])
     expect(visibleColumnKeys(wrapper)).not.toContain('rate_limit')
-    expect(visibleColumnKeys(wrapper)).not.toContain('last_used_at')
+    expect(visibleColumnKeys(wrapper)).not.toContain('created_at')
     expect(visibleColumnKeys(wrapper)).not.toContain('last_used_ip')
     expect(visibleColumnKeys(wrapper)).not.toContain('id')
   })
@@ -523,7 +521,7 @@ describe('user KeysView column settings', () => {
 
     expect(visibleColumnKeys(wrapper)).toContain('rate_limit')
     expect(localStorage.getItem('api-key-hidden-columns')).toBe(
-      JSON.stringify(['id', 'last_used_at', 'last_used_ip'])
+      JSON.stringify(['id', 'last_used_ip', 'models', 'current_concurrency', 'expires_at', 'created_at'])
     )
     expect(localStorage.getItem('api-key-column-settings-version')).toBe('3')
   })
@@ -606,6 +604,8 @@ describe('user KeysView column settings', () => {
   it('marks current concurrency as sortable', async () => {
     const wrapper = await mountView()
 
+    await wrapper.get('button[title="Column Settings"]').trigger('click')
+    await getButtonByText(wrapper, 'Current Concurrency').trigger('click')
     const currentConcurrencyColumn = visibleColumnMeta(wrapper).find(
       (column) => column.key === 'current_concurrency'
     )
@@ -630,7 +630,7 @@ describe('user KeysView column settings', () => {
     const selects = wrapper.findAllComponents({ name: 'Select' })
     await selects[0].vm.$emit('update:modelValue', 42)
     await flushPromises()
-    await selects[1].vm.$emit('update:modelValue', 'active')
+    await wrapper.get('.key-tabs button:nth-child(2)').trigger('click')
     await flushPromises()
 
     await wrapper.get('[data-test="page-2"]').trigger('click')

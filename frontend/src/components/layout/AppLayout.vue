@@ -1,18 +1,18 @@
 <template>
-  <div class="min-h-screen bg-paper dark:bg-dark-950">
+  <div class="min-h-screen bg-paper dark:bg-dark-950" :class="{ workspace: !isAdmin }">
     <!-- Sidebar -->
     <AppSidebar />
 
     <!-- Main Content Area -->
     <div
-      class="relative min-h-screen transition-all duration-150"
+      class="workspace-body relative min-h-screen transition-all duration-150"
       :class="[sidebarCollapsed ? 'lg:ml-[68px]' : 'lg:ml-60']"
     >
       <!-- Header -->
       <AppHeader />
 
       <!-- Main Content -->
-      <main class="p-4 md:p-6 lg:p-7">
+      <main class="workspace-main p-4 md:p-6 lg:p-7">
         <slot />
       </main>
     </div>
@@ -21,6 +21,7 @@
 
 <script setup lang="ts">
 import '@/styles/onboarding.css'
+import '@/styles/workspace.css'
 import { computed, onMounted } from 'vue'
 import { useAppStore } from '@/stores'
 import { useAuthStore } from '@/stores/auth'

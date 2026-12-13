@@ -7,74 +7,43 @@
         <button type="button" @click="refreshDashboard">{{ t('dashboard.overview.retry') }}</button>
       </div>
 
+      <div class="section-heading">
+        <h1>{{ t('dashboard.title') }}</h1>
+        <button class="details-toggle" :aria-expanded="expanded" @click="expanded = !expanded">
+          {{ t('dashboard.overview.accountLifetimeScope') }}
+          <Icon name="chevronDown" size="xs" :class="{ 'rotate-180': expanded }" />
+        </button>
+      </div>
       <section class="dashboard-metric-grid" :aria-label="t('dashboard.overview.coreMetrics')">
-        <article v-for="metric in metrics" :key="metric.key" class="dashboard-card dashboard-metric-card">
-          <p class="dashboard-metric-label">{{ metric.label }}</p>
+        <article v-for="metric in metrics" :key="metric.key" class="dashboard-metric-card">
+          <p>{{ metric.label }}</p>
           <div v-if="loadingOverview" class="dashboard-value-skeleton" />
           <p v-else class="dashboard-metric-value" :title="metric.value">{{ metric.value }}</p>
-          <div v-if="!loadingOverview" class="dashboard-metric-scope-row">
-            <p class="dashboard-metric-scope">{{ metric.scope }}</p>
-            <p v-if="metric.scopeDetail" class="dashboard-metric-scope-detail">
-              <span>{{ metric.scopeDetail.label }}</span>
-              <strong :title="metric.scopeDetail.value">{{ metric.scopeDetail.value }}</strong>
-            </p>
-          </div>
-          <div v-else class="dashboard-trend-skeleton" />
-          <dl
-            v-if="!loadingOverview"
-            class="dashboard-metric-details"
-            :class="`dashboard-metric-details-${metric.details.length}`"
-          >
-            <div v-for="detail in metric.details" :key="detail.label">
-              <dt>{{ detail.label }}</dt>
-              <dd :title="detail.value">{{ detail.value }}</dd>
+          <div v-show="expanded" class="metric-breakdown">
+            <div v-if="!loadingOverview" class="dashboard-metric-scope-row">
+              <p class="dashboard-metric-scope">{{ metric.scope }}</p>
+              <p v-if="metric.scopeDetail" class="dashboard-metric-scope-detail">
+                <span>{{ metric.scopeDetail.label }}</span>
+                <strong :title="metric.scopeDetail.value">{{ metric.scopeDetail.value }}</strong>
+              </p>
             </div>
-          </dl>
+            <div v-else class="dashboard-trend-skeleton" />
+            <dl
+              v-if="!loadingOverview"
+              class="dashboard-metric-details"
+              :class="`dashboard-metric-details-${metric.details.length}`"
+            >
+              <div v-for="detail in metric.details" :key="detail.label">
+                <dt>{{ detail.label }}</dt>
+                <dd :title="detail.value">{{ detail.value }}</dd>
+              </div>
+            </dl>
+          </div>
         </article>
       </section>
-
-      <section class="dashboard-card dashboard-calendar-card">
-        <DashboardUsageCalendar
-          :data="calendarData"
-          :start-date="calendarStartDate"
-          :end-date="calendarEndDate"
-          :total-tokens="dashboardStats?.total_tokens || 0"
-          :loading="loadingCalendar"
-          @select-day="openDailyReport"
-        />
-      </section>
-
-      <DashboardDailyReportDialog
-        :show="dailyReportOpen"
-        :date="selectedReportDate"
-        :timezone="browserTimezone"
-        @close="dailyReportOpen = false"
-      />
-
-      <section class="dashboard-card dashboard-trend-card">
-        <header class="dashboard-chart-header">
-          <div class="dashboard-chart-heading">
-            <div class="dashboard-title-row">
-              <h2>{{ t('dashboard.tokenUsageTrend') }}</h2>
-              <span class="dashboard-info" :title="t('dashboard.overview.trendInfo')">
-                <Icon name="infoCircle" size="sm" />
-              </span>
-              <span class="dashboard-chart-scope">{{ chartScopeLabel }}</span>
-            </div>
-            <ol class="dashboard-legend" aria-label="Legend">
-              <li
-                v-for="(item, index) in chartSeries"
-                :key="item.label"
-                :title="`${item.label} · ${formatTokens(item.total || 0)}`"
-              >
-                <span class="dashboard-legend-rank">{{ index + 1 }}</span>
-                <i :style="{ backgroundColor: item.color }" />
-                <b>{{ item.label }}</b>
-                <small>{{ formatTokens(item.total || 0) }}</small>
-              </li>
-            </ol>
-          </div>
-
+      <section class="dashboard-trend-card">
+        <header class="section-heading">
+          <h2 :title="chartScopeLabel">{{ t('dashboard.overview.tokenUsage') }}</h2>
           <div class="dashboard-chart-controls">
             <DashboardDateRangePicker
               v-if="granularity === 'day'"
@@ -132,9 +101,71 @@
             </label>
           </div>
         </header>
-
+        <ol class="dashboard-legend">
+          <li v-for="(item, index) in chartSeries" :key="item.label"
+            :title="`${item.label} · ${formatTokens(item.total || 0)}`">
+            <span class="dashboard-legend-rank sr-only">{{ index + 1 }}</span>
+            <i :style="{ backgroundColor: item.color }" />
+            <span class="truncate">{{ item.label }}</span>
+          </li>
+        </ol>
         <DashboardTrendChart :labels="chartLabels" :series="chartSeries" :loading="loadingChart" />
       </section>
+
+      <section>
+        <header class="section-heading">
+          <h2>{{ t('dashboard.modelDistribution') }}</h2>
+          <router-link to="/usage">{{ t('nav.usage') }} <Icon name="chevronRight" size="xs" /></router-link>
+        </header>
+        <p v-if="modelError" role="alert">
+          {{ t('dashboard.overview.loadFailed') }}
+          <button @click="loadTrendSeries">{{ t('dashboard.overview.retry') }}</button>
+        </p>
+        <p v-else-if="loadingChart" class="empty">{{ t('common.loading') }}</p>
+        <p v-else-if="!modelRows.length" class="empty">{{ t('dashboard.noUsageRecords') }}</p>
+        <table v-else class="model-table">
+          <thead><tr>
+            <th>{{ t('dashboard.model') }}</th>
+            <th>{{ t('dashboard.dailyReport.requests') }}</th>
+            <th class="wide">{{ t('dashboard.overview.tokenUsage') }}</th>
+            <th>{{ t('dashboard.overview.share') }}</th>
+            <th class="wide">{{ t('usage.cost') }}</th>
+          </tr></thead>
+          <tbody>
+            <tr v-for="row in modelRows" :key="row.model">
+              <td><span class="model-name">
+                <PlatformIcon v-if="row.platform" :platform="row.platform" size="md" :style="{ color: row.color }" />
+                <i v-else :style="{ backgroundColor: row.color }" />
+                <span>{{ row.model }}</span>
+              </span></td>
+              <td>{{ formatRequests(row.requests) }}</td>
+              <td class="wide">{{ formatTokens(row.total_tokens) }}</td>
+              <td>
+                <span class="share-bar"><span :style="{ width: row.share + '%', background: row.color }" /></span>
+                {{ row.share.toFixed(1) }}%
+              </td>
+              <td class="wide">{{ formatSpend(row.actual_cost) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="dashboard-card dashboard-calendar-card">
+        <DashboardUsageCalendar
+          :data="calendarData"
+          :start-date="calendarStartDate"
+          :end-date="calendarEndDate"
+          :total-tokens="dashboardStats?.total_tokens || 0"
+          :loading="loadingCalendar"
+          @select-day="openDailyReport"
+        />
+      </section>
+
+      <DashboardDailyReportDialog
+        :show="dailyReportOpen"
+        :date="selectedReportDate"
+        :timezone="browserTimezone"
+        @close="dailyReportOpen = false"
+      />
     </div>
   </AppLayout>
 </template>
@@ -143,6 +174,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import Icon from '@/components/icons/Icon.vue'
 import DashboardDateRangePicker from '@/components/user/dashboard/DashboardDateRangePicker.vue'
 import DashboardUsageCalendar, {
@@ -159,6 +191,7 @@ import { useAuthStore } from '@/stores/auth'
 import { maskQuickStartKey } from '@/utils/quickstart'
 import type {
   ApiKey,
+  ModelStat,
   ModelTrendPoint,
   TrendDataPoint
 } from '@/types'
@@ -195,7 +228,7 @@ const CALENDAR_DAY_COUNT = 365
 const { t, locale } = useI18n()
 const authStore = useAuthStore()
 const endDate = ref(formatDateLocalInput(new Date()))
-const startDate = ref(formatDateLocalInput(new Date(Date.now() - 6 * DAY_MS)))
+const startDate = ref(formatDateLocalInput(new Date(Date.now() - 29 * DAY_MS)))
 const hourDate = ref(endDate.value)
 const granularity = ref<Granularity>('day')
 const groupMode = ref<GroupMode>('model')
@@ -204,6 +237,9 @@ const selectedApiKeyID = ref<number | null>(null)
 const dashboardStats = ref<UserDashboardStats | null>(null)
 const paymentSummary = ref<UserPaymentSummary | null>(null)
 const apiKeys = ref<ApiKey[]>([])
+const expanded = ref(false)
+const modelStats = ref<ModelStat[]>([])
+const modelError = ref(false)
 const chartLabels = ref<string[]>([])
 const chartSeries = ref<DashboardTrendSeries[]>([])
 const calendarData = ref<DashboardCalendarPoint[]>([])
@@ -248,6 +284,7 @@ const accountStartDate = computed(() => {
 
 const accountAgeDays = computed(() => inclusiveDayCount(accountStartDate.value, calendarEndDate.value))
 
+const formatSpend = (value: number) => '$' + (value ?? 0).toFixed(2)
 const formatCNY = (value: number): string =>
   new Intl.NumberFormat(numberLocale.value, {
     style: 'currency',
@@ -260,7 +297,6 @@ const formatTokens = (value: number): string => {
   const absolute = Math.abs(value || 0)
   if (absolute >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`
   if (absolute >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-  if (absolute >= 1_000) return `${(value / 1_000).toFixed(1)}K`
   return Math.round(value || 0).toLocaleString(numberLocale.value)
 }
 
@@ -279,40 +315,44 @@ const formatDuration = (value: number): string => {
 
 const apiKeyLabel = (key: ApiKey): string => `${key.name} · ${maskQuickStartKey(key.key)}`
 
-const hashModelName = (name: string): number => {
-  let hash = 2166136261
-  for (let index = 0; index < name.length; index += 1) {
-    hash ^= name.charCodeAt(index)
-    hash = Math.imul(hash, 16777619)
-  }
-  return hash >>> 0
+const modelPlatform = (model: string) => {
+  const name = model.toLowerCase()
+  if (name.includes('claude')) return 'anthropic'
+  if (name.includes('gemini')) return 'gemini'
+  if (name.includes('deepseek')) return 'deepseek'
+  if (name.includes('grok')) return 'grok'
+  if (/gpt|codex|^o[134]/.test(name)) return 'openai'
+  return ''
 }
+
+const modelRows = computed(() => {
+  const total = modelStats.value.reduce((sum, row) => sum + row.total_tokens, 0)
+  const colors = new Map(chartSeries.value.map(series => [series.label, series.color]))
+  return [...modelStats.value].sort((a, b) => b.total_tokens - a.total_tokens).map((row, index) => ({
+    ...row,
+    share: total ? row.total_tokens * 100 / total : 0,
+    color: colors.get(row.model) ?? MODEL_COLOR_PALETTE[index % MODEL_COLOR_PALETTE.length],
+    platform: modelPlatform(row.model)
+  }))
+})
 
 const metrics = computed<MetricItem[]>(() => {
   const current = dashboardStats.value
   const requests = current?.total_requests || 0
   return [
     {
-      key: 'cost',
-      label: t('dashboard.overview.accountCredit'),
-      value: formatCNY(authStore.user?.balance || 0),
-      scope: t('dashboard.overview.currentAvailable'),
-      scopeDetail: {
-        label: t('dashboard.overview.todayUsageAmount'),
-        value: formatCNY(current?.today_actual_cost || 0)
-      },
+      key: 'requests',
+      label: t('dashboard.overview.totalRequests'),
+      value: formatRequests(requests),
+      scope: t('dashboard.overview.accountLifetimeScope'),
       details: [
         {
-          label: t('dashboard.overview.lifetimeActualPayment'),
-          value: formatCNY(paymentSummary.value?.net_paid || 0)
+          label: t('dashboard.overview.dailyAverageRequests'),
+          value: formatRequests(requests / accountAgeDays.value)
         },
         {
-          label: t('dashboard.overview.balanceRecharges'),
-          value: formatCNY(paymentSummary.value?.balance_paid || 0)
-        },
-        {
-          label: t('dashboard.overview.platformGranted'),
-          value: formatCNY(paymentSummary.value?.platform_granted || 0)
+          label: t('dashboard.overview.tokensPerRequest'),
+          value: formatTokens(requests ? (current?.total_tokens || 0) / requests : 0)
         }
       ]
     },
@@ -340,18 +380,26 @@ const metrics = computed<MetricItem[]>(() => {
       ]
     },
     {
-      key: 'requests',
-      label: t('dashboard.overview.totalRequests'),
-      value: formatRequests(requests),
-      scope: t('dashboard.overview.accountLifetimeScope'),
+      key: 'cost',
+      label: t('dashboard.overview.totalSpend'),
+      value: formatSpend(current?.total_actual_cost || 0),
+      scope: t('dashboard.overview.currentAvailable') + ' ' + formatSpend(authStore.user?.balance || 0),
+      scopeDetail: {
+        label: t('dashboard.overview.todayUsageAmount'),
+        value: formatSpend(current?.today_actual_cost || 0)
+      },
       details: [
         {
-          label: t('dashboard.overview.dailyAverageRequests'),
-          value: formatRequests(requests / accountAgeDays.value)
+          label: t('dashboard.overview.lifetimeActualPayment'),
+          value: formatCNY(paymentSummary.value?.net_paid || 0)
         },
         {
-          label: t('dashboard.overview.tokensPerRequest'),
-          value: formatTokens(requests ? (current?.total_tokens || 0) / requests : 0)
+          label: t('dashboard.overview.balanceRecharges'),
+          value: formatCNY(paymentSummary.value?.balance_paid || 0)
+        },
+        {
+          label: t('dashboard.overview.platformGranted'),
+          value: formatCNY(paymentSummary.value?.platform_granted || 0)
         }
       ]
     },
@@ -373,28 +421,6 @@ const metrics = computed<MetricItem[]>(() => {
     }
   ]
 })
-
-const buildModelColors = (modelNames: string[]): Record<string, string> => {
-  const names = [...new Set(modelNames)].sort((left, right) => left.localeCompare(right))
-  const colors: Record<string, string> = {}
-  const usedIndexes = new Set<number>()
-
-  names.forEach((name) => {
-    const startIndex = hashModelName(name) % MODEL_COLOR_PALETTE.length
-    let colorIndex = startIndex
-    for (let offset = 0; offset < MODEL_COLOR_PALETTE.length; offset += 1) {
-      const candidate = (startIndex + offset) % MODEL_COLOR_PALETTE.length
-      if (!usedIndexes.has(candidate)) {
-        colorIndex = candidate
-        break
-      }
-    }
-    usedIndexes.add(colorIndex)
-    colors[name] = MODEL_COLOR_PALETTE[colorIndex]
-  })
-
-  return colors
-}
 
 const buildBucketKeys = (): string[] => {
   if (granularity.value === 'hour') {
@@ -454,10 +480,9 @@ const loadModelTrendSeries = async (requestID: number, buckets: string[]) => {
   const rankedModels = [...modelTotals.entries()]
     .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
     .map(([model]) => model)
-  const colors = buildModelColors(rankedModels)
   chartSeries.value = rankedModels.map((model, index) => ({
     label: model,
-    color: colors[model] || MODEL_COLOR_PALETTE[index],
+    color: MODEL_COLOR_PALETTE[index % MODEL_COLOR_PALETTE.length],
     values: normalizeModelTrend(trend, model, buckets),
     total: modelTotals.get(model) || 0
   }))
@@ -519,14 +544,23 @@ const loadApiKeyTrendSeries = async (requestID: number, buckets: string[]) => {
 const loadTrendSeries = async () => {
   const requestID = ++chartRequestID
   loadingChart.value = true
+  modelStats.value = []
+  modelError.value = false
   const buckets = buildBucketKeys()
   chartLabels.value = buckets.map(formatBucketLabel)
   try {
-    if (groupMode.value === 'api_key') {
-      await loadApiKeyTrendSeries(requestID, buckets)
-    } else {
-      await loadModelTrendSeries(requestID, buckets)
-    }
+    await Promise.all([
+      groupMode.value === 'api_key'
+        ? loadApiKeyTrendSeries(requestID, buckets)
+        : loadModelTrendSeries(requestID, buckets),
+      usageAPI.getDashboardModels(trendParams({ api_key_id: selectedApiKeyID.value ?? undefined }))
+        .then(response => {
+          if (requestID === chartRequestID) modelStats.value = response.models || []
+        })
+        .catch(() => {
+          if (requestID === chartRequestID) modelError.value = true
+        })
+    ])
   } catch (error) {
     if (requestID !== chartRequestID) return
     console.error('Failed to load dashboard trend:', error)
@@ -595,644 +629,81 @@ onMounted(refreshDashboard)
 
 <style scoped>
 .dashboard-page {
-  --dashboard-border: var(--border, #e8e6dc);
-  --dashboard-text: var(--fg, #141413);
-  --dashboard-muted: var(--subtle, #5e5d59);
-  --dashboard-subtle: var(--muted, #87867f);
-  --dashboard-surface: var(--surface, #ffffff);
-  --dashboard-surface-subtle: var(--card, #f0eee6);
-  --dashboard-surface-active: var(--surface, #ffffff);
-  --dashboard-body-text: var(--fg, #141413);
-  --dashboard-accent: var(--accent, #c6613f);
-  --dashboard-accent-deep: #ad4f30;
-  --dashboard-divider: var(--border, #e8e6dc);
-  --dashboard-skeleton: var(--card, #f0eee6);
-  display: grid;
-  gap: 16px;
-  width: 100%;
-  color: var(--dashboard-text);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-  transition: background-color 150ms ease, color 150ms ease;
-  letter-spacing: 0;
+  --dashboard-border: var(--border);
+  --dashboard-text: var(--fg);
+  --dashboard-muted: var(--subtle);
+  --dashboard-subtle: var(--muted);
+  --dashboard-surface: var(--surface);
+  color: var(--fg);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
-
-.dashboard-error {
+.dashboard-error, .section-heading, .section-heading a, .details-toggle, .dashboard-legend, .dashboard-legend li,
+.dashboard-chart-controls, .dashboard-segmented, .model-name {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 38px;
-  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
-  padding: 8px 12px;
-  color: var(--danger);
-  font-size: 13px;
 }
-
-.dashboard-error button {
-  margin-left: auto;
-  font-weight: 600;
-}
-
-.dashboard-card {
-  border: 1px solid var(--dashboard-border);
-  border-radius: 8px;
-  background: var(--dashboard-surface);
-  box-shadow: none;
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-.dashboard-metric-card {
-  background: var(--dashboard-surface-subtle);
-}
-
-.dashboard-metric-card:hover {
-  border-color: color-mix(in srgb, var(--dashboard-text) 22%, var(--dashboard-border));
-  box-shadow: none;
-}
-
-.dashboard-metric-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.dashboard-metric-card {
-  display: flex;
-  height: 152px;
-  min-width: 0;
-  flex-direction: column;
-  overflow: hidden;
-  padding: 15px 17px 13px;
-}
-
-.dashboard-metric-label {
-  color: var(--dashboard-muted);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 17px;
-}
-
-.dashboard-metric-value {
-  margin-top: 6px;
-  overflow: hidden;
-  color: var(--dashboard-text);
-  font-family: ui-monospace, "IBM Plex Mono", "Geist Mono", SFMono-Regular, Menlo, monospace;
-  font-size: 24px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 650;
-  letter-spacing: 0;
-  line-height: 30px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dashboard-metric-scope {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--dashboard-subtle);
-  font-size: 12px;
-  line-height: 17px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dashboard-metric-scope-row {
-  display: flex;
-  min-width: 0;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 2px;
-}
-
-.dashboard-metric-scope-detail {
-  display: flex;
-  min-width: 0;
-  flex: 0 1 auto;
-  align-items: baseline;
-  gap: 4px;
-  color: var(--dashboard-subtle);
-  font-size: 11px;
-  line-height: 17px;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.dashboard-metric-scope-detail span {
-  flex-shrink: 0;
-}
-
-.dashboard-metric-scope-detail strong {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--dashboard-text);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 650;
-  text-overflow: ellipsis;
-}
-
-.dashboard-metric-details {
-  display: grid;
-  min-width: 0;
-  gap: 0;
-  margin: auto 0 0;
-  border-top: 1px solid var(--dashboard-divider);
-  padding-top: 9px;
-}
-
-.dashboard-metric-details-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.dashboard-metric-details-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.dashboard-metric-details > div {
-  min-width: 0;
-  padding-right: 10px;
-}
-
-.dashboard-metric-details > div + div {
-  border-left: 1px solid var(--dashboard-divider);
-  padding-left: 10px;
-}
-
-.dashboard-metric-details dt {
-  overflow: hidden;
-  color: var(--dashboard-subtle);
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dashboard-metric-details dd {
-  margin: 1px 0 0;
-  overflow: hidden;
-  color: var(--dashboard-body-text);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  line-height: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dashboard-value-skeleton,
-.dashboard-trend-skeleton {
-  border-radius: 5px;
-  background: var(--dashboard-skeleton);
-  animation: dashboard-pulse 1.4s ease-in-out infinite;
-}
-
-.dashboard-value-skeleton {
-  width: 68%;
-  height: 30px;
+.dashboard-error { color: var(--danger); margin-bottom: 15px; }
+.section-heading { justify-content: space-between; flex-wrap: wrap; }
+.section-heading h2 { font-size: 15px; font-weight: 600; }
+.section-heading a, .details-toggle, .empty { color: var(--subtle); }
+.section-heading a:hover, .details-toggle:hover { color: var(--fg); }
+section { border-bottom: 1px solid var(--border); padding-block: 21px; }
+section:last-child { border: 0; }
+.dashboard-metric-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding-block: 26px; }
+.dashboard-metric-card { color: var(--subtle); overflow-wrap: anywhere; padding-inline: 25px 10px; }
+.dashboard-metric-card:first-child { padding-left: 0; }
+.dashboard-metric-card + article { border-left: 1px solid var(--border); }
+.dashboard-metric-value, .dashboard-value-skeleton {
   margin-top: 10px;
+  font-size: 27px;
+  font-weight: 550;
+  color: var(--fg);
+  line-height: 1.25;
 }
-
-.dashboard-trend-skeleton {
-  width: 48%;
-  height: 12px;
-  margin-top: 8px;
+.dashboard-value-skeleton { height: 34px; width: 55%; border-radius: 4px; background: var(--card); }
+.metric-breakdown { margin-top: 16px; font-size: 12px; }
+.dashboard-metric-scope-detail, .dashboard-metric-details div { display: flex; gap: 4px; flex-wrap: wrap; justify-content: space-between; margin-top: 5px; }
+.dashboard-metric-details dd, .dashboard-metric-scope-detail strong { color: var(--fg); font-family: ui-monospace, monospace; }
+.dashboard-chart-controls { flex-wrap: wrap; min-width: 0; }
+.dashboard-segmented { padding: 2px; border: 1px solid var(--border); border-radius: 6px; gap: 2px; }
+.dashboard-segmented button { color: var(--subtle); padding: 3px 8px; font-size: 12px; border-radius: 4px; }
+.dashboard-segmented .active { background: var(--selected, var(--card)); color: var(--fg); }
+.dashboard-select-shell { position: relative; max-width: 100%; }
+.dashboard-select-shell select, .dashboard-chart-controls :deep(.dashboard-date-trigger) {
+  appearance: none; height: 32px; width: auto; max-width: 100%;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--card);
+  color: var(--fg); padding: 0 10px; font-size: 12px;
 }
-
-.dashboard-calendar-card,
-.dashboard-trend-card {
-  min-width: 0;
-  padding: 22px 24px 24px;
-}
-
-.dashboard-calendar-card {
-  overflow: hidden;
-  padding-bottom: 12px;
-}
-
-.dashboard-chart-header {
-  display: flex;
-  min-width: 0;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 18px;
-}
-
-.dashboard-chart-heading {
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-}
-
-.dashboard-title-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.dashboard-title-row h2 {
-  color: var(--dashboard-text);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 20px;
-}
-
-.dashboard-info {
-  display: inline-flex;
-  color: var(--dashboard-subtle);
-}
-
-.dashboard-chart-scope {
-  color: var(--dashboard-subtle);
-  font-size: 12px;
-}
-
-.dashboard-chart-scope {
-  margin-left: 4px;
-  border-left: 1px solid var(--dashboard-divider);
-  padding-left: 10px;
-}
-
-.dashboard-legend {
-  display: flex;
-  min-width: 0;
-  flex-wrap: nowrap;
-  gap: 8px 18px;
-  margin: 12px 0 0;
-  padding: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  list-style: none;
-  scrollbar-width: none;
-}
-
-.dashboard-legend::-webkit-scrollbar {
-  display: none;
-}
-
-.dashboard-legend li {
-  display: flex;
-  flex: 0 0 auto;
-  min-width: 0;
-  max-width: 220px;
-  align-items: center;
-  gap: 7px;
-  color: var(--dashboard-muted);
-  font-size: 12px;
-}
-
-.dashboard-legend-rank {
-  display: grid;
-  flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  place-items: center;
-  border: 1px solid var(--dashboard-divider);
-  border-radius: 50%;
-  color: var(--dashboard-subtle);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.dashboard-legend i {
-  flex: 0 0 auto;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-
-.dashboard-legend b {
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dashboard-legend small {
-  flex: 0 0 auto;
-  color: var(--dashboard-subtle);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-.dashboard-chart-controls {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  white-space: nowrap;
-}
-
-.dashboard-trend-date {
-  flex: 0 0 auto;
-}
-
-.dashboard-segmented {
-  display: flex;
-  height: 38px;
-  align-items: center;
-  gap: 2px;
-  border: 1px solid var(--dashboard-border);
-  border-radius: 8px;
-  background: var(--dashboard-surface-subtle);
-  padding: 3px;
-}
-
-.dashboard-segmented button {
-  height: 30px;
-  min-width: 48px;
-  border-radius: 6px;
-  padding: 0 10px;
-  color: var(--dashboard-muted);
-  font-size: 12px;
-  font-weight: 600;
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
-}
-
-.dashboard-segmented button:hover {
-  color: var(--dashboard-accent-deep);
-}
-
-.dashboard-segmented button.active {
-  background: var(--dashboard-surface);
-  color: var(--dashboard-text);
-  border: 1px solid var(--dashboard-border);
-  box-shadow: none;
-}
-
-.dashboard-select-shell {
-  position: relative;
-  display: block;
-  height: 38px;
-}
-
-.dashboard-select-shell select {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  appearance: none;
-  border: 1px solid var(--dashboard-border);
-  border-radius: 8px;
-  background: var(--dashboard-surface);
-  padding: 0 32px 0 11px;
-  color: var(--dashboard-body-text);
-  font-size: 12px;
-  font-weight: 500;
-  outline: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dashboard-select-shell select:hover,
-.dashboard-select-shell select:focus {
-  border-color: rgba(170, 113, 73, 0.45);
-}
-
-.dashboard-select-shell > svg {
-  position: absolute;
-  top: 11px;
-  right: 10px;
-  pointer-events: none;
-  color: #9298a1;
-}
-
-.dashboard-group-select {
-  width: 150px;
-}
-
-.dashboard-key-select {
-  width: 230px;
-}
-
-@keyframes dashboard-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
-}
-
-:global(html.dark .dashboard-page) {
-  --dashboard-border: #30302e;
-  --dashboard-text: #faf9f5;
-  --dashboard-muted: #b0aea5;
-  --dashboard-subtle: #87867f;
-  --dashboard-surface: #161615;
-  --dashboard-surface-subtle: #1f1e1d;
-  --dashboard-surface-active: #161615;
-  --dashboard-body-text: #faf9f5;
-  --dashboard-accent: #c6613f;
-  --dashboard-accent-deep: #d07d5c;
-  --dashboard-divider: #30302e;
-  --dashboard-skeleton: #1f1e1d;
-  color-scheme: dark;
-}
-
-:global(html.dark .dashboard-card) {
-  border-color: var(--dashboard-border);
-  background: var(--dashboard-surface);
-  box-shadow: none;
-}
-
-:global(html.dark .dashboard-metric-card) {
-  background: var(--dashboard-surface-subtle);
-}
-
-:global(html.dark .dashboard-metric-card:hover) {
-  border-color: #42413e;
-  box-shadow: none;
-}
-
-:global(html.dark .dashboard-segmented) {
-  border-color: var(--dashboard-border);
-}
-
-:global(html.dark .dashboard-segmented button.active) {
-  background: var(--dashboard-surface);
-  color: var(--dashboard-text);
-}
-
-:global(html.dark .dashboard-select-shell select) {
-  border-color: var(--dashboard-border);
-  background: var(--dashboard-surface);
-  color: #d8d5ce;
-}
-
-:global(html.dark .dashboard-select-shell select:hover),
-:global(html.dark .dashboard-select-shell select:focus) {
-  border-color: rgba(208, 154, 113, 0.45);
-}
-
-:global(html.dark .dashboard-chart-scope) {
-  border-color: var(--dashboard-divider);
-}
-
-:global(html.dark .dashboard-error) {
-  border-color: #7f1d1d;
-  background: #2b171b;
-  color: #fca5a5;
-}
-
-@media (min-width: 1181px) and (max-height: 1050px) {
-  .dashboard-page {
-    gap: 14px;
-    margin-block: -8px;
-  }
-
-  .dashboard-metric-grid {
-    gap: 14px;
-  }
-
-  .dashboard-metric-card {
-    height: 148px;
-    padding: 14px 18px 12px;
-  }
-
-  .dashboard-metric-details {
-    padding-top: 7px;
-  }
-
-  .dashboard-calendar-card {
-    padding: 16px 20px 9px;
-  }
-
-  .dashboard-trend-card {
-    padding: 16px 20px 18px;
-  }
-
-  .dashboard-chart-header {
-    margin-bottom: 12px;
-  }
-
-  .dashboard-legend {
-    margin-top: 8px;
-  }
-
-  .dashboard-segmented,
-  .dashboard-select-shell {
-    height: 36px;
-  }
-
-  .dashboard-segmented button {
-    height: 28px;
-  }
-
-  .dashboard-select-shell > svg {
-    top: 10px;
-  }
-}
-
-@media (min-width: 1181px) and (max-height: 940px) {
-  .dashboard-page {
-    gap: 12px;
-    margin-block: -12px;
-  }
-
-  .dashboard-metric-grid {
-    gap: 12px;
-  }
-
-  .dashboard-metric-card {
-    height: 144px;
-    padding: 13px 16px 10px;
-  }
-
-  .dashboard-calendar-card {
-    padding: 14px 18px 8px;
-  }
-
-  .dashboard-trend-card {
-    padding: 14px 18px 16px;
-  }
-
-  .dashboard-chart-header {
-    margin-bottom: 10px;
-  }
-
-  .dashboard-legend {
-    margin-top: 6px;
-  }
-}
-
-@media (max-width: 1180px) {
-  .dashboard-metric-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .dashboard-chart-header {
-    flex-direction: column;
-  }
-
-  .dashboard-chart-controls {
-    width: 100%;
-    justify-content: flex-start;
-  }
-}
-
-@media (max-width: 640px) {
-  .dashboard-page {
-    gap: 16px;
-  }
-
-  .dashboard-metric-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .dashboard-metric-card {
-    height: 154px;
-  }
-
-  .dashboard-calendar-card,
-  .dashboard-trend-card {
-    padding: 18px 14px 18px;
-  }
-
-  .dashboard-chart-heading {
-    width: 100%;
-    overflow: visible;
-  }
-
-  .dashboard-legend {
-    display: grid;
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 12px;
-    overflow: hidden;
-  }
-
-  .dashboard-legend li {
-    width: 100%;
-    max-width: none;
-  }
-
-  .dashboard-chart-controls {
-    display: grid;
-    grid-template-columns: minmax(112px, 1fr) minmax(145px, 1fr);
-    white-space: normal;
-  }
-
-  .dashboard-segmented,
-  .dashboard-group-select,
-  .dashboard-key-select {
-    width: 100%;
-  }
-
-  .dashboard-key-select {
-    grid-column: 1 / -1;
-  }
-
-  .dashboard-trend-date {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-
-  :deep(.dashboard-trend-date .dashboard-date-trigger) {
-    width: 100%;
-  }
+.dashboard-select-shell select { padding-right: 27px; }
+.dashboard-select-shell svg { position: absolute; top: 8px; right: 7px; pointer-events: none; color: var(--muted); }
+.dashboard-legend { flex-wrap: wrap; gap: 6px 19px; margin: 14px 0 0; color: var(--subtle); font-size: 12px; }
+.dashboard-legend li { max-width: 100%; }
+i { flex: none; width: 7px; height: 7px; border-radius: 2px; }
+.dashboard-trend-card :deep(.dashboard-trend-stage) { height: 235px; min-height: 0; }
+.model-table { margin-top: 10px; width: 100%; text-align: right; }
+th, td { padding-block: 13px; border-bottom: 1px solid var(--border); }
+th { font-size: 12px; color: var(--subtle); font-weight: 400; white-space: nowrap; }
+td { font: 12px/20px ui-monospace, monospace; }
+th:first-child, td:first-child { text-align: left; width: 36%; }
+td:first-child { font-family: inherit; font-size: 14px; font-weight: 500; }
+.model-name { overflow-wrap: anywhere; }
+.model-name svg { flex: none; }
+tr:last-child td { border: 0; }
+.share-bar { display: inline-block; width: 82px; height: 4px; background: var(--border); border-radius: 3px; vertical-align: middle; margin-right: 10px; }
+.share-bar span { display: block; height: 100%; border-radius: inherit; }
+.empty { padding: 24px 0; text-align: center; }
+@media (max-width: 840px) {
+  .dashboard-metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 23px; }
+  .dashboard-metric-card { padding-inline: 14px 5px; }
+  .dashboard-metric-card:nth-child(odd) { padding-left: 0; border: none; }
+  .dashboard-metric-value { font-size: 20px; margin-top: 6px; }
+  .wide, .share-bar { display: none; }
+  th:first-child, td:first-child { width: 48%; }
+  td:first-child { font-size: 13px; }
+  .dashboard-chart-controls { width: 100%; gap: 5px; }
+  .dashboard-chart-controls :deep(.dashboard-date-popover) { left: 0; right: auto; }
+  .dashboard-trend-card :deep(.dashboard-trend-stage) { height: 215px; }
 }
 </style>

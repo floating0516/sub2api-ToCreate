@@ -116,9 +116,14 @@ const formatDateInput = (date: Date): string => {
 }
 
 const today = computed(() => formatDateInput(new Date()))
-const displayValue = computed(() => (
-  props.mode === 'single' ? props.endDate : `${props.startDate} ～ ${props.endDate}`
-))
+const displayValue = computed(() => {
+  if (props.mode === 'single') return props.endDate
+  const preset = visiblePresets.value.find(item => {
+    const range = rangeForPreset(item)
+    return props.startDate === range.start && props.endDate === range.end
+  })
+  return preset ? t(preset.labelKey) : `${props.startDate} ~ ${props.endDate}`
+})
 const canApply = computed(() => {
   if (props.mode === 'single') return Boolean(draftEnd.value)
   return Boolean(draftStart.value && draftEnd.value && draftStart.value <= draftEnd.value)

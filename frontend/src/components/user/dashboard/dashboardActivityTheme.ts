@@ -35,14 +35,7 @@ export const activityTrendPalette = [
   '#d5c3b3'
 ]
 
-/** Restrained Warm Ink & Sage multi-series palette (replaces rainbow palette). */
 export const dashboardModelTrendPalette = [
-  '#c6613f',
-  '#5a7048',
-  '#6e6d68',
-  '#9e7356',
-  '#8b9a77',
-  '#a3a198',
-  '#ad4f30',
-  '#474642'
+  '#958df1', '#43b7a3', '#df945e', '#75a2da',
+  '#d9829c', '#93b475', '#b996cd', '#9e9fa9'
 ]

@@ -15,6 +15,10 @@ export default {
     getStarted: '登录',
     goToDashboard: '进入控制台',
     redesign: {
+      headline: '一把密钥，连接主流 AI 模型。',
+      register: '免费注册',
+      ready: '服务正常',
+      unavailable: '服务暂不可用',
       liveGateway: '统一 AI 网关',
       fourProviders: '多模型接入',
       gatewayPreview: '模型示意',

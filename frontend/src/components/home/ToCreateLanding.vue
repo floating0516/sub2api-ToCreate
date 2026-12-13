@@ -1,358 +1,211 @@
 <template>
-  <div class="tc-home" data-testid="tocreate-landing">
-    <header class="tc-header">
-      <nav class="tc-nav" aria-label="Main navigation">
-        <router-link to="/" class="tc-wordmark" :aria-label="siteName">
-          <img :src="siteLogo || '/logo.svg'" alt="" />
-          <span>{{ siteName }}</span>
-        </router-link>
-
-        <div class="tc-nav-actions">
-          <router-link
-            v-if="showModelPlazaEntry"
-            to="/model-plaza"
-            class="tc-text-link"
-          >
-            {{ t('nav.modelPlaza') }}
-          </router-link>
-          <a
-            v-if="docUrl"
-            :href="docUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="tc-text-link"
-          >
-            {{ t('home.docs') }}
-          </a>
-          <LocaleSwitcher />
-          <button
-            type="button"
-            class="tc-icon-btn"
-            :title="isDark ? t('home.switchToLight') : t('home.switchToDark')"
-            @click="$emit('toggle-theme')"
-          >
-            <Icon v-if="isDark" name="sun" size="sm" />
-            <Icon v-else name="moon" size="sm" />
-          </button>
-          <router-link v-if="isAuthenticated" :to="dashboardPath" class="tc-pill-solid">
-            <span v-if="userInitial" class="tc-initial">{{ userInitial }}</span>
-            {{ t('home.dashboard') }}
-          </router-link>
-          <button
-            v-else
-            type="button"
-            class="tc-pill-solid"
-            data-testid="landing-login-button"
-            @click="authDialogOpen = true"
-          >
-            {{ t('home.login') }}
-          </button>
-        </div>
+  <div class="front" data-testid="tocreate-landing">
+    <header class="shell">
+      <router-link class="brand" to="/">
+        <img :src="siteLogo || '/logo.svg'" alt="" />
+        <span>{{ siteName }}</span>
+      </router-link>
+      <nav>
+        <router-link v-if="showModelPlazaEntry" to="/model-plaza">{{ t('nav.modelPlaza') }}</router-link>
+        <router-link v-if="guide" :to="guide">{{ t('quickStart.title') }}</router-link>
       </nav>
+      <div class="actions">
+        <LocaleSwitcher compact />
+        <button class="theme" :title="isDark ? t('home.switchToLight') : t('home.switchToDark')" @click="$emit('toggle-theme')">
+          <Icon :name="isDark ? 'sun' : 'moon'" size="sm" />
+        </button>
+        <template v-if="!isAuthenticated">
+          <button data-testid="landing-login-button" @click="authDialogOpen = true">{{ t('home.login') }}</button>
+          <router-link v-if="settings?.registration_enabled && !settings.backend_mode_enabled" class="register" to="/register">
+            {{ t('home.redesign.register') }}
+          </router-link>
+        </template>
+        <router-link v-else class="register" :to="dashboardPath">{{ t('home.dashboard') }}</router-link>
+      </div>
     </header>
 
-    <main class="tc-main">
-      <section class="tc-hero">
-        <h1 class="tc-headline">{{ t('home.redesign.liveGateway') }}</h1>
-        <p class="tc-models">{{ t('home.redesign.modelsLine') }}</p>
-
-        <div class="tc-endpoint">
-          <CodeSnippet
-            :code="endpointUrl"
-            :copy-label="t('home.redesign.copyEndpoint')"
-            :copied-label="t('home.redesign.copiedEndpoint')"
-          />
-        </div>
-
-        <div class="tc-cta-row">
-          <router-link v-if="isAuthenticated" :to="dashboardPath" class="tc-pill-accent">
-            {{ t('home.goToDashboard') }}
-            <Icon name="arrowRight" size="xs" />
+    <main class="shell">
+      <div class="primary">
+        <h1>{{ siteName }}</h1>
+        <p>{{ t('home.redesign.headline') }}</p>
+        <div class="ctas">
+          <router-link v-if="isAuthenticated" class="start" :to="dashboardPath">
+            {{ t('home.goToDashboard') }} <Icon name="arrowRight" />
           </router-link>
-          <button
-            v-else
-            type="button"
-            class="tc-pill-accent"
-            data-testid="landing-primary-cta"
-            @click="authDialogOpen = true"
-          >
-            {{ t('home.redesign.startNow') }}
-            <Icon name="arrowRight" size="xs" />
+          <button v-else class="start" data-testid="landing-primary-cta" @click="authDialogOpen = true">
+            {{ t('home.redesign.startNow') }} <Icon name="arrowRight" />
           </button>
+          <a v-if="docUrl" class="doc" :href="docUrl" target="_blank" rel="noopener noreferrer">
+            {{ t('home.viewDocs') }} <Icon name="arrowRight" size="sm" />
+          </a>
+          <router-link v-else-if="guide" class="doc" :to="guide">
+            {{ t('home.viewDocs') }} <Icon name="arrowRight" size="sm" />
+          </router-link>
+          <router-link v-else-if="showModelPlazaEntry" class="doc" to="/model-plaza">
+            {{ t('nav.modelPlaza') }} <Icon name="arrowRight" size="sm" />
+          </router-link>
         </div>
-      </section>
+      </div>
+      <img class="plane" src="/paper-plane.webp" alt="" width="1200" height="956" fetchpriority="high" />
     </main>
 
-    <footer class="tc-footer">
-      <StatusDot status="ok" :label="t('home.redesign.readyForRequests')" />
-      <span class="tc-copy">&copy; {{ currentYear }} {{ siteName }}</span>
+    <div class="shell providers">
+      <span v-for="item in providers" :key="item.id" :class="item.id">
+        <PlatformIcon :platform="item.id" size="lg" />{{ item.name }}
+      </span>
+    </div>
+    <footer class="shell">
+      <span v-if="ready !== null" class="service" :class="{ offline: !ready }">
+        {{ ready ? t('home.redesign.ready') : t('home.redesign.unavailable') }}
+      </span>
+      <button class="endpoint" :title="copied ? t('home.redesign.copiedEndpoint') : t('home.redesign.copyEndpoint')"
+        @click="copyToClipboard(endpointUrl, t('home.redesign.copiedEndpoint'))">
+        <span>{{ endpointUrl }}</span><Icon :name="copied ? 'check' : 'copy'" size="sm" />
+      </button>
     </footer>
 
-    <EmailFirstAuthDialog
-      v-model:open="authDialogOpen"
-      :site-name="siteName"
-      :site-logo="siteLogo"
-      :dashboard-path="dashboardPath"
-    />
+    <EmailFirstAuthDialog v-model:open="authDialogOpen" :site-name="siteName" :site-logo="siteLogo" :dashboard-path="dashboardPath" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
+import { useClipboard } from '@/composables/useClipboard'
 import EmailFirstAuthDialog from '@/components/auth/EmailFirstAuthDialog.vue'
-import CodeSnippet from '@/components/common/CodeSnippet.vue'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
-import StatusDot from '@/components/common/StatusDot.vue'
+import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import Icon from '@/components/icons/Icon.vue'
 
 defineProps<{
   siteName: string
   siteLogo: string
-  siteSubtitle: string
   docUrl: string
   isAuthenticated: boolean
   dashboardPath: string
-  userInitial: string
   isDark: boolean
-  currentYear: number
   showModelPlazaEntry: boolean
 }>()
-
-defineEmits<{
-  (event: 'toggle-theme'): void
-}>()
+defineEmits<{ (event: 'toggle-theme'): void }>()
 
 const { t } = useI18n()
 const appStore = useAppStore()
+const { copied, copyToClipboard } = useClipboard()
 const authDialogOpen = ref(false)
-
+const settings = computed(() => appStore.cachedPublicSettings)
+const guide = computed(() => {
+  if (!settings.value?.quick_start_installer_enabled) return ''
+  const item = settings.value.custom_menu_items?.find(item =>
+    item.visibility === 'user' && ['codex-claude-import', 'quick-start'].includes(item.id))
+  return item ? '/custom/' + item.id : ''
+})
 const endpointUrl = computed(() => {
-  const configured = appStore.cachedPublicSettings?.api_base_url?.trim() || window.location.origin
+  const configured = settings.value?.api_base_url?.trim() || window.location.origin
   const base = configured.replace(/\/+$/, '')
   return base.endsWith('/v1') ? base : `${base}/v1`
 })
+const providers = [
+  { id: 'openai', name: 'OpenAI' }, { id: 'anthropic', name: 'Claude' },
+  { id: 'gemini', name: 'Gemini' }, { id: 'deepseek', name: 'deepseek' },
+  { id: 'grok', name: 'Grok' }
+] as const
+
+const ready = ref<boolean | null>(null)
+const controller = new AbortController()
+onMounted(async () => {
+  try {
+    const response = await fetch('/ready', { signal: controller.signal, cache: 'no-store' })
+    ready.value = response.ok && (await response.json()).status === 'ready'
+  } catch {
+    ready.value = null
+  }
+})
+onBeforeUnmount(() => controller.abort())
 </script>
 
 <style scoped>
-.tc-home {
-  min-height: 100vh;
-  min-height: 100svh;
+.front {
+  --serif: Georgia, 'Times New Roman', 'Liberation Serif', 'Noto Serif CJK SC', 'Songti SC', serif;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg);
-  color: var(--fg);
-  font-size: 13px;
-  transition: background-color 150ms ease, color 150ms ease;
+  min-height: 100svh;
+  background: #f9f8f3;
+  color: #211f1c;
 }
-
-.tc-header {
-  border-bottom: 1px solid var(--border);
-  background-color: var(--bg);
-}
-
-.tc-nav {
-  width: min(980px, calc(100% - 40px));
-  height: 56px;
-  margin: 0 auto;
+.shell { width: 84%; max-width: 1420px; margin-inline: auto; }
+header, .brand, nav, .actions, main, .ctas, .start, .doc, .providers, .providers span, footer, .service, .endpoint {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
 }
-
-/* Mascot strictly 18px brand mark in header (Section 3.1) */
-.tc-wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--fg);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0;
-  min-width: 0;
+header { min-height: 96px; gap: 52px; font-size: 15px; }
+.brand { gap: 9px; font: 600 28px/1 var(--serif); min-width: 0; }
+.brand img { width: 52px; height: 34px; object-fit: cover; border-radius: 6px; mix-blend-mode: multiply; }
+.brand span, .endpoint span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+nav { gap: 30px; }
+.actions { margin-left: auto; gap: 20px; flex-shrink: 0; }
+.theme { display: grid; place-items: center; width: 30px; height: 32px; margin-left: -12px; }
+.register { padding: 9px 18px; background: var(--solid); color: var(--solid-fg); border-radius: 8px; font-weight: 500; }
+main { position: relative; flex: 1; min-height: 440px; padding-block: 32px; }
+.primary { width: 48%; padding-bottom: 22px; }
+h1 { font: 500 112px/1 var(--serif); overflow-wrap: anywhere; }
+.primary p { font: 500 27px/1.55 var(--serif); margin: 20px 0 43px; }
+.ctas { flex-wrap: wrap; gap: 30px; font-size: 16px; font-weight: 500; }
+.start { gap: 22px; min-height: 51px; padding: 0 23px 0 25px; border-radius: 8px; background: #bb5132; color: white; }
+.start:hover, .register:hover { opacity: .87; }
+.doc { gap: 5px; }
+.doc svg { transform: rotate(-45deg); }
+nav a:hover, .doc:hover, .endpoint:hover { color: var(--accent); }
+.plane { position: absolute; right: -2%; width: 56%; height: 96%; top: 0; object-fit: contain; pointer-events: none; }
+.providers { border-block: 1px solid var(--border); justify-content: space-between; gap: 24px; padding: 34px 5%; color: #474741; }
+.providers span { gap: 8px; font-size: 25px; font-weight: 600; line-height: 1; }
+.providers :deep(svg) { width: 30px; height: 30px; }
+.providers .anthropic { font: 600 27px var(--serif); }
+.providers .gemini { font-weight: 500; }
+footer { min-height: 76px; justify-content: space-between; gap: 16px; color: var(--subtle); font-size: 13px; }
+.service { gap: 8px; flex-shrink: 0; }
+.service::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.offline::before { background: var(--danger); }
+.endpoint { font-family: ui-monospace, monospace; gap: 12px; min-width: 0; margin-left: auto; }
+.dark .front { background: var(--bg); color: var(--fg); }
+.dark .plane { filter: invert(1) hue-rotate(180deg) saturate(1.3); }
+.dark .providers { color: var(--subtle); }
+.dark .brand img { mix-blend-mode: normal; }
+@media (max-width: 1120px) {
+  .shell { width: 89%; }
+  h1 { font-size: 85px; }
+  .primary p { font-size: 21px; }
+  .providers { padding: 32px 2%; }
+  .providers span, .providers .anthropic { font-size: 20px; }
+  header { gap: 24px; }
+  nav, .actions { gap: 15px; }
 }
-
-.tc-wordmark img {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  border-radius: 4px;
-  object-fit: contain;
+@media (max-width: 800px) {
+  header { min-height: 72px; font-size: 13px; gap: 6px; }
+  .actions { gap: 12px; }
+  nav { display: none; }
+  .register { padding: 8px 11px; }
+  .brand { font-size: 22px; gap: 4px; }
+  .brand img { width: 37px; height: 26px; }
+  main { flex-direction: column; text-align: center; justify-content: center; min-height: auto; padding: 38px 0 16px; }
+  .primary { width: 100%; padding-bottom: 0; }
+  h1 { font-size: 73px; }
+  .primary p { font-size: 19px; margin: 10px 0 25px; }
+  .ctas { justify-content: center; gap: 22px; font-size: 14px; }
+  .start { min-height: 43px; padding-inline: 18px; gap: 12px; }
+  .plane { position: static; width: 100%; height: clamp(160px, 37svh, 370px); margin: 23px auto 0; }
+  .providers { padding: 20px 6px; gap: 13px 23px; flex-wrap: wrap; justify-content: center; }
+  .providers span, .providers .anthropic { font-size: 16px; gap: 4px; }
+  .providers :deep(svg) { width: 20px; height: 20px; }
+  footer { font-size: 11px; min-height: 55px; }
+  .endpoint { gap: 6px; }
 }
-
-.tc-nav-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.tc-text-link {
-  color: var(--subtle);
-  font-size: 13px;
-  padding: 4px 6px;
-  border-radius: 6px;
-  transition: color 150ms ease;
-}
-
-.tc-text-link:hover {
-  color: var(--fg);
-}
-
-.tc-icon-btn {
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--subtle);
-  cursor: pointer;
-  transition: color 150ms ease, border-color 150ms ease;
-}
-
-.tc-icon-btn:hover {
-  color: var(--fg);
-  border-color: var(--border);
-}
-
-/* Section 3.2: Buttons height 32px, pill 999px, weight 600 */
-.tc-pill-solid {
-  height: 32px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background-color: var(--solid);
-  color: var(--solid-fg);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 150ms ease;
-}
-
-.tc-pill-solid:hover {
-  opacity: 0.9;
-}
-
-.tc-pill-accent {
-  height: 32px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background-color: var(--accent);
-  color: var(--accent-fg);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 150ms ease;
-}
-
-.tc-pill-accent:hover {
-  opacity: 0.92;
-}
-
-.tc-initial {
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background-color: var(--accent);
-  color: var(--accent-fg);
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.tc-main {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 48px 20px 64px;
-}
-
-.tc-hero {
-  width: min(440px, 100%);
-}
-
-
-.tc-headline {
-  margin: 0;
-  color: var(--fg);
-  font-size: 28px;
-  font-weight: 540;
-  letter-spacing: 0;
-  line-height: 1.18;
-}
-
-.tc-models {
-  margin: 8px 0 20px;
-  color: var(--subtle);
-  font-size: 13px;
-}
-
-.tc-endpoint {
-  margin-bottom: 18px;
-}
-
-.tc-cta-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.tc-footer {
-  width: min(980px, calc(100% - 40px));
-  height: 52px;
-  margin: 0 auto;
-  border-top: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.tc-copy {
-  font-family: ui-monospace, "IBM Plex Mono", "Geist Mono", SFMono-Regular, Menlo, monospace;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (max-width: 540px) {
-  .tc-nav {
-    gap: 6px;
-    min-height: 56px;
-    height: auto;
-    padding-block: 10px;
-  }
-  .tc-wordmark span {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .tc-nav-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 4px;
-  }
-  .tc-nav-actions a[target="_blank"] {
-    display: none;
-  }
-  .tc-nav,
-  .tc-footer {
-    width: calc(100% - 28px);
-  }
+@media (max-width: 370px) {
+  h1 { font-size: 61px; }
+  .primary p { font-size: 17px; }
+  .providers { gap: 12px 15px; }
+  .actions { gap: 7px; }
+  .theme { margin-left: -7px; }
+  .brand { font-size: 18px; }
 }
 </style>

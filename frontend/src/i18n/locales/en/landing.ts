@@ -15,6 +15,10 @@ export default {
     getStarted: 'Sign in',
     goToDashboard: 'Go to Dashboard',
     redesign: {
+      headline: 'One API key for leading AI models.',
+      register: 'Sign up',
+      ready: 'Operational',
+      unavailable: 'Service unavailable',
       liveGateway: 'Unified AI gateway',
       fourProviders: 'Multiple models',
       gatewayPreview: 'Supported models',

@@ -3,6 +3,7 @@ import { flushPromises, shallowMount } from '@vue/test-utils'
 
 import DashboardView from '../DashboardView.vue'
 
+const getDashboardModels = vi.hoisted(() => vi.fn())
 const getDashboardStats = vi.hoisted(() => vi.fn())
 const getDashboardModelTrends = vi.hoisted(() => vi.fn())
 const getDashboardTrend = vi.hoisted(() => vi.fn())
@@ -23,6 +24,7 @@ vi.mock('vue-i18n', async () => {
 vi.mock('@/api/usage', () => ({
   usageAPI: {
     getDashboardStats,
+    getDashboardModels,
     getDashboardModelTrends,
     getDashboardTrend
   }
@@ -52,6 +54,7 @@ vi.mock('@/stores/auth', () => ({
 
 describe('user DashboardView', () => {
   beforeEach(() => {
+    getDashboardModels.mockReset().mockResolvedValue({ models: [] })
     getDashboardStats.mockReset()
     getDashboardModelTrends.mockReset()
     getDashboardTrend.mockReset()
@@ -99,9 +102,25 @@ describe('user DashboardView', () => {
       summary_only: true,
       timezone: expect.any(String)
     })
-    const accountCard = wrapper.findAll('.dashboard-metric-card')[0]
+    const accountCard = wrapper.findAll('.dashboard-metric-card')[2]
     expect(accountCard.get('.dashboard-metric-scope-detail').text()).toContain('dashboard.overview.todayUsageAmount')
     expect(accountCard.get('.dashboard-metric-scope-detail').text()).toContain('4.82')
+  })
+
+  it('uses all model token totals for shares and the actual billed cost', async () => {
+    getDashboardModels.mockResolvedValue({ models: [
+      { model: 'small', requests: 1, total_tokens: 10, actual_cost: 0.04 },
+      { model: 'large', requests: 2, total_tokens: 30, actual_cost: 1.25 }
+    ] })
+    const wrapper = shallowMount(DashboardView, {
+      global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, RouterLink: true } }
+    })
+    await flushPromises()
+    const rows = wrapper.findAll('.model-table tbody tr')
+    expect(rows[0].text()).toContain('large')
+    expect(rows[0].text()).toContain('75.0%')
+    expect(rows[0].text()).toContain('$1.25')
+    expect(rows[1].text()).toContain('25.0%')
   })
 
   it('labels hourly usage with the bucket start time', async () => {
