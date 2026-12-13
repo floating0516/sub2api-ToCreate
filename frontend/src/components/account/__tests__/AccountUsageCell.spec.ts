@@ -2320,9 +2320,14 @@ describe('AccountUsageCell', () => {
 
     const text = wrapper.text()
     expect(text).toContain('ai studio paid')
-    expect(text).toContain('admin.accounts.gemini.quotaPolicy.title')
+    const title = 'admin.accounts.gemini.quotaPolicy.title'
+    expect(text).not.toContain(title)
+    const tooltip = Array.from(document.body.querySelectorAll('[role="tooltip"]'))
+      .find(node => node.textContent?.includes(title))
+    expect(tooltip?.querySelector('a')).toBeTruthy()
     expect(text).toContain('admin.accounts.gemini.quotaPolicy.simulatedNote')
     expect(getUsage).toHaveBeenCalledWith(4003)
+    wrapper.unmount()
   })
 
   it('Anthropic OAuth 会渲染 7d F (Fable) 进度条，且 7d S 逻辑保留', async () => {
