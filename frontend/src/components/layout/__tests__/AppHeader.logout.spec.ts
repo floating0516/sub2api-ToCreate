@@ -68,6 +68,7 @@ function mountHeader() {
   return mount(AppHeader, {
     global: {
       stubs: {
+        teleport: true,
         AnnouncementBell: true,
         Icon: true,
         LocaleSwitcher: true,

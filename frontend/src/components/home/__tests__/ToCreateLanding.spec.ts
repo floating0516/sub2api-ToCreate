@@ -66,7 +66,7 @@ function mountLanding(isAuthenticated = false) {
   })
 }
 
-describe('ToCreateLanding minimal Warm Ink layout', () => {
+describe('ToCreateLanding editorial home', () => {
   beforeEach(() => {
     appStore.cachedPublicSettings = {
       api_base_url: 'https://api.lihe.chat',
@@ -77,11 +77,27 @@ describe('ToCreateLanding minimal Warm Ink layout', () => {
     const wrapper = mountLanding(false)
 
     expect(wrapper.text()).toContain('测试站')
-    expect(wrapper.text()).toContain('统一 AI 网关')
+    expect(wrapper.text()).toContain(zhLanding.home.redesign.headline)
+    expect(wrapper.get('img.plane').attributes('src')).toBe('/paper-plane.webp')
+    expect(wrapper.find('a[href="/model-plaza"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('https://api.lihe.chat/v1')
 
     await wrapper.get('[data-testid="landing-primary-cta"]').trigger('click')
     expect(wrapper.get('[data-testid="email-auth-stub"]').attributes('data-open')).toBe('true')
+  })
+
+  it('uses the configured logo and only links the enabled quick start', async () => {
+    appStore.cachedPublicSettings = {
+      quick_start_installer_enabled: true,
+      custom_menu_items: [{ id: 'codex-claude-import', visibility: 'user' }]
+    }
+    const wrapper = mountLanding(false)
+    await wrapper.setProps({ siteLogo: '/site-mark.jpg' })
+    expect(wrapper.get('.brand img').attributes('src')).toBe('/site-mark.jpg')
+    expect(wrapper.find('a[href="/custom/codex-claude-import"]').exists()).toBe(true)
+    appStore.cachedPublicSettings = { quick_start_installer_enabled: false }
+    const disabled = mountLanding(false)
+    expect(disabled.find('a[href="/custom/codex-claude-import"]').exists()).toBe(false)
   })
 
   it('routes authenticated users directly to their dashboard', () => {
