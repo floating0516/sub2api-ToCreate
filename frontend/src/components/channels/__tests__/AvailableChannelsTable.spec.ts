@@ -122,6 +122,31 @@ describe('AvailableChannelsTable catalog cards', () => {
     expect(wrapper.get('[data-model-chip]').text()).toBe('claude-test:No pricing')
   })
 
+  it('scales token prices only and distinguishes a free price from missing pricing', () => {
+    const wrapper = mountTable({
+      rows: [{
+        ...rows[0],
+        platforms: [{
+          ...rows[0].platforms[0],
+          supported_models: [
+            { name: 'text', pricing: { billing_mode: 'token', input_price: 0, output_price: 0.000003 } },
+            { name: 'image', pricing: { billing_mode: 'image', image_output_price: 0.04 } },
+            { name: 'video', pricing: { billing_mode: 'video', per_request_price: 0.3 } },
+            { name: 'request', pricing: { billing_mode: 'per_request', per_request_price: 0.12 } },
+            { name: 'unknown', pricing: null },
+          ],
+        }],
+      }],
+    })
+    expect(wrapper.findAll('.model-tile-price').map(price => price.text())).toEqual([
+      '$0 / $3',
+      '$0.04 availableChannels.perImage',
+      '$0.3 availableChannels.pricing.unitPerSecond',
+      '$0.12 availableChannels.pricing.unitPerRequest',
+      'No pricing',
+    ])
+  })
+
   it('keeps placeholders when a platform has no groups or models', () => {
     const wrapper = mountTable({
       rows: [

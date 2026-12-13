@@ -1,12 +1,12 @@
 <template>
-  <div class="space-y-4">
-    <div v-if="loading" data-testid="channels-loading" class="py-16 text-center">
-      <Icon name="refresh" size="lg" class="inline-block animate-spin text-gray-400" />
+  <div class="channels-list">
+    <div v-if="loading" data-testid="channels-loading" class="channels-state">
+      <Icon name="refresh" size="lg" class="inline-block animate-spin text-[var(--muted)]" />
     </div>
 
-    <div v-else-if="rows.length === 0" data-testid="channels-empty" class="py-16 text-center">
-      <Icon name="inbox" size="xl" class="mx-auto mb-3 h-12 w-12 text-gray-400" />
-      <p class="text-sm text-gray-500 dark:text-gray-400">{{ emptyLabel }}</p>
+    <div v-else-if="rows.length === 0" data-testid="channels-empty" class="channels-state">
+      <Icon name="inbox" size="xl" class="mx-auto mb-2 h-10 w-10 text-[var(--muted)]" />
+      <p class="text-[13px] text-[var(--subtle)]">{{ emptyLabel }}</p>
     </div>
 
     <article
@@ -14,21 +14,16 @@
       v-for="(channel, chIdx) in rows"
       :key="`${channel.name}-${chIdx}`"
       data-testid="channel-card"
-      class="overflow-visible rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-dark-700 dark:bg-dark-800"
+      class="channel-card"
     >
-      <header class="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-dark-700">
+      <header class="channel-card-header">
         <div class="min-w-0">
-          <h2 class="text-base font-semibold text-gray-900 dark:text-white">
-            {{ channel.name }}
-          </h2>
-          <p
-            v-if="channel.description"
-            class="mt-1 max-w-3xl text-sm leading-6 text-gray-500 dark:text-gray-400"
-          >
+          <h2 class="channel-name">{{ channel.name }}</h2>
+          <p v-if="channel.description" class="channel-desc">
             {{ channel.description }}
           </p>
         </div>
-        <p class="text-xs text-gray-400 dark:text-gray-500">
+        <p class="channel-summary">
           {{ t('availableChannels.summary', {
             groups: groupCount(channel),
             models: modelCount(channel),
@@ -39,31 +34,32 @@
       <div
         v-for="section in channel.platforms"
         :key="`${channel.name}-${section.platform}`"
-        class="space-y-4 px-5 py-4 [&:not(:first-of-type)]:border-t [&:not(:first-of-type)]:border-gray-100 dark:[&:not(:first-of-type)]:border-dark-700"
+        class="channel-platform-section"
       >
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="channel-platform-bar">
           <span
             :class="[
-              'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium uppercase',
+              'channel-platform-badge',
               platformBadgeClass(section.platform),
             ]"
           >
             <PlatformIcon :platform="section.platform as GroupPlatform" size="xs" />
             {{ section.platform }}
           </span>
+          <span class="channel-platform-meta">
+            {{ columns.groups }} · {{ section.groups.length }}
+          </span>
         </div>
 
-        <section class="min-w-0">
-          <h3 class="mb-2 text-[11px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
-            {{ columns.groups }}
-          </h3>
-          <div class="flex flex-col gap-2">
+        <section class="channel-subsection">
+          <h3 class="sr-only">{{ columns.groups }}</h3>
+          <div class="channel-groups-wrap">
             <div
               v-if="exclusiveGroups(section).length > 0"
-              class="flex min-w-0 flex-wrap items-center gap-1.5"
+              class="channel-group-row"
             >
               <span
-                class="inline-flex items-center gap-0.5 text-[10px] font-medium uppercase text-purple-600 dark:text-purple-400"
+                class="channel-group-kind channel-group-kind-exclusive"
                 :title="t('availableChannels.exclusiveTooltip')"
               >
                 <Icon name="shield" size="xs" class="h-3 w-3" />
@@ -85,7 +81,7 @@
                 />
                 <span
                   v-if="hasPeakRate(g)"
-                  class="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+                  class="channel-peak-pill"
                   :title="peakRateTitle(g)"
                 >
                   <Icon name="clock" size="xs" class="h-3 w-3" />
@@ -95,7 +91,7 @@
               <button
                 v-if="canToggleGroups(exclusiveGroups(section))"
                 type="button"
-                class="text-[11px] text-primary-600 hover:underline dark:text-primary-400"
+                class="channel-toggle-btn"
                 @click="toggleGroups(sectionKey(channel.name, section.platform, 'ex'))"
               >
                 {{ groupToggleLabel(exclusiveGroups(section), sectionKey(channel.name, section.platform, 'ex')) }}
@@ -104,10 +100,10 @@
 
             <div
               v-if="publicGroups(section).length > 0"
-              class="flex min-w-0 flex-wrap items-center gap-1.5"
+              class="channel-group-row"
             >
               <span
-                class="inline-flex items-center gap-0.5 text-[10px] font-medium uppercase text-gray-500 dark:text-gray-400"
+                class="channel-group-kind channel-group-kind-public"
                 :title="t('availableChannels.publicTooltip')"
               >
                 <Icon name="globe" size="xs" class="h-3 w-3" />
@@ -129,7 +125,7 @@
                 />
                 <span
                   v-if="hasPeakRate(g)"
-                  class="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+                  class="channel-peak-pill"
                   :title="peakRateTitle(g)"
                 >
                   <Icon name="clock" size="xs" class="h-3 w-3" />
@@ -139,49 +135,52 @@
               <button
                 v-if="canToggleGroups(publicGroups(section))"
                 type="button"
-                class="text-[11px] text-primary-600 hover:underline dark:text-primary-400"
+                class="channel-toggle-btn"
                 @click="toggleGroups(sectionKey(channel.name, section.platform, 'pub'))"
               >
                 {{ groupToggleLabel(publicGroups(section), sectionKey(channel.name, section.platform, 'pub')) }}
               </button>
             </div>
 
-            <span v-if="section.groups.length === 0" class="text-xs text-gray-400">-</span>
+            <span v-if="section.groups.length === 0" class="text-xs text-[var(--muted)]">-</span>
           </div>
         </section>
 
-        <section class="min-w-0">
-          <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 class="text-[11px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
-              {{ columns.supportedModels }}
-            </h3>
-            <p class="text-[11px] text-gray-400 dark:text-gray-500">
+        <section class="channel-subsection">
+          <div class="channel-models-heading">
+            <h3 class="channel-subsection-title">{{ columns.supportedModels }}</h3>
+            <p v-if="section.supported_models.some(isTokenModel)" class="channel-models-hint">
               {{ t('availableChannels.modelHint') }}
             </p>
           </div>
           <div
             v-if="section.supported_models.length > 0"
-            class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+            class="channel-models-grid"
           >
-            <button
+            <div
               v-for="m in section.supported_models"
               :key="`${section.platform}-${m.name}`"
-              type="button"
-              class="flex min-w-0 items-center justify-start rounded-lg border border-gray-100 bg-gray-50/70 px-2.5 py-2 text-left transition-colors hover:border-gray-200 hover:bg-white dark:border-dark-700 dark:bg-dark-900/40 dark:hover:border-dark-600 dark:hover:bg-dark-800"
-              :title="t('availableChannels.copyModel')"
-              @click="copyModel(m.name)"
+              class="model-tile"
             >
               <SupportedModelChip
-                class="max-w-full min-w-0 [&>span]:max-w-full [&>span]:truncate"
+                class="model-tile-chip"
                 :model="m"
                 :pricing-key-prefix="pricingKeyPrefix"
                 :no-pricing-label="noPricingLabel"
                 :show-platform="false"
                 :platform-hint="section.platform"
+                unstyled
+                @copy-model="copyModel(m.name)"
               />
-            </button>
+              <span v-if="m.pricing?.intervals?.length" class="model-tier">
+                {{ t(pricingKeyPrefix + '.intervals') }}
+              </span>
+              <span class="model-tile-price">
+                {{ inlinePrice(m) }}
+              </span>
+            </div>
           </div>
-          <span v-else class="text-xs text-gray-400">{{ noModelsLabel }}</span>
+          <span v-else class="text-xs text-[var(--muted)]">{{ noModelsLabel }}</span>
         </section>
       </div>
     </article>
@@ -195,9 +194,21 @@ import Icon from '@/components/icons/Icon.vue'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import GroupBadge from '@/components/common/GroupBadge.vue'
 import SupportedModelChip from './SupportedModelChip.vue'
-import type { UserAvailableChannel, UserAvailableGroup, UserChannelPlatformSection } from '@/api/channels'
+import type {
+  UserAvailableChannel,
+  UserAvailableGroup,
+  UserChannelPlatformSection,
+  UserSupportedModel,
+} from '@/api/channels'
 import type { GroupPlatform, SubscriptionType } from '@/types'
 import { platformBadgeClass } from '@/utils/platformColors'
+import { formatScaled } from '@/utils/pricing'
+import {
+  BILLING_MODE_TOKEN,
+  BILLING_MODE_PER_REQUEST,
+  BILLING_MODE_IMAGE,
+  BILLING_MODE_VIDEO,
+} from '@/constants/channel'
 import { useAppStore } from '@/stores/app'
 import { useClipboard } from '@/composables/useClipboard'
 import { hasPeakRate as groupHasPeakRate, formatPeakRateWindow, serverTimezoneLabel } from '@/utils/peak-rate'
@@ -222,7 +233,6 @@ const props = defineProps<{
   userGroupRates: Record<number, number>
 }>()
 
-void props.userGroupRates
 void props.columns
 
 const { t } = useI18n()
@@ -295,7 +305,255 @@ function peakRateTitle(group: UserAvailableGroup): string {
   return t('common.peakRateTooltip', { window: peakRateLabel(group) }) + t('common.peakRateImageNote')
 }
 
+function isTokenModel(model: UserSupportedModel) {
+  return model.pricing?.billing_mode === BILLING_MODE_TOKEN
+}
+
+function inlinePrice(model: UserSupportedModel): string {
+  const p = model.pricing
+  if (!p) return props.noPricingLabel
+  if (p.billing_mode === BILLING_MODE_TOKEN) {
+    const input = formatScaled(p.input_price, 1_000_000)
+    const output = formatScaled(p.output_price, 1_000_000)
+    return `${input} / ${output}`
+  }
+  if (p.billing_mode === BILLING_MODE_PER_REQUEST && p.per_request_price != null) {
+    return `${formatScaled(p.per_request_price, 1)} ${t(props.pricingKeyPrefix + '.unitPerRequest')}`
+  }
+  if (p.billing_mode === BILLING_MODE_IMAGE && p.image_output_price != null) {
+    return `${formatScaled(p.image_output_price, 1)} ${t('availableChannels.perImage')}`
+  }
+  if (p.billing_mode === BILLING_MODE_VIDEO && p.per_request_price != null) {
+    return `${formatScaled(p.per_request_price, 1)} ${t(props.pricingKeyPrefix + '.unitPerSecond')}`
+  }
+  return p.intervals?.length ? '' : props.noPricingLabel
+}
+
 async function copyModel(name: string) {
   await copyToClipboard(name, t('availableChannels.copied'))
 }
 </script>
+
+<style scoped>
+.channels-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.channels-state {
+  padding: 56px 0;
+  text-align: center;
+}
+
+.channel-card {
+  overflow: visible;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.channel-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.channel-name {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fg);
+  line-height: 1.35;
+}
+
+.channel-desc {
+  overflow-wrap: anywhere;
+  margin-top: 3px;
+  max-width: 72ch;
+  font-size: 13px;
+  color: var(--subtle);
+  line-height: 1.5;
+}
+
+.channel-summary {
+  font: 12px ui-monospace, monospace;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.channel-platform-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 18px 16px;
+}
+
+.channel-platform-section + .channel-platform-section {
+  border-top: 1px solid var(--border);
+}
+
+.channel-platform-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.channel-platform-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 5px;
+  border-width: 1px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.channel-platform-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.channel-subsection {
+  min-width: 0;
+}
+
+.channel-subsection-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--subtle);
+}
+
+.channel-groups-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.channel-group-row {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.channel-group-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.channel-group-kind-exclusive {
+  color: var(--subtle);
+}
+
+.channel-group-kind-public {
+  color: var(--muted);
+}
+
+.channel-peak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 1px 6px;
+  font: 11px ui-monospace, monospace;
+  color: var(--subtle);
+}
+
+.channel-toggle-btn {
+  font-size: 12px;
+  color: var(--subtle);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.channel-toggle-btn:hover {
+  color: var(--fg);
+}
+
+.channel-models-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.channel-models-hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.channel-models-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+  column-gap: 28px;
+}
+
+.model-tile {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding-block: 8px;
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+
+.model-tile:hover,
+.model-tile:focus-within {
+  background: var(--card);
+}
+
+.model-tile-chip {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.model-tier {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.model-tile-price {
+  font: 12px/1.5 ui-monospace, monospace;
+  color: var(--subtle);
+  overflow-wrap: anywhere;
+  max-width: 52%;
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .channel-card-header,
+  .channel-platform-section {
+    padding-inline: 14px;
+  }
+  .model-tile {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .model-tile-chip {
+    flex-basis: 100%;
+  }
+  .model-tile-price {
+    max-width: 100%;
+    margin-left: auto;
+  }
+}
+</style>

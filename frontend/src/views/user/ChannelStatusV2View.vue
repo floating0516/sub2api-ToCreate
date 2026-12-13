@@ -1,101 +1,44 @@
 <template>
   <AppLayout>
-    <div class="space-y-6 pb-12">
-      <!-- Ops-style elevated shell: title toolbar + filters (mirrors OpsDashboardHeader) -->
-      <section
-        class="card sticky top-0 z-20 !rounded-3xl !border-0 p-0 shadow-sm ring-1 ring-gray-900/5 backdrop-blur-sm dark:!bg-dark-800 dark:ring-dark-700 supports-[backdrop-filter]:bg-white/95 dark:supports-[backdrop-filter]:bg-dark-800/95"
-      >
-        <header class="page-header mb-0 flex flex-wrap items-start justify-between gap-4 border-b border-gray-100 px-5 py-4 dark:border-dark-700 sm:px-6">
-          <div class="min-w-0">
-            <h1 class="page-title flex items-center gap-2 text-xl font-black text-gray-900 dark:text-white">
-              <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-500 dark:bg-emerald-900/30 dark:text-emerald-400">
-                <Icon name="chart" size="sm" />
-              </span>
-              {{ t('channelMonitorV2.title') }}
-            </h1>
-            <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-              {{ t('channelMonitorV2.pageDescription') }}
-            </p>
-            <div class="page-description mt-1.5 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-              <span class="relative flex h-2 w-2 shrink-0">
-                <span
-                  class="relative inline-flex h-2 w-2 rounded-full"
-                  :class="loading || refreshing ? 'bg-gray-400' : 'bg-green-500'"
-                ></span>
-              </span>
-              <span v-if="refreshing" class="inline-flex items-center gap-1 text-primary-600 dark:text-primary-300">
+    <div class="monitor-page">
+      <header class="page-header monitor-header">
+        <div class="monitor-heading">
+          <div class="monitor-title-row">
+            <h1 class="page-title">{{ t('channelMonitorV2.title') }}</h1>
+            <span class="monitor-live-meta">
+              <span
+                class="monitor-live-dot"
+                :class="{ 'is-live': !refreshing && !loadFailed && snapshot?.coverage.data_through }"
+              />
+              <span v-if="refreshing" class="inline-flex items-center gap-1">
                 <LoadingSpinner size="sm" />
                 {{ t('channelMonitorV2.updating') }}
               </span>
+              <span v-else-if="loadFailed" class="text-[var(--danger)]">{{ t('channelMonitorV2.loadFailed') }}</span>
               <span v-else-if="snapshot?.coverage.data_through">
                 {{ t('channelMonitorV2.updatedTo', { time: formatTime(snapshot.coverage.data_through) }) }}
               </span>
-              <span v-else class="text-gray-400">{{ t('common.loading') }}</span>
-              <span
-                v-if="snapshot && !snapshot.coverage.coverage_complete && !bootstrapActive"
-                class="badge badge-warning"
-              >
-                {{ t('channelMonitorV2.partialCoverage') }}
-              </span>
-              <span
-                v-if="bootstrapActive"
-                class="badge badge-primary inline-flex items-center gap-1"
-              >
-                <LoadingSpinner size="sm" />
-                {{ t('channelMonitorV2.bootstrap.progress', { percent: bootstrapPercent }) }}
-              </span>
-            </div>
-          </div>
-          <button
-            class="btn btn-secondary btn-icon flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-dark-700 dark:text-gray-400 dark:hover:bg-dark-600"
-            type="button"
-            :title="t('common.refresh')"
-            :disabled="loading"
-            @click="reload(false)"
-          >
-            <Icon name="refresh" size="sm" :class="loading ? 'animate-spin' : ''" />
-          </button>
-        </header>
-
-        <!-- First-upgrade: show only until the recent 24h window is covered -->
-        <div
-          v-if="bootstrapActive"
-          class="border-b border-blue-100 bg-blue-50/90 px-5 py-3 dark:border-blue-900/40 dark:bg-blue-950/40 sm:px-6"
-          role="status"
-          aria-live="polite"
-        >
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="min-w-0 flex-1">
-              <p class="text-sm font-semibold text-blue-900 dark:text-blue-100">
-                {{ t('channelMonitorV2.bootstrap.title') }}
-              </p>
-              <p class="mt-0.5 text-xs text-blue-800/80 dark:text-blue-200/80">
-                {{ t('channelMonitorV2.bootstrap.description') }}
-              </p>
-            </div>
-            <span class="shrink-0 text-xs font-medium tabular-nums text-blue-700 dark:text-blue-300">
+              <span v-else>{{ t('common.noData') }}</span>
+            </span>
+            <span
+              v-if="snapshot && !snapshot.coverage.coverage_complete && !bootstrapActive"
+              class="badge badge-warning"
+            >
+              {{ t('channelMonitorV2.partialCoverage') }}
+            </span>
+            <span
+              v-if="bootstrapActive"
+              class="badge badge-primary inline-flex items-center gap-1"
+            >
+              <LoadingSpinner size="sm" />
               {{ t('channelMonitorV2.bootstrap.progress', { percent: bootstrapPercent }) }}
             </span>
           </div>
-          <div
-            class="mt-2.5 h-1.5 overflow-hidden rounded-full bg-blue-200/80 dark:bg-blue-900/60"
-            role="progressbar"
-            :aria-valuenow="bootstrapPercent"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            :aria-label="t('channelMonitorV2.bootstrap.working')"
-          >
-            <div
-              class="h-full rounded-full bg-blue-500 transition-[width] duration-500 ease-out dark:bg-blue-400"
-              :style="{ width: `${bootstrapPercent}%` }"
-            />
-          </div>
         </div>
 
-        <!-- Single compact toolbar row: range · filters · view controls -->
-        <div class="monitor-toolbar flex flex-nowrap items-center gap-1.5 overflow-x-auto px-4 py-3 sm:gap-2 sm:px-5">
+        <div class="monitor-header-controls">
           <div
-            class="tabs inline-flex shrink-0"
+            class="monitor-segmented"
             role="group"
             :aria-label="t('channelMonitorV2.timeRange')"
           >
@@ -103,54 +46,97 @@
               v-for="option in ranges"
               :key="option.value"
               type="button"
-              class="tab !px-2.5 !py-1 text-xs sm:!px-3"
-              :class="filter.range === option.value ? 'tab-active' : ''"
+              :class="filter.range === option.value ? 'active' : ''"
+              :aria-pressed="filter.range === option.value"
               @click="setRange(option.value)"
             >
               {{ option.label }}
             </button>
           </div>
-
-          <span class="mx-0.5 hidden h-5 w-px shrink-0 bg-gray-200 dark:bg-dark-700 sm:block" aria-hidden="true"></span>
-
-          <FilterMultiSelect
-            v-model="filter.platforms"
-            compact
-            :label="t('channelMonitorV2.filters.platform')"
-            :all-label="t('channelMonitorV2.filters.allPlatforms')"
-            :options="platformOptions"
-          />
-          <FilterMultiSelect
-            v-model="selectedGroupIds"
-            compact
-            :label="t('channelMonitorV2.filters.group')"
-            :all-label="t('channelMonitorV2.filters.allGroups')"
-            :options="groupOptions"
-          />
-          <FilterMultiSelect
-            v-model="filter.models"
-            compact
-            :label="t('channelMonitorV2.filters.model')"
-            :all-label="t('channelMonitorV2.filters.allModels')"
-            :options="modelOptions"
-          />
           <button
+            class="btn btn-secondary monitor-refresh-btn"
             type="button"
-            class="btn btn-ghost btn-sm shrink-0 !px-2 !py-1 text-xs"
-            :disabled="!hasDimensionFilter"
-            :class="!hasDimensionFilter ? 'opacity-40' : ''"
-            @click="clearDimensions"
+            :title="t('common.refresh')"
+            :disabled="loading"
+            @click="reload(false)"
           >
-            {{ t('channelMonitorV2.clearFilters') }}
+            <Icon name="refresh" size="sm" :class="loading ? 'animate-spin' : ''" />
           </button>
-
         </div>
-      </section>
+      </header>
 
-      <!-- Overview KPI: success · TTFT · duration · cache -->
+      <!-- First-upgrade: show only until the recent 24h window is covered -->
+      <div
+        v-if="bootstrapActive"
+        class="monitor-bootstrap"
+        role="status"
+        aria-live="polite"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-[13px] font-medium text-[var(--fg)]">
+              {{ t('channelMonitorV2.bootstrap.title') }}
+            </p>
+            <p class="mt-0.5 text-xs text-[var(--subtle)]">
+              {{ t('channelMonitorV2.bootstrap.description') }}
+            </p>
+          </div>
+          <span class="shrink-0 font-mono text-xs tabular-nums text-[var(--subtle)]">
+            {{ t('channelMonitorV2.bootstrap.progress', { percent: bootstrapPercent }) }}
+          </span>
+        </div>
+        <div
+          class="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[var(--selected)]"
+          role="progressbar"
+          :aria-valuenow="bootstrapPercent"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-label="t('channelMonitorV2.bootstrap.working')"
+        >
+          <div
+            class="h-full rounded-full bg-[var(--ok)] transition-[width] duration-500 ease-out"
+            :style="{ width: `${bootstrapPercent}%` }"
+          />
+        </div>
+      </div>
+
+      <!-- Compact filter bar -->
+      <div class="monitor-toolbar">
+        <FilterMultiSelect
+          v-model="filter.platforms"
+          compact
+          :label="t('channelMonitorV2.filters.platform')"
+          :all-label="t('channelMonitorV2.filters.allPlatforms')"
+          :options="platformOptions"
+        />
+        <FilterMultiSelect
+          v-model="selectedGroupIds"
+          compact
+          :label="t('channelMonitorV2.filters.group')"
+          :all-label="t('channelMonitorV2.filters.allGroups')"
+          :options="groupOptions"
+        />
+        <FilterMultiSelect
+          v-model="filter.models"
+          compact
+          :label="t('channelMonitorV2.filters.model')"
+          :all-label="t('channelMonitorV2.filters.allModels')"
+          :options="modelOptions"
+        />
+        <button
+          type="button"
+          class="monitor-clear-btn"
+          :disabled="!hasDimensionFilter"
+          @click="clearDimensions"
+        >
+          {{ t('channelMonitorV2.clearFilters') }}
+        </button>
+      </div>
+
+      <!-- Overview KPI strip: success · TTFT · duration · cache -->
       <section
         v-if="snapshot"
-        class="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        class="monitor-kpi-grid"
         :aria-label="t('channelMonitorV2.summaryAria')"
       >
         <MetricCell
@@ -181,46 +167,45 @@
       </section>
       <section
         v-else-if="loading"
-        class="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        class="monitor-kpi-grid"
         aria-hidden="true"
       >
         <div
           v-for="i in 4"
           :key="i"
-          class="h-24 animate-pulse rounded-2xl bg-gray-50 dark:bg-dark-900/30"
-        />
+          class="monitor-kpi-skeleton"
+        >
+          <span class="sk-label" />
+          <span class="sk-value" />
+        </div>
       </section>
 
-      <div class="relative min-h-[320px]">
+      <div class="monitor-matrix-wrap">
         <MonitorStatusMatrix
           v-if="probeMatrixRows.length || !loading"
           :rows="probeMatrixRows"
         />
         <div
           v-else
-          class="card flex min-h-[320px] items-center justify-center !rounded-3xl !border-0 text-sm text-gray-400 shadow-sm ring-1 ring-gray-900/5 dark:ring-dark-700"
+          class="monitor-matrix-loading"
         >
           <span class="animate-pulse">{{ t('common.loading') }}</span>
         </div>
       </div>
 
-      <section class="card flex min-h-0 flex-col overflow-hidden !rounded-3xl !border-0 shadow-sm ring-1 ring-gray-900/5 dark:!bg-dark-800 dark:ring-dark-700">
-        <div class="border-b border-gray-100 px-5 pt-4 dark:border-dark-700 sm:px-6">
-          <div class="mb-3">
-            <h2 class="text-sm font-bold text-gray-900 dark:text-white">
-              {{ t('channelMonitorV2.usage.title') }}
-            </h2>
-            <p class="mt-0.5 text-xs text-gray-500 dark:text-dark-400">
-              {{ t('channelMonitorV2.usage.description') }}
-            </p>
+      <section class="monitor-details">
+        <div class="monitor-details-header">
+          <div>
+            <h2>{{ t('channelMonitorV2.usage.title') }}</h2>
+            <p>{{ t('channelMonitorV2.usage.description') }}</p>
           </div>
-          <nav class="tabs w-full max-w-md sm:w-auto" role="tablist" :aria-label="t('channelMonitorV2.tabs.aria')">
+          <nav class="monitor-tabs" role="tablist" :aria-label="t('channelMonitorV2.tabs.aria')">
             <button
               v-for="item in tabs"
               :key="item.value"
               type="button"
               role="tab"
-              class="tab flex-1 sm:flex-none"
+              class="tab"
               :aria-selected="activeTab === item.value"
               :class="activeTab === item.value ? 'tab-active' : ''"
               @click="activeTab = item.value"
@@ -229,9 +214,10 @@
             </button>
           </nav>
         </div>
-        <div class="min-h-0 max-h-[min(52vh,520px)] overflow-auto p-4 sm:p-5">
-          <div v-if="activeTab === 'models'" class="table-container border-0">
-            <table class="table monitor-table min-w-[720px]">
+
+        <div class="monitor-details-body max-h-[min(52vh,520px)] overflow-auto">
+          <div v-if="activeTab === 'models'" class="monitor-table-wrap">
+            <table class="monitor-table min-w-[680px]">
               <thead>
                 <tr>
                   <th>{{ t('channelMonitorV2.table.platformModel') }}</th>
@@ -249,87 +235,87 @@
                   @click="drillModel(row)"
                 >
                   <td>
-                    <div class="flex items-center gap-2">
+                    <div class="monitor-model-cell">
                       <span :class="statusDot(row.health)" aria-hidden="true"></span>
-                      <div>
-                        <span class="block text-xs text-gray-500 dark:text-dark-400">{{ row.platform }}</span>
-                        <strong class="font-semibold text-gray-900 dark:text-white">
+                      <div class="min-w-0">
+                        <span class="monitor-cell-sub">{{ row.platform }}</span>
+                        <strong class="monitor-cell-main">
                           {{ row.model === '__other__' ? t('channelMonitorV2.otherModels') : row.model }}
                         </strong>
                       </div>
                     </div>
                   </td>
                   <td>
-                    <span class="block">{{ formatPercent(displayedSuccessRate(row.metrics)) }}</span>
-                    <small class="text-xs text-gray-400">{{ t('channelMonitorV2.metrics.errorRateValue', { value: formatPercent(displayedErrorRate(row.metrics)) }) }}</small>
+                    <span class="monitor-num">{{ formatPercent(displayedSuccessRate(row.metrics)) }}</span>
+                    <small class="monitor-sub-num">{{ t('channelMonitorV2.metrics.errorRateValue', { value: formatPercent(displayedErrorRate(row.metrics)) }) }}</small>
                   </td>
                   <td>
-                    <span class="block">{{ formatMs(row.metrics.ttft.p50_ms) }}</span>
-                    <small class="text-xs text-gray-400">{{ latencyDetail(row.metrics.ttft) }}</small>
+                    <span class="monitor-num">{{ formatMs(row.metrics.ttft.p50_ms) }}</span>
+                    <small class="monitor-sub-num">{{ latencyDetail(row.metrics.ttft) }}</small>
                   </td>
                   <td>
-                    <span class="block">{{ formatMs(row.metrics.duration.p50_ms) }}</span>
-                    <small class="text-xs text-gray-400">{{ latencyDetail(row.metrics.duration) }}</small>
+                    <span class="monitor-num">{{ formatMs(row.metrics.duration.p50_ms) }}</span>
+                    <small class="monitor-sub-num">{{ latencyDetail(row.metrics.duration) }}</small>
                   </td>
-                  <td>{{ formatPercent(row.metrics.cache_rate) }}</td>
+                  <td>
+                    <span class="monitor-num">{{ formatPercent(row.metrics.cache_rate) }}</span>
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <div v-else-if="activeTab === 'errors'" class="space-y-3">
+          <div v-else-if="activeTab === 'errors'" class="monitor-errors-list">
             <div
               v-for="row in errorRows"
               :key="row.category"
-              class="rounded-2xl bg-gray-50 p-4 text-sm dark:bg-dark-900/30"
+              class="monitor-error-row"
               :class="row.ignored ? 'opacity-60' : ''"
             >
               <button
                 type="button"
-                class="grid w-full grid-cols-[minmax(100px,200px)_1fr_auto_auto] items-center gap-3 text-left"
+                class="monitor-error-trigger"
+                :aria-expanded="expandedErrors.has(row.category)"
                 @click="toggleError(row.category)"
               >
-                <span class="flex min-w-0 items-center gap-1.5 truncate text-gray-700 dark:text-gray-200">
-                  <span class="truncate">{{ errorLabel(row.category) }}</span>
+                <span class="flex min-w-0 items-center gap-1.5 truncate text-[var(--fg)]">
+                  <span class="truncate font-medium">{{ errorLabel(row.category) }}</span>
                   <span v-if="row.ignored" class="badge badge-gray shrink-0 !px-1.5 !py-0 text-[10px]">{{ t('channelMonitorV2.ignored') }}</span>
                 </span>
-                <span class="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-dark-700">
+                <span class="monitor-error-track">
                   <i
-                    class="block h-full rounded-full"
-                    :class="row.ignored ? 'bg-gray-400 dark:bg-gray-500' : 'bg-gradient-to-r from-red-400 to-red-500'"
+                    class="monitor-error-bar"
+                    :class="row.ignored ? 'is-ignored' : ''"
                     :style="{ width: `${Math.max(2, row.rate * 100)}%` }"
-                  ></i>
+                  />
                 </span>
-                <small
-                  class="w-14 text-right text-xs tabular-nums"
-                  :class="row.ignored ? 'text-gray-400' : 'text-gray-500'"
-                >{{ formatPercent(row.rate) }}</small>
-                <Icon name="chevronDown" size="sm" :class="['text-gray-400 transition-transform', expandedErrors.has(row.category) ? 'rotate-180' : '']" />
+                <small class="monitor-error-rate">{{ formatPercent(row.rate) }}</small>
+                <Icon name="chevronDown" size="sm" :class="['text-[var(--muted)] transition-transform', expandedErrors.has(row.category) ? 'rotate-180' : '']" />
               </button>
-              <div v-if="expandedErrors.has(row.category)" class="mt-3 space-y-2 border-t border-gray-100 pt-3 dark:border-dark-700">
+              <div v-if="expandedErrors.has(row.category)" class="monitor-error-details">
                 <template v-if="isAdmin && (row.details || []).length">
                   <div
                     v-for="(detail, index) in row.details || []"
                     :key="`${row.category}:${index}:${detail.message}`"
-                    class="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-dark-900/50 dark:text-dark-300"
+                    class="monitor-error-detail-item"
                   >
                     <div class="mb-1 flex flex-wrap items-center gap-2">
                       <span class="badge badge-gray !px-1.5 !py-0 text-[10px]">{{ detail.platform || '-' }}</span>
-                      <span class="truncate font-medium">{{ detail.model || '-' }}</span>
-                      <span v-if="detail.status_code" class="text-gray-400">{{ t('channelMonitorV2.errorDetail.http', { code: detail.status_code }) }}</span>
-                      <span v-if="detail.upstream_status_code" class="text-gray-400">{{ t('channelMonitorV2.errorDetail.upstream', { code: detail.upstream_status_code }) }}</span>
-                      <span class="ml-auto text-gray-400">×{{ detail.count }}</span>
+                      <span class="truncate font-medium text-[var(--fg)]">{{ detail.model || '-' }}</span>
+                      <span v-if="detail.status_code" class="text-[var(--muted)]">{{ t('channelMonitorV2.errorDetail.http', { code: detail.status_code }) }}</span>
+                      <span v-if="detail.upstream_status_code" class="text-[var(--muted)]">{{ t('channelMonitorV2.errorDetail.upstream', { code: detail.upstream_status_code }) }}</span>
+                      <span class="ml-auto font-mono text-[var(--muted)]">×{{ detail.count }}</span>
                     </div>
-                    <p class="break-words leading-relaxed">{{ detail.message || detail.error_type || t('channelMonitorV2.errorDetail.noMessage') }}</p>
+                    <p class="break-words leading-relaxed text-[var(--subtle)]">{{ detail.message || detail.error_type || t('channelMonitorV2.errorDetail.noMessage') }}</p>
                   </div>
                 </template>
-                <p v-else class="text-xs text-gray-400">{{ t('channelMonitorV2.errorDetail.empty') }}</p>
+                <p v-else class="text-xs text-[var(--muted)]">{{ t('channelMonitorV2.errorDetail.empty') }}</p>
               </div>
             </div>
           </div>
 
-          <div v-else class="table-container border-0">
-            <table class="table monitor-table min-w-[640px]">
+          <div v-else class="monitor-table-wrap">
+            <table class="monitor-table min-w-[640px]">
               <thead>
                 <tr>
                   <th class="w-16">{{ t('channelMonitorV2.table.rank') }}</th>
@@ -345,55 +331,52 @@
                 <tr
                   v-for="row in userRows"
                   :key="row.user_id || row.display_label"
-                  :class="row.is_self
-                    ? 'bg-primary-50 ring-1 ring-inset ring-primary-200/80 dark:bg-primary-900/25 dark:ring-primary-700/50'
-                    : ''"
+                  :class="row.is_self ? 'monitor-self-row' : ''"
                 >
                   <td><MonitorRankBadge :rank="row.rank" /></td>
                   <td>
-                    <strong
-                      class="font-semibold"
-                      :class="row.is_self ? 'text-primary-700 dark:text-primary-300' : 'text-gray-900 dark:text-white'"
-                    >
-                      {{ row.display_label }}
+                    <strong class="monitor-cell-main inline-flex items-center gap-2">
+                      <span>{{ row.display_label }}</span>
                       <span
                         v-if="row.is_self"
-                        class="badge badge-primary ml-2 !px-1.5 !py-0 text-[10px]"
+                        class="monitor-self-pill"
                       >{{ t('channelMonitorV2.currentUser') }}</span>
                     </strong>
                   </td>
                   <td>
-                    <span class="block">{{ formatCount(row.metrics.request_count) }}</span>
-                    <small class="text-xs text-gray-400">{{ t('channelMonitorV2.metrics.tokenCountValue', { value: formatCount(row.metrics.token_count) }) }}</small>
+                    <span class="monitor-num">{{ formatCount(row.metrics.request_count) }}</span>
+                    <small class="monitor-sub-num">{{ t('channelMonitorV2.metrics.tokenCountValue', { value: formatCount(row.metrics.token_count) }) }}</small>
                   </td>
                   <td>
-                    <span class="block">{{ formatPercent(displayedSuccessRate(row.metrics)) }}</span>
-                    <small class="text-xs text-gray-400">{{ t('channelMonitorV2.metrics.errorRateValue', { value: formatPercent(displayedErrorRate(row.metrics)) }) }}</small>
+                    <span class="monitor-num">{{ formatPercent(displayedSuccessRate(row.metrics)) }}</span>
+                    <small class="monitor-sub-num">{{ t('channelMonitorV2.metrics.errorRateValue', { value: formatPercent(displayedErrorRate(row.metrics)) }) }}</small>
                   </td>
                   <td>
-                    <span class="block">{{ formatMs(row.metrics.ttft.p50_ms) }}</span>
-                    <small class="text-xs text-gray-400">{{ latencyDetail(row.metrics.ttft) }}</small>
+                    <span class="monitor-num">{{ formatMs(row.metrics.ttft.p50_ms) }}</span>
+                    <small class="monitor-sub-num">{{ latencyDetail(row.metrics.ttft) }}</small>
                   </td>
                   <td>
-                    <span class="block">{{ formatMs(row.metrics.duration.p50_ms) }}</span>
-                    <small class="text-xs text-gray-400">{{ latencyDetail(row.metrics.duration) }}</small>
+                    <span class="monitor-num">{{ formatMs(row.metrics.duration.p50_ms) }}</span>
+                    <small class="monitor-sub-num">{{ latencyDetail(row.metrics.duration) }}</small>
                   </td>
-                  <td>{{ formatPercent(row.metrics.cache_rate) }}</td>
+                  <td>
+                    <span class="monitor-num">{{ formatPercent(row.metrics.cache_rate) }}</span>
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <div v-if="tabLoading" class="empty-state py-10 text-sm text-gray-400">{{ t('common.loading') }}</div>
+          <div v-if="tabLoading" class="empty-state py-10 text-sm text-[var(--muted)]">{{ t('common.loading') }}</div>
           <div v-else-if="activeRowsEmpty" class="empty-state py-10">
-            <p class="empty-state-title text-base">
+            <p class="empty-state-title text-sm font-medium text-[var(--fg)]">
               {{
                 bootstrapActive
                   ? t('channelMonitorV2.bootstrap.title')
                   : t('channelMonitorV2.empty.title')
               }}
             </p>
-            <p class="empty-state-description">
+            <p class="empty-state-description text-xs text-[var(--subtle)]">
               {{
                 bootstrapActive
                   ? t('channelMonitorV2.bootstrap.description')
@@ -500,6 +483,7 @@ const userRows = ref<MonitorUserRow[]>([])
 const loading = ref(false)
 const tabLoading = ref(false)
 const refreshing = ref(false)
+const loadFailed = ref(false)
 const expandedErrors = ref(new Set<string>())
 let controller: AbortController | null = null
 let sequence = 0
@@ -652,6 +636,7 @@ async function loadMetrics(signal?: AbortSignal, id = sequence) {
   ])
   if (id !== sequence) return
   snapshot.value = nextSnapshot
+  loadFailed.value = false
   probeItems.value = nextProbes.items || []
   scheduleAutoRefresh()
   await loadTab(signal, id)
@@ -671,7 +656,8 @@ async function reload(silent = true) {
       loadMetrics(request.signal, id),
     ])
   } catch (error) {
-    if ((error as { name?: string }).name !== 'CanceledError') {
+    if (id === sequence && (error as { name?: string }).name !== 'CanceledError') {
+      loadFailed.value = true
       appStore.showError(extractApiErrorMessage(error, t('channelMonitorV2.loadFailed')))
     }
   } finally {
@@ -694,7 +680,8 @@ async function reloadMetricsOnly(silent = true) {
   try {
     await loadMetrics(request.signal, id)
   } catch (error) {
-    if ((error as { name?: string }).name !== 'CanceledError') {
+    if (id === sequence && (error as { name?: string }).name !== 'CanceledError') {
+      loadFailed.value = true
       appStore.showError(extractApiErrorMessage(error, t('channelMonitorV2.loadFailed')))
     }
   } finally {
@@ -851,33 +838,474 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.monitor-page {
+  color: var(--fg);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  padding-bottom: 32px;
+}
+
+.monitor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.monitor-heading {
+  min-width: 0;
+}
+
+.monitor-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.monitor-live-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.monitor-live-dot {
+  background: var(--muted);
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  flex: none;
+}
+
+.monitor-live-dot.is-live {
+  background: var(--ok);
+}
+
+.monitor-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.monitor-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.monitor-segmented button {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--subtle);
+  white-space: nowrap;
+}
+
+.monitor-segmented button:hover {
+  color: var(--fg);
+}
+
+.monitor-segmented button.active {
+  background: var(--selected, var(--card));
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.monitor-refresh-btn {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.monitor-refresh-btn:hover:not(:disabled) {
+  background: var(--selected);
+}
+
+.monitor-bootstrap {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.monitor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.monitor-clear-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--subtle);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.monitor-clear-btn:hover:not(:disabled) {
+  color: var(--fg);
+  background: var(--card);
+}
+
+.monitor-clear-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 4-column hairline KPI strip matching DashboardView */
+.monitor-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-block: 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.monitor-kpi-grid :deep(.stat-card) {
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0 20px;
+}
+
+.monitor-kpi-grid :deep(.stat-card:first-child) {
+  padding-left: 0;
+}
+
+.monitor-kpi-grid :deep(.stat-card:not(:first-child)) {
+  border-left: 1px solid var(--border);
+}
+
+.monitor-kpi-skeleton {
+  padding: 0 20px;
+}
+
+.monitor-kpi-skeleton:first-child {
+  padding-left: 0;
+}
+
+.monitor-kpi-skeleton + .monitor-kpi-skeleton {
+  border-left: 1px solid var(--border);
+}
+
+.sk-label {
+  display: block;
+  width: 68px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--card);
+}
+
+.sk-value {
+  display: block;
+  width: 96px;
+  height: 28px;
+  margin-top: 10px;
+  border-radius: 4px;
+  background: var(--card);
+}
+
+.monitor-matrix-wrap {
+  border-bottom: 1px solid var(--border);
+  padding-block: 21px;
+}
+
+.monitor-matrix-loading {
+  display: flex;
+  min-height: 240px;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.monitor-details {
+  padding-top: 21px;
+}
+
+.monitor-details-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.monitor-details-header h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.monitor-details-header p {
+  margin-top: 2px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--subtle);
+}
+
+.monitor-tabs {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  overflow-x: auto;
+}
+
+.monitor-tabs .tab {
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--subtle);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.monitor-tabs .tab:hover {
+  color: var(--fg);
+}
+
+.monitor-tabs .tab.tab-active {
+  color: var(--fg);
+  border-bottom-color: var(--fg);
+  background: transparent;
+}
+
+.monitor-details-body {
+  padding-top: 8px;
+}
+
+.monitor-table-wrap {
+  width: 100%;
+}
+
+.monitor-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.monitor-table th,
+.monitor-table td {
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.monitor-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--subtle);
+  white-space: nowrap;
+}
+
+.monitor-table th:first-child,
+.monitor-table td:first-child {
+  padding-left: 0;
+}
+
+.monitor-table th:last-child,
+.monitor-table td:last-child {
+  padding-right: 0;
+  text-align: right;
+}
+
+.monitor-table tbody tr:hover td {
+  background: var(--card);
+}
+
+.monitor-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.monitor-model-cell {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.monitor-cell-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.monitor-cell-main {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.monitor-num {
+  display: block;
+  font: 12.5px/1.35 ui-monospace, monospace;
+  color: var(--fg);
+}
+
+.monitor-sub-num {
+  display: block;
+  font: 11px/1.35 ui-monospace, monospace;
+  color: var(--muted);
+}
+
+.monitor-self-row td {
+  background: var(--card);
+}
+
+.monitor-self-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--selected);
+  color: var(--fg);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.monitor-errors-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.monitor-error-row {
+  border-bottom: 1px solid var(--border);
+  padding: 11px 0;
+}
+
+.monitor-error-row:last-child {
+  border-bottom: 0;
+}
+
+.monitor-error-trigger {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(110px, 210px) 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font-size: 13px;
+}
+
+.monitor-error-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--card);
+}
+
+.monitor-error-bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #d9534f;
+}
+
+.monitor-error-bar.is-ignored {
+  background: var(--muted);
+}
+
+.monitor-error-rate {
+  width: 54px;
+  text-align: right;
+  font: 12px ui-monospace, monospace;
+  color: var(--subtle);
+}
+
+.monitor-error-details {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.monitor-error-detail-item {
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
 .status-dot {
   display: inline-block;
-  height: 0.5rem;
-  width: 0.5rem;
+  height: 7px;
+  width: 7px;
   flex: none;
   border-radius: 9999px;
 }
 /* Multi-stop green → yellow → red score bands */
-.health-score10 { background: #16a34a; }
-.health-score9  { background: #22c55e; }
+.health-score10 { background: #19886b; }
+.health-score9  { background: #22a06b; }
 .health-score8  { background: #4ade80; }
 .health-score7  { background: #a3e635; }
-.health-score6  { background: #facc15; }
-.health-score5  { background: #fbbf24; }
-.health-score4  { background: #f59e0b; }
-.health-score3  { background: #f97316; }
-.health-score2  { background: #fb7185; }
-.health-score1  { background: #f87171; }
-.health-score0  { background: rgb(239, 67, 67); }
-.health-healthy  { background: #22c55e; }
-.health-warning  { background: #f59e0b; }
-.health-critical { background: #ef4444; }
+.health-score6  { background: #e5b83b; }
+.health-score5  { background: #f59e0b; }
+.health-score4  { background: #e67e22; }
+.health-score3  { background: #ea580c; }
+.health-score2  { background: #e05a5a; }
+.health-score1  { background: #d9534f; }
+.health-score0  { background: #dc2626; }
+.health-healthy  { background: #19886b; }
+.health-warning  { background: #d99225; }
+.health-critical { background: #d9534f; }
 .health-unknown  { background: #9ca3af; }
-.matrix-select {
-  min-width: 10rem;
-}
-details > summary::-webkit-details-marker {
-  display: none;
+
+@media (max-width: 840px) {
+  .monitor-kpi-grid :deep(.stat-value) {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+  .monitor-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+  .monitor-kpi-grid :deep(.stat-card) {
+    padding-inline: 12px 6px;
+  }
+  .monitor-kpi-grid :deep(.stat-card:nth-child(odd)) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .monitor-error-trigger {
+    grid-template-columns: minmax(90px, 140px) 1fr auto auto;
+    gap: 8px;
+  }
 }
 </style>

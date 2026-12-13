@@ -597,6 +597,9 @@ export default {
       detailCoordinates: '坐标',
     },
     tabs: { usage: '用量明细', errors: '错误请求', ranking: '用户排行' },
+    showCharts: '分布图表',
+    moreFilters: '更多筛选',
+    hideCharts: '收起图表',
     errors: {
       time: '时间', model: '模型', endpoint: '端点', status: '状态码',
       category: '分类', platform: '平台', message: '错误信息',
@@ -810,8 +813,9 @@ export default {
   // Available Channels (user-facing)
   availableChannels: {
     title: '可用渠道',
-    description: '按渠道查看你能用的分组和模型。点模型名可复制，悬停查看定价。',
+    description: '渠道、分组倍率与模型定价',
     searchPlaceholder: '搜索渠道、分组或模型...',
+    allPlatforms: '全部平台',
     empty: '暂无可用渠道',
     noModels: '未配置模型',
     noPricing: '未配置定价',
@@ -822,7 +826,8 @@ export default {
     summary: '{groups} 个分组 · {models} 个模型',
     showMoreGroups: '还有 {count} 个分组',
     showLessGroups: '收起分组',
-    modelHint: '点名称复制，悬停看定价',
+    modelHint: '输入 / 输出 · 每百万 Token',
+    perImage: '/ 张',
     copyModel: '点击复制模型名',
     copied: '已复制模型名',
     columns: {

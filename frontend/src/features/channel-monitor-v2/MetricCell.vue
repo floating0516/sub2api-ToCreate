@@ -1,23 +1,25 @@
 <template>
   <div
-    class="stat-card !min-h-[7.25rem] !rounded-3xl !border-0 !p-5 shadow-sm ring-1 ring-gray-900/5 dark:!bg-dark-800 dark:ring-dark-700"
+    class="stat-card flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4"
     :title="title || undefined"
   >
-    <div
-      v-if="resolvedState"
-      class="mt-1 h-2 w-2 shrink-0 rounded-full"
-      :class="dotClass"
-      aria-hidden="true"
-    ></div>
     <div class="min-w-0 flex-1">
-      <span class="stat-label text-[11px] font-semibold tracking-wide text-gray-400">{{ label }}</span>
+      <div class="flex items-center gap-1.5">
+        <span
+          v-if="resolvedState"
+          class="h-2 w-2 shrink-0 rounded-full"
+          :class="dotClass"
+          aria-hidden="true"
+        ></span>
+        <span class="stat-label text-xs font-normal text-[var(--subtle)]">{{ label }}</span>
+      </div>
       <strong
-        class="stat-value mt-1.5 block overflow-visible text-[1.75rem] tabular-nums leading-tight !text-clip !whitespace-normal"
+        class="stat-value mt-2 block overflow-visible text-[25px] font-medium tabular-nums leading-tight !text-clip !whitespace-normal"
         :class="stateClass"
       >{{ value }}</strong>
       <div
         v-if="detailParts.length > 1"
-        class="mt-1.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] leading-snug text-gray-400 dark:text-dark-400"
+        class="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-0.5 font-mono text-[11px] leading-snug text-[var(--muted)]"
       >
         <span
           v-for="(part, index) in detailParts"
@@ -27,7 +29,7 @@
       </div>
       <small
         v-else-if="detail"
-        class="mt-1.5 block text-[11px] leading-snug text-gray-400 dark:text-dark-400"
+        class="mt-1.5 block font-mono text-[11px] leading-snug text-[var(--muted)]"
       >{{ detail }}</small>
     </div>
   </div>

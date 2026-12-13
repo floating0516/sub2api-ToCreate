@@ -1,13 +1,20 @@
 <template>
-  <div class="relative inline-block">
-    <span
+  <div class="relative inline-flex max-w-full min-w-0">
+    <component
+      :is="unstyled ? 'button' : 'span'"
       ref="triggerEl"
-      :class="[
-        'inline-flex cursor-help items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium transition-colors',
-        effectivePlatform
-          ? platformBadgeClass(effectivePlatform)
-          : 'border-gray-200 bg-gray-50 text-gray-700 dark:border-dark-600 dark:bg-dark-800 dark:text-gray-300',
-      ]"
+      :type="unstyled ? 'button' : undefined"
+      :aria-label="unstyled ? t('availableChannels.copyModel') + ': ' + model.name : undefined"
+      @click="unstyled && emit('copyModel')"
+      @keydown.esc="onLeave"
+      :class="unstyled
+        ? 'inline-flex max-w-full min-w-0 items-center gap-1.5 text-left font-mono text-xs font-medium text-[var(--fg)]'
+        : [
+            'inline-flex max-w-full min-w-0 cursor-help items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium transition-colors',
+            effectivePlatform
+              ? platformBadgeClass(effectivePlatform)
+              : 'border-gray-200 bg-gray-50 text-gray-700 dark:border-dark-600 dark:bg-dark-800 dark:text-gray-300',
+          ]"
       @mouseenter="onEnter"
       @mouseleave="onLeave"
       @focusin="onEnter"
@@ -18,15 +25,17 @@
         v-if="effectivePlatform"
         :platform="effectivePlatform as GroupPlatform"
         size="xs"
+        class="shrink-0"
       />
       <span
         v-if="showPlatform && model.platform"
-        class="rounded bg-gray-200/60 px-1 text-[10px] uppercase text-gray-600 dark:bg-dark-700 dark:text-gray-400"
+        class="shrink-0 rounded bg-gray-200/60 px-1 text-[10px] uppercase text-gray-600 dark:bg-dark-700 dark:text-gray-400"
       >
         {{ model.platform }}
       </span>
-      {{ model.name }}
-    </span>
+      <span :class="unstyled ? 'break-all' : 'truncate'">{{ model.name }}</span>
+      <Icon v-if="unstyled" name="copy" size="xs" class="shrink-0 text-[var(--muted)]" />
+    </component>
 
     <!-- Teleport to body so the popover is not clipped by card/overflow-hidden
          ancestors. Fixed-position coords are computed from the trigger's
@@ -183,6 +192,7 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PricingRow from './PricingRow.vue'
+import Icon from '@/components/icons/Icon.vue'
 import { formatScaled, resolveIntervalPrices } from '@/utils/pricing'
 import {
   BILLING_MODE_TOKEN,
@@ -209,15 +219,19 @@ const props = withDefaults(
      * 仅用于视觉，不影响业务逻辑。
      */
     platformHint?: string
+    /** 去掉外层胶囊边框，用于嵌入外层卡片/列表行时避免双层边框。 */
+    unstyled?: boolean
   }>(),
   {
     pricingKeyPrefix: 'availableChannels.pricing',
     noPricingLabel: '',
     showPlatform: true,
-    platformHint: ''
+    platformHint: '',
+    unstyled: false
   }
 )
 
+const emit = defineEmits<{ copyModel: [] }>()
 const effectivePlatform = computed<string>(() => props.model.platform || props.platformHint || '')
 
 const { t } = useI18n()
@@ -317,6 +331,7 @@ function updatePosition() {
 function onEnter() {
   show.value = true
   nextTick(() => {
+    if (!show.value || !triggerEl.value) return
     updatePosition()
     window.addEventListener('scroll', updatePosition, true)
     window.addEventListener('resize', updatePosition)

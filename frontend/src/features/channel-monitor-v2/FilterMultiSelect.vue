@@ -10,7 +10,7 @@
       class="select-trigger flex cursor-pointer list-none items-center justify-between gap-1.5 text-left"
       :class="[
         isOpen ? 'select-trigger-open' : '',
-        compact ? 'h-8 !rounded-lg !px-2.5 !py-1 text-xs' : 'h-[42px]',
+        compact ? 'select-trigger-compact h-8 !rounded-md !px-2.5 !py-1 text-xs' : 'h-[42px]',
       ]"
       :aria-expanded="isOpen"
       aria-haspopup="listbox"
@@ -245,6 +245,24 @@ onBeforeUnmount(() => {
 
 .select-trigger-open {
   @apply border-primary-500 ring-2 ring-primary-500/30;
+}
+
+.select-trigger-compact {
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--fg);
+  box-shadow: none;
+}
+
+.select-trigger-compact:hover {
+  background: var(--selected);
+  border-color: var(--border);
+}
+
+.select-trigger-compact.select-trigger-open {
+  border-color: var(--fg);
+  box-shadow: none;
+  --tw-ring-shadow: 0 0 #0000;
 }
 
 .filter-menu summary::-webkit-details-marker {

@@ -592,6 +592,9 @@ export default {
       detailCoordinates: 'Coordinates',
     },
     tabs: { usage: 'Usage', errors: 'Error Requests', ranking: 'User Ranking' },
+    showCharts: 'Charts',
+    moreFilters: 'More filters',
+    hideCharts: 'Hide Charts',
     errors: {
       time: 'Time', model: 'Model', endpoint: 'Endpoint', status: 'Status',
       category: 'Category', platform: 'Platform', message: 'Message',
@@ -805,8 +808,9 @@ export default {
   // Available Channels (user-facing)
   availableChannels: {
     title: 'Available Channels',
-    description: 'See the groups and models you can use. Click a model name to copy it; hover for pricing.',
+    description: 'Channels, group rates and model pricing',
     searchPlaceholder: 'Search channels, groups, or models...',
+    allPlatforms: 'All Platforms',
     empty: 'No available channels',
     noModels: 'No models configured',
     noPricing: 'Pricing not configured',
@@ -817,7 +821,8 @@ export default {
     summary: '{groups} groups · {models} models',
     showMoreGroups: '{count} more groups',
     showLessGroups: 'Show fewer groups',
-    modelHint: 'Click to copy, hover for pricing',
+    modelHint: 'Input / output per 1M tokens',
+    perImage: '/ image',
     copyModel: 'Click to copy model name',
     copied: 'Model name copied',
     columns: {

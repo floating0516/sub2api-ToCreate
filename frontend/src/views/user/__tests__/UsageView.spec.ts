@@ -217,6 +217,24 @@ describe('user UsageView', () => {
     getAvailable.mockResolvedValue([{ id: 1, name: 'default' }])
   })
 
+  it('keeps a zero-valued billing filter visible in the count while collapsed', async () => {
+    const wrapper = mountUsageView()
+    await flushPromises()
+    const toggle = wrapper.get('[aria-controls="usage-advanced"]')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    const billing = wrapper.findAllComponents(Select).find(select =>
+      select.props('options').some((option: SelectOption) => option.label === 'Subscription')
+    )
+    billing!.vm.$emit('update:modelValue', 0)
+    await toggle.trigger('click')
+    expect(toggle.text()).toContain('1')
+    await wrapper.get('.usage-reset').trigger('click')
+    expect(toggle.text()).not.toContain('1')
+    wrapper.unmount()
+  })
+
   it('invalidates the summary when the key changes and recovers on refresh', async () => {
     const wrapper = mountUsageView()
     await flushPromises()
