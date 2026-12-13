@@ -124,7 +124,7 @@ const hexToRgba = (color: string, opacity: number): string => {
 const chartOption = computed<EChartsOption>(() => {
   const dark = isDark.value
   const axisColor = activityAxisColor(dark)
-  const gridColor = dark ? 'rgba(240, 238, 230, 0.08)' : 'rgba(42, 47, 40, 0.08)'
+  const gridColor = dark ? 'rgba(240, 238, 230, 0.14)' : 'rgba(42, 47, 40, 0.12)'
   const tooltipBackground = dark ? '#212226' : '#fffefb'
   const tooltipBorder = dark ? 'rgba(240, 238, 230, 0.12)' : 'rgba(42, 47, 40, 0.12)'
   const tooltipText = axisColor
@@ -201,6 +201,7 @@ const chartOption = computed<EChartsOption>(() => {
       type: 'value',
       min: 0,
       max: props.share ? 100 : undefined,
+      interval: props.share ? 25 : undefined,
       splitNumber: 4,
       axisLine: { show: false },
       axisTick: { show: false },
@@ -286,7 +287,7 @@ onUnmounted(() => {
   position: relative;
   height: 350px;
   min-height: 350px;
-  background: var(--dashboard-surface, #fffefb);
+  background: var(--surface);
   transition: background-color 160ms ease;
 }
 
@@ -301,7 +302,7 @@ onUnmounted(() => {
   z-index: 2;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--dashboard-surface, #fffefb) 64%, transparent);
+  background: color-mix(in srgb, var(--surface) 64%, transparent);
   backdrop-filter: blur(1.5px);
 }
 

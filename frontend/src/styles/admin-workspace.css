@@ -27,14 +27,15 @@
 .admin-workspace .management-heading h1 { overflow-wrap: anywhere; }
 .admin-workspace .management-heading .btn {
   padding-inline: 10px;
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
+  flex: none;
 }
 .admin-workspace .management-heading .btn > svg {
   width: 16px;
   height: 16px;
   margin: 0;
 }
-.admin-workspace .management-heading .btn:has(> svg:only-child),
 .admin-workspace .management-heading .btn:has(> .sr-only) {
   width: 32px;
   padding-inline: 0;

@@ -36,6 +36,6 @@ export const activityTrendPalette = [
 ]
 
 export const dashboardModelTrendPalette = [
-  '#958df1', '#43b7a3', '#df945e', '#75a2da',
-  '#d9829c', '#93b475', '#b996cd', '#9e9fa9'
+  '#d47c55', '#279e81', '#8797b4', '#528ad1',
+  '#c66b8e', '#8fae57', '#9983c9', '#9e9fa9'
 ]
