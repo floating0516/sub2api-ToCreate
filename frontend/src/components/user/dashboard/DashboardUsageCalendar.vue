@@ -771,10 +771,10 @@ onUnmounted(() => {
   width: 27px;
   height: 27px;
   place-items: center;
-  border: 1px solid var(--dashboard-divider, #eff1f3);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: var(--dashboard-surface, #fff);
-  color: var(--dashboard-muted, #6b7280);
+  background: var(--surface);
+  color: var(--subtle);
   transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
 }
 
@@ -783,9 +783,8 @@ onUnmounted(() => {
 }
 
 .dashboard-calendar-navigation button:not(:disabled):hover {
-  border-color: rgba(170, 113, 73, 0.35);
-  background: #f8f1ea;
-  color: #895634;
+  background: var(--card);
+  color: var(--fg);
 }
 
 .dashboard-calendar-navigation button:disabled {
@@ -798,10 +797,10 @@ onUnmounted(() => {
   flex: 0 0 auto;
   grid-template-columns: repeat(3, minmax(46px, 1fr));
   gap: 1px;
-  border: 1px solid var(--dashboard-divider, #eff1f3);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 1px;
-  background: var(--dashboard-surface-subtle, #f7f8f9);
+  background: var(--surface);
 }
 
 .dashboard-calendar-modes button {
@@ -810,23 +809,23 @@ onUnmounted(() => {
   border-radius: 5px;
   padding: 0 7px;
   background: transparent;
-  color: var(--dashboard-muted, #6b7280);
+  color: var(--subtle);
   cursor: pointer;
   font-size: 10px;
   font-weight: 550;
   line-height: 23px;
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  transition: background-color 160ms ease, color 160ms ease;
   white-space: nowrap;
 }
 
 .dashboard-calendar-modes button:hover {
-  color: var(--dashboard-text, #111318);
+  background: var(--card);
+  color: var(--fg);
 }
 
 .dashboard-calendar-modes button.active {
-  background: #f8f1ea;
-  color: #895634;
-  box-shadow: 0 1px 2px rgb(137 86 52 / 8%);
+  background: var(--selected, var(--card));
+  color: var(--fg);
 }
 
 .dashboard-calendar-stage {
@@ -885,22 +884,6 @@ onUnmounted(() => {
 
 :global(html.dark .dashboard-calendar-loading) {
   background: rgb(35 38 32 / 64%);
-}
-
-:global(html.dark .dashboard-calendar-navigation button:not(:disabled):hover) {
-  border-color: rgba(227, 180, 143, 0.35);
-  background: #3a2a1c;
-  color: #e3b48f;
-}
-
-:global(html.dark .dashboard-calendar-modes) {
-  border-color: rgba(240, 238, 230, 0.12);
-}
-
-:global(html.dark .dashboard-calendar-modes button.active) {
-  background: #3a2a1c;
-  color: #e3b48f;
-  box-shadow: none;
 }
 
 @keyframes dashboard-activity-pulse {

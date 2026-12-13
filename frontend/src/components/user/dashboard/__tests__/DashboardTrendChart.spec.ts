@@ -13,7 +13,12 @@ vi.mock('vue-i18n', async () => {
   }
 })
 
-vi.mock('echarts/core', () => ({ use: vi.fn() }))
+const { convertFromPixel, dispatchAction } = vi.hoisted(() => ({
+  convertFromPixel: vi.fn(),
+  dispatchAction: vi.fn()
+}))
+
+vi.mock('echarts/core', () => ({ use: vi.fn(), format: { getTooltipMarker: () => '' } }))
 vi.mock('echarts/charts', () => ({ LineChart: {} }))
 vi.mock('echarts/components', () => ({
   AriaComponent: {},
@@ -27,6 +32,7 @@ vi.mock('vue-echarts', async () => {
   return {
     default: defineComponent({
       name: 'VChart',
+      setup: () => ({ convertFromPixel, dispatchAction }),
       props: {
         option: { type: Object, required: true },
         updateOptions: { type: Object, required: true },
@@ -89,5 +95,36 @@ describe('DashboardTrendChart', () => {
 
     expect(output.indexOf('claude-sonnet')).toBeLessThan(output.indexOf('gemini-2.5-pro'))
     expect(output.indexOf('gemini-2.5-pro')).toBeLessThan(output.indexOf('gpt-5.6-sol'))
+  })
+
+  it('shows only the hovered share band, including when crossing bands on the same date', async () => {
+    const series = [
+      { label: 'model-a', color: '#22a06b', values: [0, 15] },
+      { label: 'model-<b>', color: '#e06c45', values: [0, 5] }
+    ]
+    const wrapper = mount(DashboardTrendChart, {
+      props: { labels: ['00:00', '01:00'], series, share: true }
+    })
+    const chart = wrapper.getComponent({ name: 'VChart' })
+    const option = chart.props('option')
+    expect(option.tooltip.triggerOn).toBe('none')
+    expect(option.series[0].triggerEvent).toBe(true)
+    expect(option.series[0].data).toEqual([null, 75])
+
+    const hover = (seriesName: string, offsetY: number) => {
+      chart.vm.$emit('mousemove', { seriesName, event: { offsetX: 120, offsetY } })
+      return dispatchAction.mock.lastCall?.[0]
+    }
+    convertFromPixel.mockReturnValue(1)
+    expect(hover('model-a', 90).tooltip.formatter()).toBe('01:00<br/>model-a <strong>75.0%</strong>')
+    expect(convertFromPixel).toHaveBeenCalledWith({ xAxisIndex: 0 }, 120)
+    expect(hover('model-<b>', 10).tooltip.formatter()).toBe('01:00<br/>model-&lt;b&gt; <strong>25.0%</strong>')
+    chart.vm.$emit('mouseout')
+    expect(dispatchAction).toHaveBeenLastCalledWith({ type: 'hideTip' })
+
+    await wrapper.setProps({ series: [series[1]] })
+    expect(hover('model-<b>', 10).tooltip.formatter()).toContain('100.0%')
+    convertFromPixel.mockReturnValue(0)
+    expect(hover('model-<b>', 10)).toEqual({ type: 'hideTip' })
   })
 })

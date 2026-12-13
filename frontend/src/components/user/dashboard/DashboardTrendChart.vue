@@ -5,11 +5,16 @@
     </div>
     <VChart
       v-if="hasData"
+      ref="chart"
       :key="String(isDark) + ':' + String(share)"
       class="dashboard-echart"
       :option="chartOption"
       :update-options="updateOptions"
       :autoresize="{ throttle: 80 }"
+      @mousemove="showShareTooltip"
+      @click="showShareTooltip"
+      @mouseout="hideShareTooltip"
+      @globalout="hideShareTooltip"
     />
     <div v-else-if="!loading" class="dashboard-chart-empty">
       {{ t('dashboard.noDataAvailable') }}
@@ -18,9 +23,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { use } from 'echarts/core'
+import { format, use, type ECElementEvent } from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import {
   AriaComponent,
@@ -58,6 +63,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const chart = shallowRef<InstanceType<typeof VChart> | null>(null)
 const isDark = ref(document.documentElement.classList.contains('dark'))
 const updateOptions = {
   notMerge: false,
@@ -106,11 +112,44 @@ const formatTrendTooltip = (params: TooltipComponentFormatterCallbackParams): st
   const rows = sortedPoints.map(({ point, value }) => {
     const marker = point.marker ?? ''
     const label = escapeTooltipText(point.seriesName)
-    return `${marker}${label} <strong>${props.share ? value.toFixed(1) + '%' : formatTokens(value)}</strong>`
+    return `${marker}${label} <strong>${formatTokens(value)}</strong>`
   })
 
   return [escapeTooltipText(heading), ...rows].join('<br/>')
 }
+
+const chartSeries = computed(() => {
+  if (!props.share) return props.series
+  const totals = props.labels.map((_, i) => props.series.reduce((sum, row) => sum + (row.values[i] || 0), 0))
+  return props.series.map((item) => ({
+    ...item,
+    values: item.values.map((value, i) => totals[i] ? value * 100 / totals[i] : null)
+  }))
+})
+
+const hideShareTooltip = () => {
+  if (props.share) chart.value?.dispatchAction({ type: 'hideTip' })
+}
+
+const showShareTooltip = ({ seriesName, event }: ECElementEvent) => {
+  if (!props.share || !chart.value || !event) return
+  // Area events identify the band, but unlike symbols they have no dataIndex.
+  const { offsetX: x, offsetY: y } = event
+  const index = chart.value.convertFromPixel({ xAxisIndex: 0 }, x)
+  const band = chartSeries.value.find((item) => item.label === seriesName)
+  const value = band?.values[index]
+  if (!band || value == null || props.labels[index] == null) return hideShareTooltip()
+
+  const heading = escapeTooltipText(props.labels[index])
+  const marker = format.getTooltipMarker(band.color)
+  const label = escapeTooltipText(band.label)
+  chart.value.dispatchAction({
+    type: 'showTip', x, y,
+    tooltip: { formatter: () => `${heading}<br/>${marker}${label} <strong>${value.toFixed(1)}%</strong>` }
+  })
+}
+
+watch(chartSeries, hideShareTooltip)
 
 const hexToRgba = (color: string, opacity: number): string => {
   const hex = color.replace('#', '')
@@ -131,9 +170,6 @@ const chartOption = computed<EChartsOption>(() => {
   const tooltipTitle = dark ? '#f1eee7' : '#3e413b'
   const chartSurface = 'transparent'
   const showSymbols = props.labels.length <= 7
-  const totals = props.share
-    ? props.labels.map((_, i) => props.series.reduce((sum, row) => sum + (row.values[i] || 0), 0))
-    : null
 
   return {
     backgroundColor: chartSurface,
@@ -159,8 +195,9 @@ const chartOption = computed<EChartsOption>(() => {
       containLabel: true
     },
     tooltip: {
-      trigger: 'axis',
-      formatter: formatTrendTooltip,
+      trigger: props.share ? 'item' : 'axis',
+      triggerOn: props.share ? 'none' : 'mousemove|click',
+      formatter: props.share ? undefined : formatTrendTooltip,
       confine: true,
       backgroundColor: tooltipBackground,
       borderColor: tooltipBorder,
@@ -221,12 +258,13 @@ const chartOption = computed<EChartsOption>(() => {
         }
       }
     },
-    series: props.series.map((item, index) => ({
+    series: chartSeries.value.map((item, index) => ({
       id: `dashboard-series-${item.label}`,
       name: item.label,
       type: 'line',
       stack: props.share ? 'share' : undefined,
-      data: totals ? item.values.map((value, i) => totals[i] ? value * 100 / totals[i] : null) : item.values,
+      triggerEvent: props.share,
+      data: item.values,
       showSymbol: showSymbols,
       symbol: 'circle',
       symbolSize: 5,
