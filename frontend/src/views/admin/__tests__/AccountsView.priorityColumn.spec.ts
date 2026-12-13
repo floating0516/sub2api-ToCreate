@@ -64,7 +64,7 @@ function mountView() {
         DataTable: DataTableStub,
         AccountTableActions: { template: '<div><slot name="after" /></div>' },
         AccountTableFilters: true,
-        AccountBulkActionsBar: true,
+        AccountBulkActionsBar: { template: '<div><slot name="view" /></div>' },
         Pagination: true,
         ConfirmDialog: true,
         AccountActionMenu: true,
@@ -106,10 +106,14 @@ describe('admin AccountsView priority column preferences', () => {
     })
   })
 
-  it('shows priority as a sortable column for fresh preferences', async () => {
+  it('shows the nine essential fields with sortable priority for fresh preferences', async () => {
     const wrapper = mountView()
     await flushPromises()
 
+    expect(wrapper.findAll('[data-column]').map(node => node.attributes('data-column'))).toEqual([
+      'select', 'name', 'platform_type', 'capacity', 'status', 'schedulable',
+      'today_stats', 'usage', 'priority', 'last_used_at', 'actions'
+    ])
     expect(wrapper.get('[data-column="priority"]').text()).toBe('sortable')
 
     await wrapper.get('[data-test="sort-priority"]').trigger('click')
@@ -121,6 +125,30 @@ describe('admin AccountsView priority column preferences', () => {
       expect.objectContaining({ sort_by: 'priority', sort_order: 'desc' }),
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     )
+  })
+
+  it('persists the essential view separately from the saved custom columns', async () => {
+    const saved = JSON.stringify(['priority', 'today_stats', 'scheduler_score'])
+    localStorage.setItem('account-hidden-columns', saved)
+    localStorage.setItem('account-hidden-columns-version', 'scheduler-score-hidden-by-default')
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.find('[data-column="priority"]').exists()).toBe(false)
+    await wrapper.get('.account-views button:first-child').trigger('click')
+    expect(wrapper.find('[data-column="priority"]').exists()).toBe(true)
+    expect(wrapper.find('[data-column="notes"]').exists()).toBe(false)
+    wrapper.unmount()
+
+    const reopened = mountView()
+    await flushPromises()
+    expect(reopened.find('[data-column="today_stats"]').exists()).toBe(true)
+    await reopened.get('.account-views button:last-child').trigger('click')
+    expect(reopened.find('[data-column="priority"]').exists()).toBe(false)
+    expect(reopened.find('[data-column="today_stats"]').exists()).toBe(false)
+    expect(reopened.find('[data-column="notes"]').exists()).toBe(true)
+    expect(localStorage.getItem('account-hidden-columns')).toBe(saved)
+    reopened.unmount()
   })
 
   it('preserves an existing preference that explicitly hides priority', async () => {

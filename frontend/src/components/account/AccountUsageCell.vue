@@ -46,7 +46,7 @@
           label="5h"
           :utilization="usageInfo.five_hour.utilization"
           :resets-at="usageInfo.five_hour.resets_at"
-          :window-stats="usageInfo.five_hour.window_stats"
+          :window-stats="showUsageDetails ? usageInfo.five_hour.window_stats : null"
           :estimated-total-cost="estimateWindowTotalCost(usageInfo.five_hour)"
           color="indigo"
         />
@@ -57,7 +57,7 @@
           label="7d"
           :utilization="usageInfo.seven_day.utilization"
           :resets-at="usageInfo.seven_day.resets_at"
-          :window-stats="usageInfo.seven_day.window_stats"
+          :window-stats="showUsageDetails ? usageInfo.seven_day.window_stats : null"
           :estimated-total-cost="estimateWindowTotalCost(usageInfo.seven_day)"
           color="emerald"
         />
@@ -91,7 +91,7 @@
         while usage is still loading survives the usage response. The local query
         button shares its row once usage data exists.
       -->
-      <ClaudeResetCreditsCell :account="account" class="mt-1" @redeemed="loadActiveUsage">
+      <ClaudeResetCreditsCell v-show="showUsageDetails" :account="account" class="mt-1" @redeemed="loadActiveUsage">
         <template v-if="usageInfo" #pre-actions>
           <span
             v-if="usageInfo.source === 'passive'"
@@ -143,7 +143,7 @@
           :utilization="usageInfo.five_hour.utilization"
           :utilization-unknown="usageInfo.five_hour.utilization_unknown"
           :resets-at="usageInfo.five_hour.resets_at"
-          :window-stats="usageInfo.five_hour.window_stats"
+          :window-stats="showUsageDetails ? usageInfo.five_hour.window_stats : null"
           :show-now-when-idle="true"
           color="indigo"
         />
@@ -153,12 +153,12 @@
           :utilization="usageInfo.seven_day.utilization"
           :utilization-unknown="usageInfo.seven_day.utilization_unknown"
           :resets-at="usageInfo.seven_day.resets_at"
-          :window-stats="usageInfo.seven_day.window_stats"
+          :window-stats="showUsageDetails ? usageInfo.seven_day.window_stats : null"
           :estimated-total-cost="openAISevenDayEstimatedTotalCost"
           :show-now-when-idle="true"
           color="emerald"
         />
-        <div v-if="hasOpenAIQuotaObservation" class="text-[10px] text-gray-500 dark:text-gray-400">
+        <div v-if="showUsageDetails && hasOpenAIQuotaObservation" class="text-[10px] text-gray-500 dark:text-gray-400">
           {{ t('admin.accounts.usageWindow.quotaObservedAt') }}
           <time v-if="usageInfo?.updated_at" :datetime="usageInfo.updated_at">
             {{ formatDateTime(usageInfo.updated_at) }}
@@ -170,7 +170,7 @@
           refresh button is rendered via the pre-actions slot so the user sees a
           single row of related buttons instead of two stacked rows.
         -->
-        <OpenAIQuotaResetCell :account="account" @account-updated="handleQuotaResetAccountUpdated">
+        <OpenAIQuotaResetCell v-show="showUsageDetails" :account="account" @account-updated="handleQuotaResetAccountUpdated">
           <template #pre-actions>
             <button
               type="button"
@@ -222,7 +222,7 @@
 
     <!-- Antigravity OAuth accounts: fetch usage from API -->
     <template v-else-if="account.platform === 'antigravity' && account.type === 'oauth'">
-      <div v-if="todayStats" class="mb-1 text-[10px] text-gray-500 dark:text-gray-400">
+      <div v-if="!compact && todayStats" class="mb-1 text-[10px] text-gray-500 dark:text-gray-400">
         {{ formatKeyRequests }} req · {{ formatKeyTokens }} ·
         <span :title="t('usage.accountBilled')">A ${{ formatKeyCost }}</span>
         <span v-if="todayStats.user_cost != null" :title="t('usage.userBilled')"> · U ${{ formatKeyUserCost }}</span>
@@ -254,7 +254,8 @@
             />
           </svg>
           <span
-            class="pointer-events-none absolute left-0 top-full z-50 mt-1 w-80 whitespace-normal break-words rounded bg-gray-900 px-3 py-2 text-xs leading-relaxed text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 dark:bg-gray-700"
+            :class="compact ? 'right-0' : 'left-0'"
+            class="pointer-events-none absolute top-full z-50 mt-1 w-80 whitespace-normal break-words rounded bg-gray-900 px-3 py-2 text-xs leading-relaxed text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 dark:bg-gray-700"
           >
             {{ t('admin.accounts.ineligibleWarning') }}
           </span>
@@ -602,7 +603,7 @@
       <!-- Usage data or unlimited flow -->
       <div class="space-y-1">
         <div
-          v-if="showGeminiTodayStats && todayStats"
+          v-if="!compact && showGeminiTodayStats && todayStats"
           class="mb-0.5 flex items-center"
         >
           <div class="flex items-center gap-1.5 text-[9px] text-gray-500 dark:text-gray-400">
@@ -625,7 +626,7 @@
           </div>
         </div>
         <div
-          v-else-if="showGeminiTodayStats && todayStatsLoading"
+          v-else-if="!compact && showGeminiTodayStats && todayStatsLoading"
           class="mb-0.5 flex items-center gap-1"
         >
           <div class="h-3 w-10 animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
@@ -684,6 +685,7 @@
         <div v-else-if="!showGeminiTodayStats" class="text-xs text-gray-400">
           {{ t('admin.accounts.gemini.rateLimit.unlimited') }}
         </div>
+        <div v-else-if="compact && !hasApiKeyQuota" class="text-xs text-gray-400">-</div>
       </div>
     </template>
 
@@ -691,6 +693,16 @@
     <template v-else>
       <div class="text-xs text-gray-400">-</div>
     </template>
+    <button
+      v-if="canExpandUsage"
+      type="button"
+      class="mt-1 inline-flex items-center gap-1 rounded text-[11px] text-[var(--subtle)] hover:text-[var(--fg)]"
+      :aria-expanded="expanded"
+      @click="expanded = !expanded"
+    >
+      <Icon :name="expanded ? 'chevronUp' : 'chevronDown'" size="xs" />
+      {{ t(expanded ? 'common.collapse' : 'common.expand') }}
+    </button>
   </div>
 
   <!-- Non-OAuth/Setup-Token accounts -->
@@ -713,7 +725,7 @@
       />
       <!-- Today stats row (requests, tokens, cost, user_cost) -->
       <div
-        v-if="todayStats"
+        v-if="!compact && todayStats"
         class="mb-0.5 flex items-center"
       >
         <div class="flex items-center gap-1.5 text-[9px] text-gray-500 dark:text-gray-400">
@@ -737,7 +749,7 @@
       </div>
       <!-- Loading skeleton for today stats -->
       <div
-        v-else-if="todayStatsLoading"
+        v-else-if="!compact && todayStatsLoading"
         class="mb-0.5 flex items-center gap-1"
       >
         <div class="h-3 w-10 animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
@@ -769,7 +781,7 @@
 
       <!-- No data at all -->
       <div
-        v-if="!todayStats && !todayStatsLoading && !hasApiKeyQuota && !account.ollama_cloud_usage?.eligible && !account.opencode_go_usage?.eligible"
+        v-if="(compact || (!todayStats && !todayStatsLoading)) && !hasApiKeyQuota && !account.ollama_cloud_usage?.eligible && !account.opencode_go_usage?.eligible"
         class="text-xs text-gray-400"
       >-</div>
     </div>
@@ -786,6 +798,7 @@ import { enqueueUsageRequest } from '@/utils/usageLoadQueue'
 import { formatCompactNumber, formatDateTime } from '@/utils/format'
 import { isOfficialGeminiBaseUrl } from '@/utils/geminiExplicitCache'
 import { supportsAccountQuota } from '@/utils/accountQuota'
+import Icon from '@/components/icons/Icon.vue'
 import UsageProgressBar from './UsageProgressBar.vue'
 import AccountQuotaInfo from './AccountQuotaInfo.vue'
 import ClaudeResetCreditsCell from './ClaudeResetCreditsCell.vue'
@@ -808,6 +821,7 @@ const USAGE_CACHE_TTL = 5 * 60 * 1000 // 5 minutes
 const props = withDefaults(
   defineProps<{
     account: Account
+    compact?: boolean
     todayStats?: WindowStats | null
     todayStatsLoading?: boolean
     manualRefreshToken?: number
@@ -927,6 +941,13 @@ const hasOpenAIUsageFallback = computed(() => {
   if (props.account.platform !== 'openai' || props.account.type !== 'oauth') return false
   return !!usageInfo.value?.five_hour || !!usageInfo.value?.seven_day
 })
+
+const expanded = ref(false)
+const canExpandUsage = computed(() => props.compact && (
+  hasOpenAIUsageFallback.value ||
+  (props.account.platform === 'anthropic' && (usageInfo.value?.five_hour || usageInfo.value?.seven_day))
+))
+const showUsageDetails = computed(() => !canExpandUsage.value || expanded.value)
 
 const hasOpenAIQuotaObservation = computed(() => {
   const windows = [usageInfo.value?.five_hour, usageInfo.value?.seven_day]

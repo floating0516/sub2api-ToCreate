@@ -1,5 +1,6 @@
 <template>
   <div class="account-bulk" :class="{ active: selectedIds.length }">
+    <slot name="view" />
     <div class="flex flex-wrap items-center gap-2">
       <span v-if="allResultsSelected" class="font-medium">
         {{ t('admin.accounts.bulkActions.selectedAll', { count: selectedIds.length }) }}

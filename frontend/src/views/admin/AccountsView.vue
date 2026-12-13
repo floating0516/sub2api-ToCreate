@@ -138,6 +138,7 @@
                       <button
                         v-for="col in toggleableColumns"
                         :key="col.key"
+                        :aria-pressed="isColumnVisible(col.key)"
                         @click="toggleColumn(col.key)"
                         class="flex w-full items-center justify-between rounded-md px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-dark-700"
                       >
@@ -190,8 +191,25 @@
           @select-page="selectPage"
           @select-all-results="handleSelectAllResults"
           @toggle-schedulable="handleBulkToggleSchedulable"
-        />
-        <div ref="accountTableRef" class="account-list flex min-h-0 flex-1 flex-col overflow-hidden" :aria-busy="loading" :inert="loading && accounts.length > 0">
+        >
+          <template #view>
+            <div class="account-views" role="group" :aria-label="t('admin.accounts.viewColumns')">
+              <button type="button" :aria-pressed="focusedView" @click="setFocusedView(true)">
+                {{ t('admin.accounts.focusedView') }}
+              </button>
+              <button type="button" :aria-pressed="!focusedView" @click="setFocusedView(false)">
+                {{ t('admin.accounts.customView') }}
+              </button>
+            </div>
+          </template>
+        </AccountBulkActionsBar>
+        <div
+          ref="accountTableRef"
+          class="account-list flex min-h-0 flex-1 flex-col overflow-hidden"
+          :class="{ 'account-focus': focusedView }"
+          :aria-busy="loading"
+          :inert="loading && accounts.length > 0"
+        >
         <DataTable
           ref="dataTableRef"
           :columns="cols"
@@ -199,6 +217,8 @@
           :loading="loading && accounts.length === 0"
           row-key="id"
           :server-side-sort="true"
+          :sticky-first-column="!focusedView"
+          :sticky-actions-column="!focusedView"
           @sort="handleSort"
           default-sort-key="name"
           default-sort-order="asc"
@@ -271,7 +291,7 @@
           <template #cell-platform_type="{ row }">
             <div class="flex min-w-0 flex-col gap-1">
               <div class="flex flex-wrap items-center gap-1">
-                <PlatformTypeBadge :platform="row.platform" :type="row.type"
+                <PlatformTypeBadge class="account-platform" :platform="row.platform" :type="row.type"
                   :auth-mode="getOpenAIAuthMode(row)"
                   :plan-type="getAccountPlanType(row)"
                   :privacy-mode="row.extra?.privacy_mode || row.parent_privacy_mode"
@@ -300,7 +320,7 @@
             <AccountCapacityCell :account="row" />
           </template>
           <template #cell-status="{ row }">
-            <div class="flex items-center gap-1.5">
+            <div class="account-status flex items-center gap-1.5">
               <AccountStatusIndicator :account="row" @show-temp-unsched="handleShowTempUnsched" />
             </div>
           </template>
@@ -311,6 +331,7 @@
           </template>
           <template #cell-today_stats="{ row }">
             <AccountTodayStatsCell
+              class="account-stats"
               :stats="todayStatsByAccountId[String(row.id)] ?? null"
               :loading="todayStatsLoading"
               :error="todayStatsError"
@@ -328,6 +349,7 @@
           <template #cell-usage="{ row }">
             <AccountUsageCell
               :account="row"
+              :compact="focusedView"
               :today-stats="todayStatsByAccountId[String(row.id)] ?? null"
               :today-stats-loading="todayStatsLoading"
               :manual-refresh-token="usageManualRefreshToken"
@@ -422,7 +444,7 @@
             <span v-else class="text-sm text-gray-400 dark:text-dark-500">-</span>
           </template>
           <template #cell-last_used_at="{ value }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">{{ formatRelativeTime(value) }}</span>
+            <span class="text-sm text-gray-500 dark:text-dark-400" :title="value ? formatDateTime(value) : undefined">{{ formatRelativeTime(value) }}</span>
           </template>
           <template #cell-created_at="{ value }">
             <span class="text-sm text-gray-500 dark:text-dark-400">{{ formatDateTime(value) }}</span>
@@ -692,6 +714,12 @@ const accountToolsDropdownStyle = computed(() => ({
   width: `${accountToolsDropdownPosition.width}px`
 }))
 const hiddenColumns = reactive<Set<string>>(new Set())
+const FOCUSED_COLUMNS = new Set([
+  'name', 'platform_type', 'capacity', 'status', 'schedulable',
+  'today_stats', 'usage', 'priority', 'last_used_at'
+])
+const FOCUSED_VIEW_KEY = 'account-focused-view'
+const focusedView = ref(true)
 const DEFAULT_HIDDEN_COLUMNS = ['today_stats', 'proxy', 'notes', 'scheduler_score', 'rate_multiplier']
 const HIDDEN_COLUMNS_KEY = 'account-hidden-columns'
 // One-time migration: hide scheduler score for existing admins too, because showing it opt-ins to heavy backend scoring.
@@ -944,7 +972,7 @@ const refreshTodayStatsBatch = async () => {
   // - today_stats column shows dedicated today's metrics.
   // - usage column also embeds today's stats for Key/Bedrock rows.
   // So we only skip fetching when BOTH columns are hidden.
-  if (hiddenColumns.has('today_stats') && hiddenColumns.has('usage')) {
+  if (!isColumnVisible('today_stats') && !isColumnVisible('usage')) {
     todayStatsLoading.value = false
     todayStatsError.value = null
     return
@@ -1024,6 +1052,8 @@ const formatSchedulerScoreGroup = (score: AccountSchedulerGroupScore): string =>
 const loadSavedColumns = () => {
   try {
     const saved = localStorage.getItem(HIDDEN_COLUMNS_KEY)
+    const savedView = localStorage.getItem(FOCUSED_VIEW_KEY)
+    focusedView.value = savedView === null ? !saved : savedView === 'true'
     if (saved) {
       const parsed = JSON.parse(saved) as string[]
       parsed.forEach(key => {
@@ -1112,7 +1142,40 @@ const setAutoRefreshInterval = (seconds: (typeof autoRefreshIntervals)[number]) 
   }
 }
 
+const isColumnVisible = (key: string) =>
+  focusedView.value ? FOCUSED_COLUMNS.has(key) : !hiddenColumns.has(key)
+
+const saveViewMode = (focused: boolean) => {
+  focusedView.value = focused
+  try {
+    localStorage.setItem(FOCUSED_VIEW_KEY, String(focused))
+  } catch (e) {
+    console.error('Failed to save account view:', e)
+  }
+}
+
+const setFocusedView = (focused: boolean) => {
+  if (focused === focusedView.value) return
+  const hadScores = isColumnVisible('scheduler_score')
+  const hadStats = isColumnVisible('today_stats') || isColumnVisible('usage')
+  saveViewMode(focused)
+  if (hadScores !== isColumnVisible('scheduler_score')) {
+    syncAccountListDerivedParams()
+    void load()
+  } else if (!hadStats && (isColumnVisible('today_stats') || isColumnVisible('usage'))) {
+    void refreshTodayStatsBatch()
+  }
+}
+
 const toggleColumn = (key: string) => {
+  // Changes in the column picker start from what the user can currently see.
+  if (focusedView.value) {
+    hiddenColumns.clear()
+    for (const col of toggleableColumns.value) {
+      if (!FOCUSED_COLUMNS.has(col.key)) hiddenColumns.add(col.key)
+    }
+    saveViewMode(false)
+  }
   const wasHidden = hiddenColumns.has(key)
   if (hiddenColumns.has(key)) {
     hiddenColumns.delete(key)
@@ -1134,7 +1197,6 @@ const toggleColumn = (key: string) => {
   }
 }
 
-const isColumnVisible = (key: string) => !hiddenColumns.has(key)
 const shouldIncludeSchedulerScore = () => isColumnVisible('scheduler_score')
 const syncAccountListDerivedParams = () => {
   // Keep every load path, including auto-refresh and sorting, aligned with the current column visibility.
@@ -1874,7 +1936,7 @@ const allColumns = computed(() => {
     { key: 'platform_type', label: t('admin.accounts.columns.platformType'), sortable: false },
     { key: 'capacity', label: t('admin.accounts.columns.capacity'), sortable: false },
     { key: 'status', label: t('admin.accounts.columns.status'), sortable: true },
-    { key: 'schedulable', label: t('admin.accounts.columns.schedulable'), sortable: true },
+    { key: 'schedulable', label: t(focusedView.value ? 'admin.accounts.columns.routing' : 'admin.accounts.columns.schedulable'), sortable: true },
     { key: 'today_stats', label: t('admin.accounts.columns.todayStats'), sortable: false }
   ]
   if (!authStore.isSimpleMode) {
@@ -1904,8 +1966,8 @@ const toggleableColumns = computed(() =>
 // Filtered columns based on visibility
 const cols = computed(() =>
   allColumns.value.filter(col =>
-    col.key === 'select' || col.key === 'name' || col.key === 'actions' || !hiddenColumns.has(col.key)
-  )
+    col.key === 'select' || col.key === 'name' || col.key === 'actions' || isColumnVisible(col.key)
+  ).map(col => ({ ...col, class: `account-col-${col.key}` }))
 )
 
 const accountDetailLoading = new Set<number>()
@@ -2730,5 +2792,136 @@ onUnmounted(() => {
 
 .account-tools-menu-icon {
   @apply inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md;
+}
+</style>
+
+<style>
+.account-views {
+  display: inline-flex;
+  gap: 2px;
+  border-radius: 6px;
+  padding: 2px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.account-views button {
+  padding: 4px 10px;
+  color: var(--subtle);
+  border-radius: 4px;
+  font-weight: 500;
+}
+.account-views button:hover { color: var(--fg); }
+.account-views [aria-pressed=true] { color: var(--fg); background: var(--selected); }
+
+.account-list.account-focus { container: accounts / inline-size; }
+.account-focus .table-wrapper table { min-width: 0; table-layout: fixed; }
+.account-list.account-focus .table-wrapper tr :is(th, td) {
+  padding: 8px 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.account-focus .table-wrapper th.account-col-select { width: 32px; text-align: center; }
+.account-focus .table-wrapper th.account-col-name { width: clamp(134px, 16cqw, 280px); }
+.account-focus .table-wrapper th.account-col-platform_type { width: clamp(100px, 11cqw, 170px); }
+.account-focus .table-wrapper th.account-col-capacity { width: clamp(72px, 7.5cqw, 114px); }
+.account-focus .table-wrapper th.account-col-status { width: clamp(76px, 8cqw, 124px); }
+.account-focus .table-wrapper th.account-col-schedulable { width: 54px; }
+.account-focus .table-wrapper th.account-col-schedulable:lang(en) { width: 72px; }
+.account-focus .table-wrapper th.account-col-today_stats { width: clamp(132px, 13cqw, 172px); }
+.account-focus .table-wrapper th.account-col-priority { width: 84px; }
+.account-focus .table-wrapper th.account-col-last_used_at { width: clamp(78px, 8cqw, 120px); }
+.account-focus .table-wrapper th.account-col-actions { width: 94px; }
+.account-focus .table-wrapper .account-col-select { text-align: center; }
+.account-focus .table-wrapper th > div > span[aria-hidden] { width: 10px; flex: none; }
+.account-focus .table-wrapper .account-identity { width: 100%; }
+.account-focus .account-identity > div .truncate {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.account-focus .table-wrapper .account-col-last_used_at span { font-size: 12px; }
+.account-focus .table-wrapper .account-platform { max-width: 100%; gap: 3px; }
+.account-focus .table-wrapper .account-platform > div { flex-wrap: wrap; gap: 2px; }
+.account-focus .table-wrapper .account-platform > div > span {
+  font-size: 11px;
+  border-radius: 4px;
+  padding: 2px 4px;
+  max-width: 100%;
+}
+.account-focus .table-wrapper .account-status > div { flex-wrap: wrap; gap: 3px; }
+.account-focus .table-wrapper .account-status .badge { white-space: normal; text-align: center; }
+.account-focus .table-wrapper [data-testid=account-priority-cell] { max-width: 100%; }
+.account-focus .table-wrapper [data-testid=account-priority-cell] > button { min-width: 0; }
+.account-focus .table-wrapper [data-testid=account-priority-value] { flex: none; }
+.account-focus .capacity-badge {
+  width: fit-content;
+  max-width: 100%;
+  padding-inline: 3px;
+  gap: 2px;
+  flex-wrap: wrap;
+  white-space: nowrap;
+}
+.account-focus .capacity-amount {
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  justify-items: end;
+  column-gap: 2px;
+}
+.account-focus .capacity-amount > :nth-child(3) { justify-self: center; }
+.account-focus .account-stats > div > div { justify-content: space-between; gap: 4px; }
+.account-focus .account-stats > div > div > span:first-child { font-size: 11px; }
+.account-focus .account-stats > div > div > span:last-child { flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.account-focus .account-stats > div > div > span:only-child { text-align: left; }
+.account-focus .usage-window-stats, .account-focus .usage-window-meter { flex-wrap: wrap; gap: 3px; }
+.account-focus .usage-window-stats > span { padding-inline: 3px; }
+.account-focus .account-col-usage { font-variant-numeric: tabular-nums; }
+.account-focus .account-col-usage .truncate { max-width: 100%; }
+.account-focus .mobile-row .account-stats { min-width: 134px; }
+.account-focus .mobile-row [data-field] > span { flex: none; }
+.account-focus .mobile-row [data-field=usage] { flex-wrap: wrap; }
+.account-focus .mobile-row [data-field=usage] > div { margin-left: auto; }
+
+@container accounts (max-width: 1160px) {
+  .account-focus .table-wrapper th.account-col-actions { width: 42px; }
+  .account-focus .table-wrapper th.account-col-actions:lang(en) { width: 56px; }
+  .account-focus .table-wrapper .row-tools { flex-direction: column; }
+  .account-focus .table-wrapper .row-tools button { height: 26px; }
+  .account-focus .usage-window-meter > span:first-child { min-width: 24px; }
+  .account-focus .usage-window-meter > div { width: 24px; }
+  .account-focus .usage-window-meter > span:nth-child(3) { width: 26px; }
+}
+
+/* Use the same grid tracks for the sortable header and every row on small laptops. */
+@container accounts (max-width: 960px) {
+  .account-focus .table-wrapper :is(table, thead, tbody) { display: block; }
+  .account-focus .table-wrapper :is(thead tr, tr[data-row-id]) {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 30px minmax(0, 1fr) 85px 80px minmax(132px, 1fr) minmax(0, 1.35fr) 92px;
+    grid-template-areas:
+      "select name capacity status today usage last"
+      "select platform priority schedule today usage actions";
+  }
+  .account-list.account-focus .table-wrapper thead tr th { width: auto; position: static; border-top: none; }
+  .account-list.account-focus .table-wrapper tr :is(th, td) { padding: 5px 4px; border-block: 0; }
+  .account-focus .table-wrapper :is(thead tr, tr[data-row-id]) { border-block: 0; border-bottom: 1px solid var(--border); }
+  .account-focus .table-wrapper tbody { border-top: 0; }
+  .account-focus .table-wrapper thead { background: var(--card); }
+  .account-focus .account-col-select { grid-area: select; }
+  .account-focus .account-col-name { grid-area: name; }
+  .account-focus .account-col-platform_type { grid-area: platform; }
+  .account-focus .account-col-capacity { grid-area: capacity; }
+  .account-focus .account-col-status { grid-area: status; }
+  .account-focus .account-col-schedulable { grid-area: schedule; }
+  .account-focus .account-col-today_stats { grid-area: today; }
+  .account-focus .account-col-usage { grid-area: usage; }
+  .account-focus .account-col-priority { grid-area: priority; }
+  .account-focus .account-col-last_used_at { grid-area: last; }
+  .account-focus .account-col-actions { grid-area: actions; }
+  .account-focus .table-wrapper .row-tools { flex-direction: row; }
+  .account-focus .table-wrapper .row-tools button { width: 27px; }
 }
 </style>

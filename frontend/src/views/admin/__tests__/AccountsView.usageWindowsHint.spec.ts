@@ -193,6 +193,7 @@ describe('admin AccountsView usage windows hint', () => {
   })
 
   it('renders the upstream billing trust warning next to the declared-rate column', async () => {
+    localStorage.setItem('account-focused-view', 'false')
     const wrapper = mountView()
     await flushPromises()
 
