@@ -86,7 +86,10 @@ describe('DashboardTrendChart', () => {
       }
     })
 
-    const formatter = wrapper.getComponent({ name: 'VChart' }).props('option').tooltip.formatter
+    const { tooltip } = wrapper.getComponent({ name: 'VChart' }).props('option')
+    expect(tooltip.trigger).toBe('axis')
+    expect(tooltip).not.toHaveProperty('triggerOn')
+    const formatter = tooltip.formatter
     const output = formatter([
       { axisValueLabel: '00:00', seriesName: 'gpt-5.6-sol', value: 10, marker: '' },
       { axisValueLabel: '00:00', seriesName: 'claude-sonnet', value: 90, marker: '' },

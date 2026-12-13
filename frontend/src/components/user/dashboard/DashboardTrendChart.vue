@@ -195,9 +195,9 @@ const chartOption = computed<EChartsOption>(() => {
       containLabel: true
     },
     tooltip: {
-      trigger: props.share ? 'item' : 'axis',
-      triggerOn: props.share ? 'none' : undefined,
-      formatter: props.share ? undefined : formatTrendTooltip,
+      ...(props.share
+        ? { trigger: 'item' as const, triggerOn: 'none' as const }
+        : { trigger: 'axis' as const, formatter: formatTrendTooltip }),
       confine: true,
       backgroundColor: tooltipBackground,
       borderColor: tooltipBorder,
