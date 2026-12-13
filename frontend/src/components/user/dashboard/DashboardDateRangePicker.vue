@@ -297,18 +297,19 @@ onUnmounted(() => {
 .dashboard-date-preset {
   height: 34px;
   border-radius: 7px;
-  color: #6b7280;
+  color: var(--dashboard-muted, var(--subtle));
   font-size: 13px;
 }
 
-.dashboard-date-preset:hover {
-  background: var(--dashboard-surface-subtle, #f6f7f8);
-  color: var(--dashboard-text, #111318);
+.dashboard-date-preset:not(.dashboard-date-preset-active):hover,
+.dashboard-date-cancel:hover {
+  background: var(--dashboard-surface-subtle, var(--card));
+  color: var(--dashboard-text, var(--fg));
 }
 
 .dashboard-date-preset-active {
-  background: #f8f1ea;
-  color: #895634;
+  background: var(--selected, var(--card));
+  color: var(--dashboard-text, var(--fg));
   font-weight: 600;
 }
 
@@ -383,10 +384,6 @@ onUnmounted(() => {
   color: var(--dashboard-muted, #606873);
 }
 
-.dashboard-date-cancel:hover {
-  background: var(--dashboard-surface-subtle, #f5f6f7);
-}
-
 .dashboard-date-apply {
   background: #17191d;
   color: #fff;
@@ -420,16 +417,6 @@ onUnmounted(() => {
 :global(html.dark .dashboard-date-trigger-open),
 :global(html.dark .dashboard-date-field input:focus) {
   border-color: rgba(208, 154, 113, 0.45);
-}
-
-:global(html.dark .dashboard-date-preset:hover),
-:global(html.dark .dashboard-date-cancel:hover) {
-  color: #f1eee7;
-}
-
-:global(html.dark .dashboard-date-preset-active) {
-  background: #3a2a1c;
-  color: #e3b48f;
 }
 
 :global(html.dark .dashboard-date-apply) {

@@ -622,10 +622,13 @@ onMounted(refreshDashboard)
 <style scoped>
 .dashboard-page {
   --dashboard-border: var(--border);
+  --dashboard-divider: var(--border);
   --dashboard-text: var(--fg);
   --dashboard-muted: var(--subtle);
   --dashboard-subtle: var(--muted);
   --dashboard-surface: var(--surface);
+  --dashboard-surface-subtle: var(--card);
+  --dashboard-skeleton: var(--selected, var(--card));
   color: var(--fg);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
