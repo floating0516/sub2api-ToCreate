@@ -1,6 +1,8 @@
 export default {
   quickStart: {
     title: 'Quick Start',
+    wizard: 'Setup wizard',
+    guide: 'Illustrated guide',
     subtitle: 'Choose a client and an API key, then configure it through CC Switch or the command line.',
     steps: {
       client: 'Choose tool',
@@ -8,15 +10,15 @@ export default {
       install: 'Configure'
     },
     clientStep: {
-      title: 'Which tool are you using?',
+      title: 'Choose a client',
       description: 'Configure one client at a time, then return later to set up another tool.',
       claude: 'Claude Code',
-      claudeDescription: "Anthropic's official terminal coding assistant",
+      claudeDescription: 'Anthropic',
       codex: 'Codex',
-      codexDescription: "OpenAI's official terminal coding assistant",
+      codexDescription: 'OpenAI',
       gemini: 'Gemini CLI',
-      geminiDescription: "Google's official terminal AI assistant",
-      methodTitle: 'How should it be configured?',
+      geminiDescription: 'Google',
+      methodTitle: 'Setup method',
       methodDescription: 'Use CC Switch on a desktop, or the command line for servers and first-time installation.',
       commandMethod: 'Command-line install',
       commandMethodDescription: 'Install a missing CLI, then back up and merge its local configuration.',
@@ -24,7 +26,7 @@ export default {
       ccSwitchMethodDescription: 'For desktops where CC Switch and the selected client are already installed.'
     },
     keyStep: {
-      title: 'Which API key should be used?',
+      title: 'Choose an API key',
       description: 'Setup uses a short-lived install token and never displays the API key in the page or command.',
       existing: 'Use existing key',
       create: 'Create new key',

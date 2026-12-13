@@ -1,159 +1,92 @@
 <template>
-  <div class="mx-auto w-full max-w-6xl pb-12">
-    <header class="flex flex-col gap-4 border-b border-gray-200 pb-6 dark:border-dark-700 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex items-start gap-4">
-        <div class="flex h-12 w-12 flex-none items-center justify-center rounded-lg bg-gray-900 text-white dark:bg-white dark:text-gray-900">
-          <Icon name="terminal" size="lg" :stroke-width="2" />
-        </div>
-        <div>
-          <h1 class="page-title">
-            {{ t('quickStart.title') }}
-          </h1>
-          <p class="mt-1 max-w-2xl text-sm leading-6 text-gray-600 dark:text-dark-300">
-            {{ t('quickStart.subtitle') }}
-          </p>
-        </div>
-      </div>
-    </header>
-
-    <nav class="mt-7" :aria-label="t('quickStart.title')">
-      <ol class="grid grid-cols-3">
-        <li
-          v-for="(step, index) in steps"
-          :key="step.id"
-          class="relative flex justify-center"
-        >
-          <div
-            v-if="index < steps.length - 1"
-            class="absolute left-[calc(50%+24px)] right-[calc(-50%+24px)] top-5 h-px"
-            :class="currentStep > index + 1 ? 'bg-primary-500' : 'bg-gray-200 dark:bg-dark-600'"
-          ></div>
-          <button
-            type="button"
-            class="relative z-10 flex min-w-0 flex-col items-center gap-2 px-2 text-center"
-            :class="isStepAccessible(index + 1) ? 'cursor-pointer' : 'cursor-default'"
-            :disabled="!isStepAccessible(index + 1)"
-            @click="goToStep(index + 1)"
-          >
-            <span
-              class="flex h-10 w-10 items-center justify-center rounded-full border text-sm font-semibold transition-colors"
-              :class="stepCircleClass(index + 1)"
-            >
-              <Icon
-                v-if="currentStep > index + 1"
-                name="check"
-                size="sm"
-                :stroke-width="2.5"
-              />
-              <span v-else>{{ index + 1 }}</span>
-            </span>
-            <span
-              class="text-xs font-medium sm:text-sm"
-              :class="currentStep === index + 1
-                ? 'text-gray-950 dark:text-white'
-                : 'text-gray-500 dark:text-dark-400'"
-            >
-              {{ step.label }}
-            </span>
-          </button>
-        </li>
-      </ol>
+  <div class="quickstart">
+    <h1 class="sr-only">{{ t('quickStart.title') }}</h1>
+    <nav class="views" :aria-label="t('quickStart.title')">
+      <button type="button" :aria-pressed="!guideOpen" @click="guideOpen = false">
+        <Icon name="terminal" size="sm" />
+        {{ t('quickStart.wizard') }}
+      </button>
+      <button type="button" :aria-pressed="guideOpen" @click="guideOpen = true">
+        <Icon name="book" size="sm" />
+        {{ t('quickStart.guide') }}
+      </button>
     </nav>
 
-    <main class="mt-9 min-h-[440px]">
-      <section v-if="currentStep === 1">
-        <div class="max-w-2xl">
-          <h2 class="text-xl font-semibold text-gray-950 dark:text-white">
-            {{ t('quickStart.clientStep.title') }}
-          </h2>
-          <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-dark-300">
-            {{ t('quickStart.clientStep.description') }}
-          </p>
-        </div>
+    <KeepAlive>
+      <QuickStartGuide v-if="guideOpen" :key="faqSlug" :slug="faqSlug" />
+    </KeepAlive>
 
-        <div class="mt-6 grid gap-4 md:grid-cols-3">
+    <div v-show="!guideOpen" class="setup">
+      <nav :aria-label="t('quickStart.wizard')">
+        <ol class="steps">
+          <li v-for="(step, index) in steps" :key="step.id" :class="{ complete: currentStep > index + 1 }">
+            <button
+              type="button"
+              :aria-current="currentStep === index + 1 ? 'step' : undefined"
+              :disabled="!isStepAccessible(index + 1)"
+              @click="goToStep(index + 1)"
+            >
+              <span class="step-index">
+                <Icon v-if="currentStep > index + 1" name="check" size="xs" :stroke-width="2.5" />
+                <span v-else>{{ index + 1 }}</span>
+              </span>
+              <span class="step-label">
+                {{ step.label }}
+                <small v-if="step.id === 'client' && selectedClient">{{ selectedClientLabel }}</small>
+                <small v-if="step.id === 'key' && currentStep === 3">{{ selectedKey?.name }}</small>
+              </span>
+            </button>
+          </li>
+        </ol>
+      </nav>
+
+      <section v-if="currentStep === 1">
+        <h2>{{ t('quickStart.clientStep.title') }}</h2>
+        <div class="clients">
           <button
             v-for="client in clients"
             :key="client.id"
             type="button"
-            class="group flex min-h-[148px] flex-col items-start rounded-lg border bg-white p-5 text-left transition-colors dark:bg-dark-900"
-            :class="selectedClient === client.id
-              ? 'border-primary-500 ring-2 ring-primary-100 dark:ring-primary-900/50'
-              : 'border-gray-200 hover:border-gray-400 dark:border-dark-600 dark:hover:border-dark-400'"
+            class="choice"
             :aria-pressed="selectedClient === client.id"
             @click="selectClient(client.id)"
           >
-            <span
-              class="flex h-10 w-10 items-center justify-center rounded-lg"
-              :class="client.iconClass"
-            >
-              <Icon :name="client.icon" size="md" :stroke-width="2" />
+            <PlatformIcon :platform="client.platform" size="lg" :class="client.platform" />
+            <span>
+              <strong>{{ t(client.nameKey) }}</strong>
+              <small>{{ t(client.descriptionKey) }}</small>
             </span>
-            <span class="mt-4 text-base font-semibold text-gray-950 dark:text-white">
-              {{ t(client.nameKey) }}
-            </span>
-            <span class="mt-1 text-sm leading-5 text-gray-500 dark:text-dark-400">
-              {{ t(client.descriptionKey) }}
+            <span class="indicator" aria-hidden="true">
+              <Icon v-if="selectedClient === client.id" name="check" size="xs" :stroke-width="3" />
             </span>
           </button>
         </div>
 
-        <div class="mt-8 max-w-3xl">
-          <h3 class="text-base font-semibold text-gray-950 dark:text-white">
-            {{ t('quickStart.clientStep.methodTitle') }}
-          </h3>
-          <p class="mt-1 text-sm leading-6 text-gray-600 dark:text-dark-300">
-            {{ t('quickStart.clientStep.methodDescription') }}
-          </p>
-
-          <div
-            class="mt-4 inline-grid w-full grid-cols-2 rounded-lg bg-gray-100 p-1 dark:bg-dark-800 sm:w-auto"
-            role="radiogroup"
-            :aria-label="t('quickStart.clientStep.methodTitle')"
-          >
-            <button
-              v-for="method in installMethods"
-              :key="method.id"
-              type="button"
-              class="flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors"
-              :class="selectedInstallMethod === method.id
-                ? 'bg-white text-gray-950 shadow-sm dark:bg-dark-700 dark:text-white'
-                : 'text-gray-500 hover:text-gray-800 dark:text-dark-300 dark:hover:text-white'"
-              role="radio"
-              :aria-checked="selectedInstallMethod === method.id"
-              @click="selectedInstallMethod = method.id"
-            >
-              <Icon :name="method.icon" size="sm" :stroke-width="2" />
-              <span>{{ t(method.nameKey) }}</span>
-            </button>
-          </div>
-
-          <p class="mt-3 text-sm text-gray-500 dark:text-dark-400">
-            {{ selectedInstallMethodConfig
-              ? t(selectedInstallMethodConfig.descriptionKey)
-              : '' }}
-          </p>
+        <h3 class="method-title">{{ t('quickStart.clientStep.methodTitle') }}</h3>
+        <div class="methods">
+          <label v-for="method in installMethods" :key="method.id">
+            <Icon :name="method.icon" size="md" />
+            <span>
+              <strong>{{ t(method.nameKey) }}</strong>
+              <small>{{ t(method.descriptionKey) }}</small>
+            </span>
+            <input v-model="selectedInstallMethod" type="radio" name="install-method" :value="method.id" />
+          </label>
         </div>
-
-        <div class="mt-8 flex justify-end border-t border-gray-200 pt-5 dark:border-dark-700">
-          <button
-            type="button"
-            class="btn btn-primary min-w-28"
-            :disabled="!selectedClient"
-            @click="continueFromClient"
-          >
+        <div class="actions">
+          <button type="button" class="btn btn-primary" :disabled="!selectedClient" @click="continueFromClient">
             {{ t('quickStart.actions.continue') }}
-            <Icon name="arrowRight" size="sm" class="ml-2" :stroke-width="2" />
+            <Icon name="arrowRight" size="sm" class="ml-2" />
           </button>
         </div>
       </section>
 
       <section v-else-if="currentStep === 2">
         <div class="max-w-2xl">
-          <h2 class="text-xl font-semibold text-gray-950 dark:text-white">
+          <h2>
             {{ t('quickStart.keyStep.title') }}
           </h2>
-          <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-dark-300">
+          <p class="mt-2 text-[13px] leading-6 text-[var(--subtle)]">
             {{ t('quickStart.keyStep.description') }}
           </p>
         </div>
@@ -161,7 +94,7 @@
         <div v-if="setupLoading" class="flex min-h-64 items-center justify-center">
           <div class="text-center">
             <div class="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-primary-500 border-t-transparent"></div>
-            <p class="mt-3 text-sm text-gray-500 dark:text-dark-400">
+            <p class="mt-3 text-sm text-[var(--subtle)]">
               {{ t('quickStart.keyStep.loading') }}
             </p>
           </div>
@@ -169,12 +102,12 @@
 
         <div
           v-else-if="setupError"
-          class="mt-6 rounded-lg border border-red-200 bg-red-50 p-5 dark:border-red-900/60 dark:bg-red-950/30"
+          class="mt-6 notice error"
         >
           <div class="flex items-start gap-3">
-            <Icon name="exclamationCircle" size="md" class="mt-0.5 flex-none text-red-600 dark:text-red-400" />
+            <Icon name="exclamationCircle" size="md" class="mt-0.5 flex-none text-inherit" />
             <div>
-              <p class="text-sm font-medium text-red-800 dark:text-red-200">
+              <p class="text-sm font-medium text-inherit">
                 {{ t('quickStart.keyStep.loadFailed') }}
               </p>
               <button type="button" class="btn btn-secondary btn-sm mt-4" @click="loadSetupData">
@@ -188,15 +121,15 @@
         <template v-else>
           <div
             v-if="!hasFundedCompatibleGroup"
-            class="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-5 dark:border-amber-900/60 dark:bg-amber-950/20"
+            class="mt-6 notice"
           >
             <div class="flex items-start gap-3">
-              <Icon name="exclamationTriangle" size="md" class="mt-0.5 flex-none text-amber-600 dark:text-amber-400" />
+              <Icon name="exclamationTriangle" size="md" class="mt-0.5 flex-none text-inherit" />
               <div>
-                <p class="text-sm font-semibold text-amber-900 dark:text-amber-100">
+                <p class="text-sm font-semibold text-inherit">
                   {{ t('quickStart.keyStep.noFundedGroup') }}
                 </p>
-                <p class="mt-1 text-sm text-amber-800 dark:text-amber-200">
+                <p class="mt-1 text-sm text-inherit">
                   {{ t('quickStart.keyStep.noCredit') }}
                 </p>
                 <div class="mt-4 flex flex-wrap gap-3">
@@ -212,13 +145,9 @@
           </div>
 
           <template v-else>
-            <div class="mt-6 inline-flex rounded-lg bg-gray-100 p-1 dark:bg-dark-800" role="tablist">
+            <div class="segments mt-5" role="tablist">
               <button
                 type="button"
-                class="rounded-md px-4 py-2 text-sm font-medium transition-colors"
-                :class="keyMode === 'existing'
-                  ? 'bg-white text-gray-950 shadow-sm dark:bg-dark-700 dark:text-white'
-                  : 'text-gray-500 hover:text-gray-800 dark:text-dark-300 dark:hover:text-white'"
                 role="tab"
                 :aria-selected="keyMode === 'existing'"
                 @click="keyMode = 'existing'"
@@ -227,10 +156,6 @@
               </button>
               <button
                 type="button"
-                class="rounded-md px-4 py-2 text-sm font-medium transition-colors"
-                :class="keyMode === 'create'
-                  ? 'bg-white text-gray-950 shadow-sm dark:bg-dark-700 dark:text-white'
-                  : 'text-gray-500 hover:text-gray-800 dark:text-dark-300 dark:hover:text-white'"
                 role="tab"
                 :aria-selected="keyMode === 'create'"
                 @click="keyMode = 'create'"
@@ -242,10 +167,10 @@
             <div v-if="keyMode === 'existing'" class="mt-5">
               <div
                 v-if="eligibleKeys.length === 0"
-                class="rounded-lg border border-dashed border-gray-300 px-5 py-10 text-center dark:border-dark-600"
+                class="rounded-lg border border-dashed border-[var(--border)] px-5 py-8 text-center"
               >
-                <Icon name="key" size="lg" class="mx-auto text-gray-400 dark:text-dark-400" />
-                <p class="mt-3 text-sm text-gray-600 dark:text-dark-300">
+                <Icon name="key" size="lg" class="mx-auto text-[var(--subtle)]" />
+                <p class="mt-3 text-sm text-[var(--subtle)]">
                   {{ t('quickStart.keyStep.noExisting') }}
                 </p>
                 <button type="button" class="btn btn-secondary btn-sm mt-4" @click="keyMode = 'create'">
@@ -259,31 +184,25 @@
                   v-for="key in eligibleKeys"
                   :key="key.id"
                   type="button"
-                  class="flex min-h-[104px] items-start justify-between gap-4 rounded-lg border bg-white p-4 text-left transition-colors dark:bg-dark-900"
-                  :class="selectedKeyId === key.id
-                    ? 'border-primary-500 ring-2 ring-primary-100 dark:ring-primary-900/50'
-                    : 'border-gray-200 hover:border-gray-400 dark:border-dark-600 dark:hover:border-dark-400'"
+                  class="choice key-choice"
                   :aria-pressed="selectedKeyId === key.id"
                   @click="selectedKeyId = key.id"
                 >
                   <span class="min-w-0">
-                    <span class="block truncate text-sm font-semibold text-gray-950 dark:text-white">
+                    <span class="block truncate text-sm font-semibold text-[var(--fg)]">
                       {{ key.name }}
                     </span>
-                    <span class="mt-1 block font-mono text-xs text-gray-500 dark:text-dark-400">
+                    <span class="mt-1 block font-mono text-xs text-[var(--subtle)]">
                       {{ maskQuickStartKey(key.key) }}
                     </span>
-                    <span class="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-dark-400">
+                    <span class="mt-3 flex flex-wrap items-center gap-2 text-xs text-[var(--subtle)]">
                       <span>{{ groupForKey(key)?.name }}</span>
                       <span aria-hidden="true">·</span>
                       <span>{{ rateLabel(groupForKey(key)) }}</span>
                     </span>
                   </span>
                   <span
-                    class="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full border"
-                    :class="selectedKeyId === key.id
-                      ? 'border-primary-500 bg-primary-500 text-white'
-                      : 'border-gray-300 dark:border-dark-500'"
+                    class="indicator" aria-hidden="true"
                   >
                     <Icon v-if="selectedKeyId === key.id" name="check" size="xs" :stroke-width="3" />
                   </span>
@@ -293,11 +212,11 @@
 
             <div
               v-else
-              class="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-5 dark:border-dark-600 dark:bg-dark-900"
+              class="mt-5"
             >
               <div class="grid gap-5 md:grid-cols-2">
                 <label class="block">
-                  <span class="mb-2 block text-sm font-medium text-gray-800 dark:text-dark-200">
+                  <span class="mb-2 block text-sm font-medium text-[var(--subtle)]">
                     {{ t('quickStart.keyStep.createName') }}
                   </span>
                   <input
@@ -309,7 +228,7 @@
                   />
                 </label>
                 <label class="block">
-                  <span class="mb-2 block text-sm font-medium text-gray-800 dark:text-dark-200">
+                  <span class="mb-2 block text-sm font-medium text-[var(--subtle)]">
                     {{ t('quickStart.keyStep.createGroup') }}
                   </span>
                   <select v-model.number="createGroupId" class="input w-full">
@@ -330,7 +249,7 @@
           </template>
         </template>
 
-        <div class="mt-8 flex flex-col-reverse gap-3 border-t border-gray-200 pt-5 dark:border-dark-700 sm:flex-row sm:items-center sm:justify-between">
+        <div class="mt-6 flex flex-col-reverse gap-3 border-t border-[var(--border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
           <button type="button" class="btn btn-secondary" @click="goToStep(1)">
             <Icon name="arrowLeft" size="sm" class="mr-2" />
             {{ t('quickStart.actions.back') }}
@@ -354,7 +273,7 @@
         <div v-if="issuingToken && !installSession" class="flex min-h-80 items-center justify-center">
           <div class="text-center">
             <div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-primary-500 border-t-transparent"></div>
-            <p class="mt-3 text-sm text-gray-500 dark:text-dark-400">
+            <p class="mt-3 text-sm text-[var(--subtle)]">
               {{ t('quickStart.installStep.issuing') }}
             </p>
           </div>
@@ -363,10 +282,10 @@
         <template v-else>
           <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div class="max-w-2xl">
-              <h2 class="text-xl font-semibold text-gray-950 dark:text-white">
+              <h2>
                 {{ installStepTitle }}
               </h2>
-              <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-dark-300">
+              <p class="mt-2 text-[13px] leading-6 text-[var(--subtle)]">
                 {{ installStepDescription }}
               </p>
             </div>
@@ -378,12 +297,12 @@
 
           <div
             v-if="installError"
-            class="mt-6 rounded-lg border border-red-200 bg-red-50 p-5 dark:border-red-900/60 dark:bg-red-950/30"
+            class="mt-6 notice error"
           >
             <div class="flex items-start gap-3">
-              <Icon name="exclamationCircle" size="md" class="mt-0.5 flex-none text-red-600 dark:text-red-400" />
+              <Icon name="exclamationCircle" size="md" class="mt-0.5 flex-none text-inherit" />
               <div class="min-w-0">
-                <p class="text-sm font-medium text-red-800 dark:text-red-200">
+                <p class="text-sm font-medium text-inherit">
                   {{ installError }}
                 </p>
                 <button
@@ -401,57 +320,53 @@
           </div>
 
           <template v-if="installSession">
-            <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-gray-200 py-4 text-sm dark:border-dark-700">
+            <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-[var(--border)] py-4 text-sm">
               <div class="flex items-center gap-2">
-                <span class="text-gray-500 dark:text-dark-400">
+                <span class="text-[var(--subtle)]">
                   {{ t('quickStart.installStep.selectedClient') }}
                 </span>
-                <span class="font-semibold text-gray-950 dark:text-white">
+                <span class="font-semibold text-[var(--fg)]">
                   {{ selectedClientLabel }}
                 </span>
               </div>
               <div class="flex items-center gap-2">
-                <span class="text-gray-500 dark:text-dark-400">
+                <span class="text-[var(--subtle)]">
                   {{ t('quickStart.installStep.selectedMethod') }}
                 </span>
-                <span class="font-semibold text-gray-950 dark:text-white">
+                <span class="font-semibold text-[var(--fg)]">
                   {{ selectedInstallMethodLabel }}
                 </span>
               </div>
               <div class="flex min-w-0 items-center gap-2">
-                <span class="text-gray-500 dark:text-dark-400">
+                <span class="text-[var(--subtle)]">
                   {{ t('quickStart.installStep.selectedKey') }}
                 </span>
-                <span class="truncate font-semibold text-gray-950 dark:text-white">
+                <span class="truncate font-semibold text-[var(--fg)]">
                   {{ installSession.key.name }}
                 </span>
-                <code class="font-mono text-xs text-gray-500 dark:text-dark-400">
+                <code class="font-mono text-xs text-[var(--subtle)]">
                   {{ installSession.key.prefix }}
                 </code>
               </div>
-              <div class="ml-auto text-xs text-gray-500 dark:text-dark-400">
+              <div class="ml-auto text-xs text-[var(--subtle)]">
                 {{ t('quickStart.installStep.expiresAt', { time: formatDate(installSession.expires_at) }) }}
               </div>
             </div>
 
             <div
               v-if="installExpired"
-              class="mt-5 flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-100"
+              class="mt-5 flex items-center gap-3 notice"
             >
               <Icon name="clock" size="sm" class="flex-none" />
               {{ t('quickStart.installStep.tokenExpired') }}
             </div>
 
             <template v-if="selectedInstallMethod === 'command'">
-              <div class="mt-5 overflow-hidden rounded-lg border border-gray-800 bg-gray-950">
-                <div class="flex items-center justify-between border-b border-gray-800 px-3 py-2">
-                  <div class="inline-flex rounded-md bg-gray-900 p-1" role="tablist">
+              <div class="command mt-5">
+                <div class="flex items-center justify-between border-b border-[var(--border)] p-2">
+                  <div class="segments" role="tablist">
                     <button
                       type="button"
-                      class="rounded px-3 py-1.5 text-xs font-medium transition-colors"
-                      :class="commandPlatform === 'unix'
-                        ? 'bg-gray-700 text-white'
-                        : 'text-gray-400 hover:text-white'"
                       role="tab"
                       :aria-selected="commandPlatform === 'unix'"
                       @click="commandPlatform = 'unix'"
@@ -460,10 +375,6 @@
                     </button>
                     <button
                       type="button"
-                      class="rounded px-3 py-1.5 text-xs font-medium transition-colors"
-                      :class="commandPlatform === 'windows'
-                        ? 'bg-gray-700 text-white'
-                        : 'text-gray-400 hover:text-white'"
                       role="tab"
                       :aria-selected="commandPlatform === 'windows'"
                       @click="commandPlatform = 'windows'"
@@ -473,7 +384,7 @@
                   </div>
                   <button
                     type="button"
-                    class="flex h-8 w-8 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-gray-800 hover:text-white"
+                    class="copy-command"
                     :title="t('quickStart.installStep.copy')"
                     :aria-label="t('quickStart.installStep.copy')"
                     @click="copyCommand"
@@ -481,10 +392,8 @@
                     <Icon name="copy" size="sm" :stroke-width="2" />
                   </button>
                 </div>
-                <div class="min-h-[112px] overflow-x-auto p-5">
-                  <code class="whitespace-pre font-mono text-sm leading-6 text-emerald-300">
-                    {{ currentCommand }}
-                  </code>
+                <div class="p-4">
+                  <code>{{ currentCommand }}</code>
                 </div>
               </div>
 
@@ -493,7 +402,7 @@
                   :href="installSession.fallback_url"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center text-sm font-medium text-gray-600 hover:text-gray-950 dark:text-dark-300 dark:hover:text-white"
+                  class="inline-flex items-center text-sm font-medium text-[var(--subtle)] hover:text-[var(--fg)]"
                 >
                   {{ t('quickStart.installStep.fallback') }}
                   <Icon name="externalLink" size="sm" class="ml-1.5" />
@@ -511,17 +420,17 @@
             </template>
 
             <template v-else>
-              <div class="mt-5 border-y border-gray-200 py-7 dark:border-dark-700">
+              <div class="mt-5 border-y border-[var(--border)] py-7">
                 <div class="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between">
                   <div class="flex min-w-0 items-start gap-4">
-                    <span class="flex h-11 w-11 flex-none items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                    <span class="flex h-11 w-11 flex-none items-center justify-center rounded-lg bg-[var(--card)] text-[var(--fg)]">
                       <Icon name="sync" size="md" :stroke-width="2" />
                     </span>
                     <div class="min-w-0">
-                      <h3 class="font-semibold text-gray-950 dark:text-white">
+                      <h3 class="font-semibold text-[var(--fg)]">
                         {{ t('quickStart.installStep.ccSwitchActionTitle') }}
                       </h3>
-                      <p class="mt-1 text-sm leading-6 text-gray-600 dark:text-dark-300">
+                      <p class="mt-1 text-[13px] leading-6 text-[var(--subtle)]">
                         {{ t('quickStart.installStep.ccSwitchActionDescription') }}
                       </p>
                     </div>
@@ -536,7 +445,7 @@
                     {{ t('quickStart.installStep.openCcSwitch') }}
                   </a>
                 </div>
-                <p class="mt-4 text-xs leading-5 text-gray-500 dark:text-dark-400">
+                <p class="mt-4 text-xs leading-5 text-[var(--subtle)]">
                   {{ t('quickStart.installStep.ccSwitchOnlyConfigures') }}
                 </p>
               </div>
@@ -554,26 +463,25 @@
               </div>
             </template>
 
-            <div class="mt-8 border-t border-gray-200 pt-6 dark:border-dark-700">
-              <h3 class="text-sm font-semibold uppercase text-gray-500 dark:text-dark-400">
+            <div class="mt-6 border-t border-[var(--border)] pt-6">
+              <h3 class="text-sm font-semibold text-[var(--subtle)]">
                 {{ installActionsTitle }}
               </h3>
               <div
                 class="mt-4 grid gap-3 sm:grid-cols-2"
-                :class="selectedInstallMethod === 'command' ? 'lg:grid-cols-4' : 'lg:grid-cols-3'"
               >
                 <div
                   v-for="item in installActions"
                   :key="item"
-                  class="flex items-start gap-2 text-sm leading-5 text-gray-700 dark:text-dark-200"
+                  class="flex items-start gap-2 text-sm leading-5 text-[var(--subtle)]"
                 >
-                  <Icon name="checkCircle" size="sm" class="mt-0.5 flex-none text-emerald-600 dark:text-emerald-400" />
+                  <Icon name="checkCircle" size="sm" class="mt-0.5 flex-none text-inherit" />
                   <span>{{ item }}</span>
                 </div>
               </div>
             </div>
 
-            <div class="mt-8 flex justify-end">
+            <div class="mt-6 flex justify-end">
               <button type="button" class="btn btn-primary" @click="showNextSteps = true">
                 <Icon name="check" size="sm" class="mr-2" :stroke-width="2.5" />
                 {{ selectedInstallMethod === 'command'
@@ -584,12 +492,12 @@
 
             <div
               v-if="showNextSteps"
-              class="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/20"
+              class="mt-5 notice success"
             >
-              <h3 class="font-semibold text-emerald-950 dark:text-emerald-100">
+              <h3 class="font-semibold text-inherit">
                 {{ t('quickStart.installStep.nextTitle') }}
               </h3>
-              <ol class="mt-3 space-y-2 text-sm leading-6 text-emerald-900 dark:text-emerald-200">
+              <ol class="mt-3 space-y-2 text-[13px] leading-6 text-inherit">
                 <li v-for="(item, index) in nextSteps" :key="item">
                   {{ index + 1 }}. {{ item }}
                 </li>
@@ -598,47 +506,7 @@
           </template>
         </template>
       </section>
-    </main>
-
-    <section class="mt-10 border-t border-gray-200 pt-6 dark:border-dark-700">
-      <button
-        type="button"
-        class="flex w-full items-center justify-between gap-4 py-2 text-left"
-        :aria-expanded="faqOpen"
-        @click="toggleFaq"
-      >
-        <span>
-          <span class="block text-base font-semibold text-gray-950 dark:text-white">
-            {{ t('quickStart.faq.title') }}
-          </span>
-          <span class="mt-1 block text-sm text-gray-500 dark:text-dark-400">
-            {{ t('quickStart.faq.description') }}
-          </span>
-        </span>
-        <Icon
-          :name="faqOpen ? 'chevronUp' : 'chevronDown'"
-          size="sm"
-          class="flex-none text-gray-500 dark:text-dark-400"
-        />
-      </button>
-
-      <div v-if="faqOpen" class="mt-5">
-        <div v-if="faqLoading" class="py-8 text-center text-sm text-gray-500 dark:text-dark-400">
-          {{ t('quickStart.faq.loading') }}
-        </div>
-        <div
-          v-else-if="faqError"
-          class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200"
-        >
-          {{ t('quickStart.faq.failed') }}
-        </div>
-        <div
-          v-else
-          class="quickstart-faq-content mx-auto max-w-3xl overflow-x-auto py-4 text-sm text-[var(--fg)]"
-          v-html="faqHtml"
-        ></div>
-      </div>
-    </section>
+    </div>
   </div>
 </template>
 
@@ -646,12 +514,11 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { marked } from 'marked'
-import DOMPurify from 'dompurify'
+import PlatformIcon from '@/components/common/PlatformIcon.vue'
+import QuickStartGuide from './QuickStartGuide.vue'
 import type { ApiKey, Group } from '@/types'
 import type { InstallClient, InstallTokenIssueResult } from '@/api/installTokens'
 import { keysAPI, installTokensAPI, userGroupsAPI } from '@/api'
-import { buildApiUrl } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
 import { useClipboard } from '@/composables/useClipboard'
@@ -662,7 +529,7 @@ import {
   maskQuickStartKey
 } from '@/utils/quickstart'
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   faqSlug?: string
 }>(), {
   faqSlug: 'codex-claude-import'
@@ -696,11 +563,7 @@ const installSession = ref<InstallTokenIssueResult | null>(null)
 const commandPlatform = ref<'unix' | 'windows'>('unix')
 const showNextSteps = ref(false)
 const now = ref(Date.now())
-const faqOpen = ref(false)
-const faqLoading = ref(false)
-const faqLoaded = ref(false)
-const faqError = ref('')
-const faqHtml = ref('')
+const guideOpen = ref(false)
 let clockTimer: ReturnType<typeof setInterval> | null = null
 
 const steps = computed(() => [
@@ -714,22 +577,19 @@ const clients = computed(() => [
     id: 'claude-code' as const,
     nameKey: 'quickStart.clientStep.claude',
     descriptionKey: 'quickStart.clientStep.claudeDescription',
-    icon: 'terminal' as const,
-    iconClass: 'bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300'
+    platform: 'anthropic' as const
   },
   {
     id: 'codex' as const,
     nameKey: 'quickStart.clientStep.codex',
     descriptionKey: 'quickStart.clientStep.codexDescription',
-    icon: 'cpu' as const,
-    iconClass: 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900'
+    platform: 'openai' as const
   },
   {
     id: 'gemini-cli' as const,
     nameKey: 'quickStart.clientStep.gemini',
     descriptionKey: 'quickStart.clientStep.geminiDescription',
-    icon: 'sparkles' as const,
-    iconClass: 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300'
+    platform: 'gemini' as const
   }
 ])
 
@@ -885,16 +745,6 @@ const nextSteps = computed(() =>
         t('quickStart.installStep.nextPrompt')
       ]
 )
-
-function stepCircleClass(step: number): string {
-  if (currentStep.value > step) {
-    return 'border-primary-500 bg-primary-500 text-white'
-  }
-  if (currentStep.value === step) {
-    return 'border-primary-500 bg-white text-primary-600 ring-4 ring-primary-100 dark:bg-dark-900 dark:text-primary-400 dark:ring-primary-900/40'
-  }
-  return 'border-gray-200 bg-gray-100 text-gray-500 dark:border-dark-600 dark:bg-dark-800 dark:text-dark-400'
-}
 
 function selectClient(client: InstallClient) {
   if (selectedClient.value === client) return
@@ -1093,65 +943,6 @@ function errorMessage(error: unknown, fallbackKey = 'quickStart.errors.generic')
   }
 }
 
-function isRelativeMarkdownAsset(src: string): boolean {
-  const trimmed = src.trim()
-  if (!trimmed || /^[a-z][a-z0-9+.-]*:/i.test(trimmed) || trimmed.startsWith('//') || trimmed.startsWith('/')) {
-    return false
-  }
-  const [pathPart] = trimmed.split(/([?#].*)/, 2)
-  return pathPart
-    .split('/')
-    .filter((part) => part && part !== '.')
-    .every((part) => part !== '..' && !part.includes('\\'))
-}
-
-function buildPageImageUrl(src: string): string {
-  const trimmed = src.trim()
-  const [pathPart, suffix = ''] = trimmed.split(/([?#].*)/, 2)
-  const encodedPath = pathPart
-    .split('/')
-    .filter((part) => part && part !== '.')
-    .map((part) => encodeURIComponent(part))
-    .join('/')
-  return buildApiUrl(`/pages/${encodeURIComponent(props.faqSlug)}/images/${encodedPath}${suffix}`)
-}
-
-async function toggleFaq() {
-  faqOpen.value = !faqOpen.value
-  if (faqOpen.value && !faqLoaded.value && !faqLoading.value) {
-    await loadFaq()
-  }
-}
-
-async function loadFaq() {
-  faqLoading.value = true
-  faqError.value = ''
-  try {
-    const response = await fetch(buildApiUrl(`/pages/${encodeURIComponent(props.faqSlug)}`), {
-      headers: authStore.token ? { Authorization: `Bearer ${authStore.token}` } : {}
-    })
-    if (!response.ok) {
-      throw new Error(`FAQ request failed with status ${response.status}`)
-    }
-    let raw = await response.text()
-    raw = raw.replace(
-      /!\[([^\]]*)\]\(([^)]+)\)/g,
-      (match, alt, src) => isRelativeMarkdownAsset(src)
-        ? `![${alt}](${buildPageImageUrl(src)})`
-        : match
-    )
-    faqHtml.value = DOMPurify.sanitize(marked.parse(raw) as string, {
-      ADD_TAGS: ['iframe'],
-      ADD_ATTR: ['allowfullscreen', 'frameborder', 'src']
-    })
-    faqLoaded.value = true
-  } catch {
-    faqError.value = 'failed'
-  } finally {
-    faqLoading.value = false
-  }
-}
-
 watch(selectedClient, () => {
   normalizeKeySelections()
 })
@@ -1180,79 +971,132 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.quickstart-faq-content {
-  line-height: 1.75;
+.quickstart {
+  max-width: 1024px;
+  margin: 0 auto 36px;
+  color: var(--fg);
+  font-size: 13px;
 }
-
-.quickstart-faq-content :deep(h1) {
-  @apply mb-4 mt-2 text-2xl;
-  font-weight: 560;
+.views { display: flex; gap: 26px; border-bottom: 1px solid var(--border); }
+.views button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 0 14px;
+  color: var(--subtle);
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
 }
-
-.quickstart-faq-content :deep(h2) {
-  @apply mb-3 mt-8 text-xl;
-  font-weight: 560;
+.views button:hover, .views [aria-pressed=true] { color: var(--fg); }
+.views [aria-pressed=true] { border-color: var(--accent); font-weight: 600; }
+.setup { display: grid; grid-template-columns: 21% minmax(0, 1fr); gap: 5%; padding-top: 34px; }
+.setup > nav { border-right: 1px solid var(--border); padding-right: 16px; }
+.steps li { position: relative; }
+.steps li:not(:last-child) { padding-bottom: 22px; }
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 32px;
+  bottom: 6px;
+  left: 12px;
+  background: var(--border);
+  width: 1px;
 }
-
-.quickstart-faq-content :deep(h3) {
-  @apply mb-2 mt-6 text-lg font-semibold;
+.steps button { display: flex; width: 100%; text-align: left; gap: 11px; color: var(--subtle); }
+.steps button:not(:disabled):hover, .steps button[aria-current] { color: var(--fg); font-weight: 600; }
+.steps button:disabled { cursor: default; }
+.step-index {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  font: 12px ui-monospace, monospace;
 }
-
-.quickstart-faq-content :deep(h4) {
-  @apply mb-2 mt-5 text-base font-semibold;
+[aria-current] .step-index { background: var(--solid); color: var(--solid-fg); border-color: var(--solid); }
+.complete .step-index { background: var(--card); color: var(--ok); }
+.step-label { min-width: 0; line-height: 26px; }
+.step-label small { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; margin-top: 0; }
+.setup section { min-width: 0; overflow-wrap: anywhere; }
+.setup h2 { font-weight: 600; font-size: 19px; line-height: 26px; }
+.method-title { margin-top: 28px; font-size: 15px; font-weight: 600; }
+.clients { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.choice {
+  display: flex;
+  position: relative;
+  min-width: 0;
+  padding: 18px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: background-color 150ms, border-color 150ms;
 }
-
-.quickstart-faq-content :deep(p) {
-  @apply mb-4;
+.clients .choice { flex-direction: column; gap: 17px; }
+.choice:hover, .methods label:hover { background: var(--card); }
+.choice[aria-pressed=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+.clients .choice > svg { width: 28px; height: 28px; }
+.anthropic { color: var(--accent); }
+.gemini { color: #5087de; }
+.indicator {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
 }
-
-.quickstart-faq-content :deep(ul) {
-  @apply mb-4 list-disc pl-6;
+.clients .indicator { position: absolute; right: 15px; top: 16px; }
+[aria-pressed=true] .indicator { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.key-choice { justify-content: space-between; gap: 12px; }
+.setup strong { display: block; font-weight: 600; font-size: 14px; }
+.clients strong { font-size: 15px; }
+.setup small { display: block; margin-top: 4px; font-size: 12px; color: var(--subtle); font-weight: 400; line-height: 18px; }
+.methods { margin-top: 12px; border-block: 1px solid var(--border); }
+.methods label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 12px;
+  cursor: pointer;
 }
-
-.quickstart-faq-content :deep(ol) {
-  @apply mb-4 list-decimal pl-6;
+.methods label + label { border-top: 1px solid var(--border); }
+.methods input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+.actions { display: flex; justify-content: flex-end; margin-top: 22px; }
+.actions .btn { min-width: 96px; }
+.quickstart button:focus-visible, .methods label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.segments { display: inline-flex; border-radius: 6px; padding: 3px; background: var(--card); }
+.segments button { padding: 6px 12px; font-weight: 500; font-size: 12px; color: var(--subtle); border-radius: 4px; }
+.segments button[aria-selected=true], .copy-command:hover { color: var(--fg); background: var(--selected); }
+.command { background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.copy-command { width: 32px; height: 32px; display: grid; place-items: center; color: var(--subtle); border-radius: 5px; }
+.command code { white-space: pre-wrap; font: 13px/1.75 ui-monospace, monospace; color: var(--fg); }
+.notice { padding: 16px; border-left: 2px solid var(--accent); background: var(--card); }
+.notice.error { color: var(--danger); border-color: currentColor; }
+.notice.success { border-color: var(--ok); }
+@media (max-width: 960px) {
+  .setup { display: block; padding-top: 20px; }
+  .setup > nav { padding: 0; border: none; margin-bottom: 24px; }
+  .steps { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .steps li:not(:last-child) { padding: 0; flex: 1; display: flex; align-items: center; gap: 6px; }
+  .steps li:not(:last-child)::after { position: static; height: 1px; flex: 1; }
+  .steps button { width: auto; gap: 6px; align-items: center; font-size: 12px; }
+  .step-label { line-height: 16px; }
+  .step-label small { display: none; }
+  .step-index { width: 22px; height: 22px; }
 }
-
-.quickstart-faq-content :deep(li) {
-  @apply mb-1;
-}
-
-.quickstart-faq-content :deep(a) {
-  @apply text-primary-600 underline hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300;
-}
-
-.quickstart-faq-content :deep(blockquote) {
-  @apply my-4 border-l-4 border-gray-300 pl-4 italic text-gray-600 dark:border-dark-500 dark:text-dark-300;
-}
-
-.quickstart-faq-content :deep(img) {
-  @apply my-5 h-auto max-w-full rounded-lg;
-}
-
-.quickstart-faq-content :deep(table) {
-  @apply my-5 w-full border-collapse;
-}
-
-.quickstart-faq-content :deep(th) {
-  @apply border border-gray-300 bg-gray-50 px-3 py-2 text-left font-semibold dark:border-dark-500 dark:bg-dark-700;
-}
-
-.quickstart-faq-content :deep(td) {
-  @apply border border-gray-300 px-3 py-2 dark:border-dark-500;
-}
-
-.quickstart-faq-content :deep(code) {
-  @apply rounded bg-gray-100 px-1.5 py-0.5 font-mono text-sm dark:bg-dark-700;
-}
-
-.quickstart-faq-content :deep(pre) {
-  @apply my-4 overflow-x-auto rounded-lg border p-4 font-mono tabular-nums;
-  background: var(--card);
-  border-color: var(--border);
-}
-
-.quickstart-faq-content :deep(pre code) {
-  @apply bg-transparent p-0 text-inherit;
+@media (max-width: 640px) {
+  .clients { grid-template-columns: 1fr; gap: 8px; margin-top: 13px; }
+  .clients .choice { flex-direction: row; align-items: center; padding: 12px 14px; gap: 12px; }
+  .clients .indicator { position: static; margin-left: auto; }
+  .clients strong { font-size: 14px; }
+  .clients small { margin-top: 0; }
+  .methods label { padding-inline: 4px; gap: 10px; }
+  .actions .btn { width: 100%; }
+  .segments button { padding: 6px 8px; }
 }
 </style>

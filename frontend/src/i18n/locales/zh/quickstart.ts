@@ -1,6 +1,8 @@
 export default {
   quickStart: {
     title: '快速开始',
+    wizard: '配置向导',
+    guide: '图文指南',
     subtitle: '选择一个客户端和一把 API Key，通过 CC Switch 或命令行完成配置。',
     steps: {
       client: '选择工具',
@@ -8,15 +10,15 @@ export default {
       install: '完成配置'
     },
     clientStep: {
-      title: '你在用哪个工具？',
+      title: '选择客户端',
       description: '一次配置一个客户端，之后可以返回这里继续配置其他工具。',
       claude: 'Claude Code',
-      claudeDescription: 'Anthropic 官方终端编码助手',
+      claudeDescription: 'Anthropic',
       codex: 'Codex',
-      codexDescription: 'OpenAI 官方终端编码助手',
+      codexDescription: 'OpenAI',
       gemini: 'Gemini CLI',
-      geminiDescription: 'Google 官方终端 AI 助手',
-      methodTitle: '怎么完成配置？',
+      geminiDescription: 'Google',
+      methodTitle: '配置方式',
       methodDescription: '桌面环境可直接导入 CC Switch；服务器或首次安装请选择命令行。',
       commandMethod: '命令行安装',
       commandMethodDescription: '安装缺少的 CLI，并自动备份、合并本机配置。',
@@ -24,7 +26,7 @@ export default {
       ccSwitchMethodDescription: '适合已经安装 CC Switch 和所选客户端的桌面环境。'
     },
     keyStep: {
-      title: '用哪把 API Key？',
+      title: '选择 API 密钥',
       description: '配置流程只使用短期安装令牌，不会在页面或命令中显示 API Key 明文。',
       existing: '选择已有 Key',
       create: '创建新 Key',

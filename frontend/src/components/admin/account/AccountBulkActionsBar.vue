@@ -1,29 +1,26 @@
 <template>
-  <div class="mb-4 flex items-center justify-between rounded-lg bg-primary-50 p-3 dark:bg-primary-900/20">
+  <div class="account-bulk" :class="{ active: selectedIds.length }">
     <div class="flex flex-wrap items-center gap-2">
-      <span v-if="allResultsSelected" class="text-sm font-medium text-primary-900 dark:text-primary-100">
+      <span v-if="allResultsSelected" class="font-medium">
         {{ t('admin.accounts.bulkActions.selectedAll', { count: selectedIds.length }) }}
       </span>
-      <span v-else-if="selectedIds.length > 0" class="text-sm font-medium text-primary-900 dark:text-primary-100">
+      <span v-else-if="selectedIds.length > 0" class="font-medium">
         {{ t('admin.accounts.bulkActions.selected', { count: selectedIds.length }) }}
-      </span>
-      <span v-else class="text-sm font-medium text-primary-900 dark:text-primary-100">
-        {{ t('admin.accounts.bulkEdit.title') }}
       </span>
       <template v-if="selectedIds.length > 0">
         <button
           @click="$emit('select-page')"
-          class="text-xs font-medium text-primary-700 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200"
+          class="selection-action"
         >
           {{ t('admin.accounts.bulkActions.selectCurrentPage') }}
         </button>
       </template>
       <template v-if="!allResultsSelected && totalResults > selectedIds.length">
-        <span v-if="selectedIds.length > 0" class="text-gray-300 dark:text-primary-800">•</span>
+        <span v-if="selectedIds.length > 0" class="text-[var(--muted)]">•</span>
         <button
           :disabled="selectingAll"
           @click="$emit('select-all-results')"
-          class="text-xs font-medium text-primary-700 hover:text-primary-800 disabled:cursor-not-allowed disabled:opacity-60 dark:text-primary-300 dark:hover:text-primary-200"
+          class="selection-action disabled:cursor-not-allowed disabled:opacity-60"
         >
           {{
             selectingAll
@@ -33,26 +30,26 @@
         </button>
       </template>
       <template v-if="selectedIds.length > 0">
-        <span class="text-gray-300 dark:text-primary-800">•</span>
+        <span class="text-[var(--muted)]">•</span>
         <button
           @click="$emit('clear')"
-          class="text-xs font-medium text-primary-700 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200"
+          class="selection-action"
         >
           {{ t('admin.accounts.bulkActions.clear') }}
         </button>
       </template>
     </div>
-    <div class="flex gap-2">
+    <div class="flex min-w-0 flex-wrap gap-1.5">
       <template v-if="selectedIds.length > 0">
         <button @click="$emit('delete')" class="btn btn-danger btn-sm">{{ t('admin.accounts.bulkActions.delete') }}</button>
         <button @click="$emit('reset-status')" class="btn btn-secondary btn-sm">{{ t('admin.accounts.bulkActions.resetStatus') }}</button>
         <button @click="$emit('refresh-token')" class="btn btn-secondary btn-sm">{{ t('admin.accounts.bulkActions.refreshToken') }}</button>
         <button @click="$emit('probe-upstream-billing')" class="btn btn-secondary btn-sm">{{ t('admin.accounts.bulkActions.probeUpstreamBilling') }}</button>
-        <button @click="$emit('toggle-schedulable', true)" class="btn btn-success btn-sm">{{ t('admin.accounts.bulkActions.enableScheduling') }}</button>
-        <button @click="$emit('toggle-schedulable', false)" class="btn btn-warning btn-sm">{{ t('admin.accounts.bulkActions.disableScheduling') }}</button>
+        <button @click="$emit('toggle-schedulable', true)" class="btn btn-secondary btn-sm">{{ t('admin.accounts.bulkActions.enableScheduling') }}</button>
+        <button @click="$emit('toggle-schedulable', false)" class="btn btn-secondary btn-sm">{{ t('admin.accounts.bulkActions.disableScheduling') }}</button>
         <button @click="$emit('edit-selected')" class="btn btn-primary btn-sm">{{ t('admin.accounts.bulkActions.edit') }}</button>
       </template>
-      <button @click="$emit('edit-filtered')" class="btn btn-primary btn-sm">
+      <button @click="$emit('edit-filtered')" class="selection-action">
         {{ t('admin.accounts.bulkEdit.submit') }}
       </button>
     </div>
@@ -84,3 +81,24 @@ defineEmits([
 
 const { t } = useI18n()
 </script>
+
+<style scoped>
+.account-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+  color: var(--subtle);
+  font-size: 12px;
+}
+.account-bulk.active {
+  background: var(--card);
+  color: var(--fg);
+  padding: 10px;
+  border-radius: 6px;
+}
+.account-bulk .selection-action { font-weight: 500; padding: 4px 0; }
+.account-bulk .selection-action:hover { color: var(--fg); text-decoration: underline; }
+.account-bulk .btn { white-space: normal; }
+</style>

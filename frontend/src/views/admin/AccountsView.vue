@@ -191,7 +191,7 @@
           @select-all-results="handleSelectAllResults"
           @toggle-schedulable="handleBulkToggleSchedulable"
         />
-        <div ref="accountTableRef" class="flex min-h-0 flex-1 flex-col overflow-hidden" :aria-busy="loading" :inert="loading && accounts.length > 0">
+        <div ref="accountTableRef" class="account-list flex min-h-0 flex-1 flex-col overflow-hidden" :aria-busy="loading" :inert="loading && accounts.length > 0">
         <DataTable
           ref="dataTableRef"
           :columns="cols"
@@ -223,7 +223,7 @@
             <span class="font-mono text-xs text-gray-500 dark:text-gray-400">#{{ value }}</span>
           </template>
           <template #cell-name="{ row, value }">
-            <div class="flex flex-col">
+            <div class="account-identity" :title="value">
               <div class="flex items-center gap-1">
                 <HelpTooltip
                   v-if="accountHomepageUrl(row)"
@@ -236,13 +236,13 @@
                       :href="accountHomepageUrl(row)"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="border-b border-dotted border-gray-300 font-medium text-gray-900 dark:border-dark-600 dark:text-white"
+                      class="block truncate border-b border-dotted border-[var(--border)] font-medium text-[var(--fg)]"
                     >
                       {{ value }}
                     </a>
                   </template>
                 </HelpTooltip>
-                <span v-else class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
+                <span v-else class="truncate font-medium text-[var(--fg)]">{{ value }}</span>
                 <button
                   v-if="row.type === 'apikey' || (row.platform === 'antigravity' && row.type === 'upstream')"
                   type="button"
@@ -257,7 +257,7 @@
               </div>
               <span
                 v-if="accountDisplayEmail(row)"
-                class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[200px]"
+                class="block truncate text-xs text-[var(--subtle)]"
                 :title="accountDisplayEmail(row) + (row.parent_chatgpt_account_id ? ' · ' + row.parent_chatgpt_account_id : '')"
               >
                 {{ accountDisplayEmail(row) }}
@@ -317,7 +317,7 @@
             />
           </template>
           <template #cell-groups="{ row }">
-            <AccountGroupsCell :groups="accountGroupsForRow(row)" :max-display="4" />
+            <AccountGroupsCell :groups="accountGroupsForRow(row)" :max-display="2" />
           </template>
           <template #header-usage="{ column }">
             <div class="flex items-center">
@@ -2695,6 +2695,35 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.account-list { min-width: 0; }
+.account-identity { width: 196px; max-width: 100%; line-height: 20px; }
+.account-identity :deep(.flex > :first-child) { min-width: 0; max-width: 100%; }
+.account-list :deep(.table-wrapper) { --select-col-width: 40px; }
+.account-list :deep(.table-wrapper tr :is(th, td)) {
+  padding: 9px 10px;
+  border-color: var(--border);
+}
+.account-list :deep(.table-wrapper tr .sticky-col-left-first) {
+  width: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  text-align: center;
+}
+.account-list :deep(.table-wrapper .sticky-col-left-second) { border-right: 1px solid var(--border); }
+.account-list :deep(.table-wrapper .sticky-col-right) { border-left: 1px solid var(--border); }
+.account-list :deep(.table-wrapper .sticky-col-left-second)::after,
+.account-list :deep(.table-wrapper .sticky-col-right)::before { display: none; }
+.account-list :deep(.table-wrapper .table-body tr:has([data-field=select] input:checked) td) {
+  background-color: var(--selected);
+}
+.account-list :deep(.table-wrapper [data-field=actions] .row-tools) { gap: 0; }
+.account-list :deep(.mobile-row [data-field=name] > div) { flex: 1; }
+.account-list :deep(.mobile-row .account-identity) { width: 100%; }
+.account-list :deep(.mobile-row .account-identity > div) { justify-content: flex-end; }
+@media (min-width: 768px) and (max-width: 1180px) {
+  .account-identity { width: 158px; }
+}
+
 .account-tools-menu-item {
   @apply flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-dark-700;
 }
