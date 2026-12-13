@@ -2,9 +2,11 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import LoginView from '@/views/auth/LoginView.vue'
 
-const { getPublicSettingsMock, pushMock } = vi.hoisted(() => ({
+const { getPublicSettingsMock, pushMock, route, auth } = vi.hoisted(() => ({
   getPublicSettingsMock: vi.fn(),
-  pushMock: vi.fn()
+  pushMock: vi.fn(),
+  route: { query: {} as Record<string, string> },
+  auth: { isAdmin: false, login: vi.fn(), loginWithPasskey: vi.fn(), login2FA: vi.fn() }
 }))
 
 const publicSettings = {
@@ -31,10 +33,8 @@ const publicSettings = {
 }
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({
-    push: pushMock,
-    currentRoute: { value: { query: {} } }
-  })
+  useRoute: () => route,
+  useRouter: () => ({ push: pushMock })
 }))
 
 vi.mock('vue-i18n', () => ({
@@ -49,11 +49,7 @@ vi.mock('vue-i18n', () => ({
 }))
 
 vi.mock('@/stores', () => ({
-  useAuthStore: () => ({
-    login: vi.fn(),
-    loginWithPasskey: vi.fn(),
-    login2FA: vi.fn()
-  }),
+  useAuthStore: () => auth,
   useAppStore: () => ({
     showError: vi.fn(),
     showSuccess: vi.fn(),
@@ -90,11 +86,30 @@ function mountLogin() {
   })
 }
 
-describe('LoginView registration entry', () => {
+describe('LoginView', () => {
   beforeEach(() => {
+    route.query = { full: '1' }
+    auth.isAdmin = false
     getPublicSettingsMock.mockReset()
     pushMock.mockReset()
     getPublicSettingsMock.mockResolvedValue(publicSettings)
+  })
+
+  it.each([
+    { isAdmin: false, redirect: '', expected: '/dashboard' },
+    { isAdmin: true, redirect: '', expected: '/admin/dashboard' },
+    { isAdmin: true, redirect: '/keys?group=1', expected: '/keys?group=1' }
+  ])('lands on $expected after login (admin: $isAdmin)', async ({ isAdmin, redirect, expected }) => {
+    if (redirect) route.query.redirect = redirect
+    auth.login.mockImplementationOnce(async () => { auth.isAdmin = isAdmin })
+    const wrapper = mountLogin()
+    await flushPromises()
+    await wrapper.get('#email').setValue('test@example.com')
+    await wrapper.get('#password').setValue('test-password')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(pushMock).toHaveBeenCalledWith(expected)
+    wrapper.unmount()
   })
 
   it('shows the registration entry when registration is enabled', async () => {

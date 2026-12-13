@@ -53,10 +53,11 @@ describe('sidebar navigation sections', () => {
     })
   })
 
-  it('keeps guides above API keys, omits empty groups, and restores folds after a search', async () => {
+  it('leads with the overview, omits empty groups, and restores folds after a search', async () => {
     const view = sidebar()
     expect(view.find('.scope-switch').exists()).toBe(false)
-    expect(view.findAll('[data-section]').map(group => group.attributes('data-section'))).toEqual(['guides', 'api'])
+    expect(view.findAll('[data-section]').map(group => group.attributes('data-section'))).toEqual(['api', 'guides'])
+    expect(view.get('#sidebar-api .sidebar-link').text()).toContain('dashboard.title')
     expect(view.get('#sidebar-guides').text()).toContain('Quick Start')
     expect(view.get('#sidebar-api [data-tour="sidebar-my-keys"]').text()).toContain('nav.apiKeys')
     const toggle = '[data-section="guides"] .section-trigger'
@@ -73,6 +74,7 @@ describe('sidebar navigation sections', () => {
     state.auth.isAdmin = true
     const view = sidebar()
     expect(view.get('.scope-switch [aria-pressed="true"]').text()).toBe('nav.sidebar.personal')
+    expect(view.findAll('[data-section]').map(group => group.attributes('data-section'))).toEqual(['api', 'guides', 'account'])
     expect(view.find('#sidebar-group-manage').exists()).toBe(false)
     await view.get('.scope-switch button').trigger('click')
     expect(view.get('#sidebar-users').text()).toContain('nav.groups')

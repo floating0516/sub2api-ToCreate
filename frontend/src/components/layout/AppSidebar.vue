@@ -764,11 +764,6 @@ const personalSections = computed((): NavSection[] => {
     ? customMenuItemsForUser.value.filter(isQuickStartMenuItem).map(customMenuItemToNavItem)
     : []
   const sections = [
-    section('guides', t('nav.sidebar.guides'), [
-      ...guides,
-      { path: '/support', label: t('nav.support'), icon: SupportIcon, featureFlag: flagSupportAgent },
-      ...customMenuItemsForUser.value.filter(item => !isQuickStartMenuItem(item)).map(customMenuItemToNavItem),
-    ]),
     section('api', t('nav.sidebar.api'), [
       { path: '/dashboard', label: t('dashboard.title'), icon: DashboardIcon },
       { path: '/keys', label: t('nav.apiKeys'), icon: KeyIcon },
@@ -786,6 +781,11 @@ const personalSections = computed((): NavSection[] => {
       { path: '/orders', label: t('nav.myOrders'), icon: OrderListIcon, hideInSimpleMode: true, featureFlag: flagUserOrders },
       { path: '/redeem', label: t('nav.redeem'), icon: GiftIcon, hideInSimpleMode: true, featureFlag: flagUserRedeem },
       { path: '/affiliate', label: t('nav.affiliate'), icon: UsersIcon, hideInSimpleMode: true, featureFlag: flagAffiliate },
+    ]),
+    section('guides', t('nav.sidebar.guides'), [
+      ...guides,
+      { path: '/support', label: t('nav.support'), icon: SupportIcon, featureFlag: flagSupportAgent },
+      ...customMenuItemsForUser.value.filter(item => !isQuickStartMenuItem(item)).map(customMenuItemToNavItem),
     ]),
   ]
   if (isAdmin.value) {
