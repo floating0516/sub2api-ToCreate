@@ -180,6 +180,7 @@ const props = defineProps<{
   startDate: string
   endDate: string
   totalTokens?: number
+  usageScope?: string
   loading?: boolean
 }>()
 
@@ -371,7 +372,7 @@ const summaryMetrics = computed(() => [
     key: 'cumulative',
     label: t('dashboard.overview.cumulativeToken'),
     value: formatValue(props.totalTokens || 0),
-    caption: t('dashboard.overview.accountLifetime')
+    caption: props.usageScope || t('dashboard.overview.recordedUsage')
   }
 ])
 

@@ -52,9 +52,11 @@ func TestGetUserDashboardSummaryStatsReturnsLifetimeOverview(t *testing.T) {
 	repo := &usageLogRepository{sql: db}
 	todayStart := time.Date(2026, 8, 9, 0, 0, 0, 0, time.FixedZone("Asia/Shanghai", 8*60*60))
 
-	mock.ExpectQuery("(?s)SELECT[[:space:]]+COUNT\\(\\*\\) AS total_requests.*FILTER \\(WHERE created_at >= \\$3\\).*AS today_actual_cost").
+	since := todayStart.AddDate(0, -4, 0)
+	mock.ExpectQuery(`(?s)WITH live AS.*AS today_actual_cost.*UNION ALL.*FROM user_usage_archive WHERE user_id = \$1.*CROSS JOIN live`).
 		WithArgs(int64(42), sqlmock.AnyArg(), todayStart).
 		WillReturnRows(sqlmock.NewRows([]string{
+			"first_used_at",
 			"total_requests",
 			"total_input_tokens",
 			"total_output_tokens",
@@ -62,14 +64,22 @@ func TestGetUserDashboardSummaryStatsReturnsLifetimeOverview(t *testing.T) {
 			"total_cache_read_tokens",
 			"total_cost",
 			"total_actual_cost",
-			"today_actual_cost",
 			"average_duration_ms",
+			"today_requests",
+			"today_input_tokens",
+			"today_output_tokens",
+			"today_cache_creation_tokens",
+			"today_cache_read_tokens",
+			"today_cost",
+			"today_actual_cost",
 			"recent_requests",
 			"recent_tokens",
-		}).AddRow(240, 600000, 300000, 50000, 37654, 15.5, 12.25, 1.75, 820.5, 25, 5000))
+		}).AddRow(since, 240, 600000, 300000, 50000, 37654, 15.5, 12.25, 820.5, 30, 4000, 2000, 20, 10, 2, 1.75, 25, 5000))
 
 	stats, err := repo.GetUserDashboardSummaryStats(context.Background(), 42, todayStart)
 	require.NoError(t, err)
+	require.Equal(t, &since, stats.UsageSince)
+	require.Equal(t, int64(6030), stats.TodayTokens)
 	require.Equal(t, int64(987654), stats.TotalTokens)
 	require.Equal(t, int64(240), stats.TotalRequests)
 	require.Equal(t, int64(600000), stats.TotalInputTokens)

@@ -10,7 +10,7 @@
       <div class="section-heading">
         <h1>{{ t('dashboard.title') }}</h1>
         <button class="details-toggle" :aria-expanded="expanded" @click="expanded = !expanded">
-          {{ t('dashboard.overview.accountLifetimeScope') }}
+          {{ usageScope }}
           <Icon name="chevronDown" size="xs" :class="{ 'rotate-180': expanded }" />
         </button>
       </div>
@@ -18,7 +18,7 @@
         <article v-for="metric in metrics" :key="metric.key" class="dashboard-metric-card">
           <p>{{ metric.label }}</p>
           <div v-if="loadingOverview" class="dashboard-value-skeleton" />
-          <p v-else class="dashboard-metric-value" :title="metric.value">{{ metric.value }}</p>
+          <p v-else class="dashboard-metric-value" :title="metric.exactValue || metric.value">{{ metric.value }}</p>
           <div v-show="expanded" class="metric-breakdown">
             <div v-if="!loadingOverview" class="dashboard-metric-scope-row">
               <p class="dashboard-metric-scope">{{ metric.scope }}</p>
@@ -148,7 +148,8 @@
           :start-date="calendarStartDate"
           :end-date="calendarEndDate"
           :total-tokens="dashboardStats?.total_tokens || 0"
-          :loading="loadingCalendar"
+          :usage-scope="usageScope"
+          :loading="loadingCalendar || loadingOverview"
           @select-day="openDailyReport"
         />
       </section>
@@ -201,6 +202,7 @@ interface MetricItem {
   key: string
   label: string
   value: string
+  exactValue?: string
   scope: string
   scopeDetail?: MetricDetail
   details: MetricDetail[]
@@ -274,7 +276,15 @@ const accountStartDate = computed(() => {
   return createdAt ? formatDateLocalInput(new Date(createdAt)) : '1970-01-01'
 })
 
-const accountAgeDays = computed(() => inclusiveDayCount(accountStartDate.value, calendarEndDate.value))
+const usageStartDate = computed(() => {
+  const since = dashboardStats.value?.usage_since
+  return since ? formatDateLocalInput(new Date(since)) : null
+})
+const usageScope = computed(() => {
+  if (usageStartDate.value) return t('dashboard.overview.usageSince', { date: usageStartDate.value })
+  if (dashboardStats.value?.total_requests === 0) return t('dashboard.noUsageRecords')
+  return t('dashboard.overview.recordedUsage')
+})
 
 const formatSpend = (value: number) => '$' + (value ?? 0).toFixed(2)
 const formatCNY = (value: number): string =>
@@ -331,16 +341,19 @@ const modelRows = computed(() => {
 const metrics = computed<MetricItem[]>(() => {
   const current = dashboardStats.value
   const requests = current?.total_requests || 0
+  const tokens = current?.total_tokens || 0
+  const usageDays = usageStartDate.value ? inclusiveDayCount(usageStartDate.value, calendarEndDate.value) : 0
   return [
     {
       key: 'requests',
       label: t('dashboard.overview.totalRequests'),
       value: formatRequests(requests),
-      scope: t('dashboard.overview.accountLifetimeScope'),
+      exactValue: requests.toLocaleString(numberLocale.value),
+      scope: usageScope.value,
       details: [
         {
           label: t('dashboard.overview.dailyAverageRequests'),
-          value: formatRequests(requests / accountAgeDays.value)
+          value: usageDays ? formatRequests(requests / usageDays) : '--'
         },
         {
           label: t('dashboard.overview.tokensPerRequest'),
@@ -351,8 +364,9 @@ const metrics = computed<MetricItem[]>(() => {
     {
       key: 'tokens',
       label: t('dashboard.totalTokens'),
-      value: formatTokens(current?.total_tokens || 0),
-      scope: t('dashboard.overview.accountLifetimeScope'),
+      value: formatTokens(tokens),
+      exactValue: tokens.toLocaleString(numberLocale.value),
+      scope: tokens.toLocaleString(numberLocale.value) + ' Token',
       details: [
         {
           label: t('dashboard.overview.inputTokens'),
@@ -399,7 +413,7 @@ const metrics = computed<MetricItem[]>(() => {
       key: 'duration',
       label: t('dashboard.overview.averageResponseTime'),
       value: formatDuration(current?.average_duration_ms || 0),
-      scope: t('dashboard.overview.accountLifetimeScope'),
+      scope: usageScope.value,
       details: [
         {
           label: t('dashboard.overview.currentRPM'),

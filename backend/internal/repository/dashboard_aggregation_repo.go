@@ -238,15 +238,15 @@ func (r *dashboardAggregationRepository) CleanupUsageLogs(ctx context.Context, c
 	if err != nil {
 		return err
 	}
+	// DELETE through the parent so the archive trigger sees every expired row.
+	// DROP TABLE alone would bypass it.
+	if err := r.cleanupUsageLogsBatches(ctx, cutoff); err != nil {
+		return err
+	}
 	if isPartitioned {
 		if err := r.dropUsageLogsPartitions(ctx, cutoff); err != nil {
 			return err
 		}
-	}
-	// Remove the expired part of the boundary partition as well, so a retention
-	// window measured in days does not silently round up to a whole month.
-	if err := r.cleanupUsageLogsBatches(ctx, cutoff); err != nil {
-		return err
 	}
 	return r.SyncGroupUsageRollups(ctx, service.GroupUsageTodayStart(r.now()))
 }
@@ -563,9 +563,8 @@ func (r *dashboardAggregationRepository) dropUsageLogsPartitions(ctx context.Con
 	})
 	for _, partition := range partitions {
 		if err := r.dropUsageLogsPartition(ctx, partition.name); err != nil {
-			// 父表锁等待超时：保留该分区，其中的过期记录由随后的按行删除清理，空分区在下次清理时删除。
 			if isPostgresLockNotAvailable(err) {
-				log.Printf("[DashboardAggregation] 删除分区 %s 等待锁超时，本次改为按行删除", partition.name)
+				log.Printf("[DashboardAggregation] 删除分区 %s 等待锁超时，下次清理时重试", partition.name)
 				continue
 			}
 			return err
@@ -579,34 +578,23 @@ func isPostgresLockNotAvailable(err error) bool {
 	return errors.As(err, &pqErr) && pqErr.Code == "55P03"
 }
 
-// dropUsageLogsPartition 删除一个 usage_logs 月分区。分区内不早于保留下界的记录参与分组日汇总，
-// 删除后按其中最早的时刻使日桶失效；状态行的 FOR KEY SHARE 使失效与重建的登记、发布串行。
-// DROP 需要父表 ACCESS EXCLUSIVE 锁，排队期间会挡住 usage_logs 写入，因此限定锁等待时长。
+// A partition may still contain a late write or rows on the retained side of
+// a timezone boundary. Block concurrent writers until the empty check and DROP commit.
 func (r *dashboardAggregationRepository) dropUsageLogsPartition(ctx context.Context, name string) error {
 	drop := func(q sqlExecutor) error {
-		var expiredBefore time.Time
-		if err := scanSingleRow(ctx, q, `
-			SELECT expired_before
-			FROM usage_group_rollup_state
-			WHERE id = 1
-			FOR KEY SHARE
-		`, nil, &expiredBefore); err != nil {
-			return fmt.Errorf("读取分组用量汇总保留下界: %w", err)
-		}
-		var earliestRetained sql.NullTime
-		if err := scanSingleRow(ctx, q,
-			fmt.Sprintf("SELECT MIN(created_at) FROM %s WHERE created_at >= $1", pq.QuoteIdentifier(name)),
-			[]any{expiredBefore.UTC()}, &earliestRetained,
-		); err != nil {
+		table := pq.QuoteIdentifier(name)
+		if _, err := q.ExecContext(ctx, "LOCK TABLE "+table+" IN SHARE MODE"); err != nil {
 			return err
 		}
-		if _, err := q.ExecContext(ctx, fmt.Sprintf("DROP TABLE IF EXISTS %s", pq.QuoteIdentifier(name))); err != nil {
+		var hasRows bool
+		if err := scanSingleRow(ctx, q, "SELECT EXISTS (SELECT 1 FROM "+table+")", nil, &hasRows); err != nil {
 			return err
 		}
-		if earliestRetained.Valid {
-			return invalidateGroupUsageRollupsAt(ctx, q, earliestRetained.Time)
+		if hasRows {
+			return nil
 		}
-		return nil
+		_, err := q.ExecContext(ctx, "DROP TABLE IF EXISTS "+table)
+		return err
 	}
 
 	db, ok := r.sql.(*sql.DB)

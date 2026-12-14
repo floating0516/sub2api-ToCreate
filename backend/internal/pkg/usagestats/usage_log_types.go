@@ -292,6 +292,9 @@ type APIKeyDailyUsagePoint struct {
 
 // UserDashboardStats 用户仪表盘统计
 type UserDashboardStats struct {
+	// Earliest usage included in the cumulative counters, not the account creation date.
+	UsageSince *time.Time `json:"usage_since,omitempty"`
+
 	// API Key 统计
 	TotalAPIKeys  int64 `json:"total_api_keys"`
 	ActiveAPIKeys int64 `json:"active_api_keys"`

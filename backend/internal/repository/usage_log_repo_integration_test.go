@@ -895,6 +895,50 @@ func (s *UsageLogRepoSuite) TestGetUserDashboardStats() {
 	s.Require().Equal(int64(1), stats.TotalRequests)
 }
 
+func (s *UsageLogRepoSuite) TestUserDashboardRetainsDeletedUsage() {
+	user := mustCreateUser(s.T(), s.client, &service.User{Email: "usage-archive@test.com"})
+	key := mustCreateApiKey(s.T(), s.client, &service.APIKey{UserID: user.ID, Key: "sk-archive", Name: "archive"})
+	account := mustCreateAccount(s.T(), s.client, &service.Account{Name: "archive", Platform: "openai"})
+	today := timezone.Today()
+	first := today.AddDate(0, 0, -120)
+	empty, err := s.repo.GetUserDashboardSummaryStats(s.ctx, user.ID, today)
+	s.Require().NoError(err)
+	s.Require().Nil(empty.UsageSince)
+
+	s.createUsageLog(user, key, account, 100, 20, 0.5, first)
+	s.createUsageLog(user, key, account, 10, 5, 0, first.Add(time.Hour))
+	s.createUsageLog(user, key, account, 50, 10, 1, today)
+	_, err = s.tx.ExecContext(s.ctx, `
+		UPDATE usage_logs SET cache_creation_tokens = 3, cache_read_tokens = 7,
+			duration_ms = CASE WHEN actual_cost = 0 THEN NULL WHEN created_at < $2 THEN 100 ELSE 500 END
+		WHERE user_id = $1`, user.ID, today)
+	s.Require().NoError(err)
+	before, err := s.repo.GetUserDashboardStats(s.ctx, user.ID)
+	s.Require().NoError(err)
+	s.Require().Len(before.ByPlatform, 1)
+	s.Require().Equal(int64(200), before.ByPlatform[0].TotalTokens)
+	for _, boundary := range []time.Time{today, today, today.AddDate(0, 0, 1)} {
+		_, err := s.tx.ExecContext(s.ctx, "DELETE FROM usage_logs WHERE user_id = $1 AND created_at < $2", user.ID, boundary)
+		s.Require().NoError(err)
+		stats, err := s.repo.GetUserDashboardStats(s.ctx, user.ID)
+		s.Require().NoError(err)
+		s.Require().NotNil(stats.UsageSince)
+		s.Require().True(first.Equal(*stats.UsageSince))
+		s.Require().Equal(int64(3), stats.TotalRequests)
+		s.Require().Equal(int64(225), stats.TotalTokens)
+		s.Require().Equal(1.5, stats.TotalActualCost)
+		s.Require().Equal(300.0, stats.AverageDurationMs)
+		s.Require().Len(stats.ByPlatform, 1)
+		s.Require().Equal(before.ByPlatform[0].TotalTokens, stats.ByPlatform[0].TotalTokens)
+		if boundary.Equal(today) {
+			s.Require().Equal(int64(70), stats.TodayTokens)
+		} else {
+			s.Require().Zero(stats.TodayTokens)
+			s.Require().Zero(stats.TodayActualCost)
+		}
+	}
+}
+
 // --- GetAccountTodayStats ---
 
 func (s *UsageLogRepoSuite) TestGetAccountTodayStats() {
