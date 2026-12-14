@@ -17,6 +17,7 @@
       keep-mounted
       :show="open"
       :title="t('admin.accounts.usageWindow.detailTitle')"
+      width="medium"
       close-on-click-outside
       @close="open = false"
     >
@@ -110,6 +111,8 @@ const windows = computed(() => [
   border-radius: 6px;
 }
 .quota-controls :deep(button svg) { width: 14px; height: 14px; }
-.quota-controls :deep(.quota-action-row > div) { flex-basis: 100%; }
+.quota-controls :deep(.quota-action-row),
+.quota-controls :deep(.quota-action-row > div) { gap: 4px; }
+.quota-controls :deep(.quota-action-row button) { padding-inline: 5px; gap: 3px; white-space: nowrap; }
 .quota-controls :deep(.quota-observation) { font-size: 12px; }
 </style>
