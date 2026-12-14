@@ -100,6 +100,8 @@ export default {
       bucketQuota: 'Quota per interval'
     },
     overview: {
+      area: 'Area',
+      columns: 'Bars',
       coreMetrics: 'Core metrics',
       totalSpend: 'Total Spend',
       actualPayment: 'Actual Payment',
@@ -167,7 +169,7 @@ export default {
       allModels: 'All Models',
       modelTokenUsage: 'Model Token Usage',
       share: 'Share',
-      trend: 'Trend',
+      trend: 'Line',
       otherModels: 'Other Models',
       platformRanking: 'Platform Usage Ranking',
       platform: 'Platform',

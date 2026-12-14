@@ -100,6 +100,8 @@ export default {
       bucketQuota: '每格平均额度'
     },
     overview: {
+      area: '面积',
+      columns: '柱状',
       coreMetrics: '核心指标',
       totalSpend: '总消费',
       actualPayment: '实际支付',
@@ -167,7 +169,7 @@ export default {
       allModels: '全部模型',
       modelTokenUsage: '模型 Token 用量',
       share: '占比',
-      trend: '趋势',
+      trend: '折线',
       otherModels: '其他模型',
       platformRanking: '平台用量排行',
       platform: '平台',

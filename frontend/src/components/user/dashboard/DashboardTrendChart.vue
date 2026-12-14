@@ -6,7 +6,7 @@
     <VChart
       v-if="hasData"
       ref="chart"
-      :key="String(isDark) + ':' + String(share)"
+      :key="String(isDark) + ':' + String(share) + ':' + variant"
       class="dashboard-echart"
       :option="chartOption"
       :update-options="updateOptions"
@@ -27,7 +27,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { format, use, type ECElementEvent } from 'echarts/core'
 import { formatCompactNumber } from '@/utils/format'
-import { LineChart } from 'echarts/charts'
+import { BarChart, LineChart, type BarSeriesOption, type LineSeriesOption } from 'echarts/charts'
 import {
   AriaComponent,
   GridComponent,
@@ -42,6 +42,7 @@ import { activityAxisColor } from '@/components/user/dashboard/dashboardActivity
 
 use([
   CanvasRenderer,
+  BarChart,
   LineChart,
   GridComponent,
   TooltipComponent,
@@ -61,6 +62,7 @@ const props = defineProps<{
   series: DashboardTrendSeries[]
   loading?: boolean
   share?: boolean
+  variant?: 'trend' | 'area' | 'columns'
   denominator?: number[]
   unit?: 'percent' | 'usd' | 'tokens'
 }>()
@@ -169,7 +171,10 @@ const chartOption = computed<EChartsOption>(() => {
   const tooltipText = axisColor
   const tooltipTitle = dark ? '#f1eee7' : '#3e413b'
   const chartSurface = 'transparent'
-  const showSymbols = props.labels.length <= 7
+  const columns = !props.share && props.variant === 'columns'
+  const area = !props.share && props.variant === 'area'
+  const stacked = (area || columns) && props.unit !== 'usd'
+  const showSymbols = props.labels.length <= 7 && !area
 
   return {
     backgroundColor: chartSurface,
@@ -210,7 +215,8 @@ const chartOption = computed<EChartsOption>(() => {
         fontSize: 12
       },
       axisPointer: {
-        type: 'line',
+        type: columns ? 'shadow' : 'line',
+        shadowStyle: { color: dark ? 'rgba(255,255,255,.06)' : 'rgba(20,20,19,.04)' },
         lineStyle: {
           color: dark ? 'rgba(227, 180, 143, 0.45)' : 'rgba(170, 113, 73, 0.35)',
           width: 1,
@@ -221,7 +227,7 @@ const chartOption = computed<EChartsOption>(() => {
     },
     xAxis: {
       type: 'category',
-      boundaryGap: false,
+      boundaryGap: columns,
       data: props.labels,
       axisLine: { show: false },
       axisTick: { show: false },
@@ -258,11 +264,24 @@ const chartOption = computed<EChartsOption>(() => {
         }
       }
     },
-    series: chartSeries.value.map((item, index) => ({
+    series: chartSeries.value.map<BarSeriesOption | LineSeriesOption>((item, index) => columns ? {
+      id: `dashboard-bars-${item.label}`,
+      name: item.label,
+      type: 'bar' as const,
+      data: props.series[index].values,
+      stack: stacked ? 'usage' : undefined,
+      barMaxWidth: 36,
+      barCategoryGap: '24%',
+      itemStyle: {
+        color: item.color,
+        borderRadius: !stacked || index === chartSeries.value.length - 1 ? [3, 3, 0, 0] as [number, number, number, number] : 0
+      },
+      emphasis: { focus: 'series' as const }
+    } : ({
       id: `dashboard-series-${item.label}`,
       name: item.label,
-      type: 'line',
-      stack: props.share ? 'share' : undefined,
+      type: 'line' as const,
+      stack: props.share ? 'share' : stacked ? 'usage' : undefined,
       triggerEvent: props.share,
       data: item.values,
       showSymbol: showSymbols,
@@ -275,22 +294,22 @@ const chartOption = computed<EChartsOption>(() => {
       universalTransition: true,
       lineStyle: {
         color: item.color,
-        width: index === 0 ? 1.9 : 1.7,
-        cap: 'round',
-        join: 'round'
+        width: area ? 1.35 : index === 0 ? 1.9 : 1.7,
+        cap: 'round' as const,
+        join: 'round' as const
       },
       itemStyle: {
         color: item.color,
         borderWidth: 0
       },
-      areaStyle: props.share ? { color: item.color, opacity: 0.7 } : index === 0
+      areaStyle: props.share || area ? { color: item.color, opacity: props.share ? 0.78 : props.series.length > 1 ? 0.62 : 0.22 } : index === 0
         ? {
             color: hexToRgba(item.color, dark ? 0.12 : 0.09),
-            origin: 'start'
+            origin: 'start' as const
           }
         : undefined,
       emphasis: {
-        focus: 'series',
+        focus: 'series' as const,
         scale: 1.45,
         lineStyle: { width: 2.8 },
         itemStyle: {

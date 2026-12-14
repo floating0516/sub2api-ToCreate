@@ -41,6 +41,10 @@ vi.mock('vue-i18n', async () => {
 })
 
 
+vi.mock('vue-echarts', () => ({
+  default: { name: 'VChart', props: ['option'], template: '<div />' }
+}))
+
 describe('ModelDistributionChart', () => {
   const modelStats = [
     {
@@ -85,6 +89,7 @@ describe('ModelDistributionChart', () => {
     expect(rows[1].text()).toContain('model-b')
 
     expect(rows[0].find('.usage-share').text()).toBe('66.7%')
+    expect(wrapper.getComponent({ name: 'VChart' }).props('option').series[0].type).toBe('pie')
   })
 
   it('uses actual_cost and reorders rows in actual cost mode', () => {

@@ -71,7 +71,17 @@
     <div v-if="loading" class="flex h-48 items-center justify-center">
       <LoadingSpinner />
     </div>
-    <div v-else-if="displayEndpointStats.length > 0" class="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
+    <div v-else-if="displayEndpointStats.length > 0">
+      <div v-if="distributionTotal > 0" class="mb-5 flex h-5 overflow-hidden rounded">
+        <span v-for="segment in segments" :key="segment.endpoint"
+          class="h-full overflow-hidden text-center font-mono text-[10px] leading-5 text-white"
+          :title="segment.endpoint + ' · ' + segment.percent"
+          :style="{ width: segment.percent, backgroundColor: segment.color,
+            opacity: !hovered || hovered === segment.endpoint ? 1 : 0.35 }"
+          @mouseenter="hovered = segment.endpoint" @mouseleave="hovered = ''">
+          <span v-if="segment.share >= 18" class="rounded bg-black/40 px-1">{{ segment.label }}</span>
+        </span>
+      </div>
       <div class="max-h-80 w-full min-w-0 flex-1 overflow-auto">
         <table class="w-full text-xs">
           <thead>
@@ -85,9 +95,11 @@
             </tr>
           </thead>
           <tbody>
-            <template v-for="item in displayEndpointStats" :key="item.endpoint">
+            <template v-for="(item, index) in displayEndpointStats" :key="item.endpoint">
               <tr
                 class="border-t border-gray-100 transition-colors dark:border-dark-700"
+                :style="{ backgroundColor: hovered === item.endpoint ? 'var(--card)' : undefined }"
+                @mouseenter="hovered = item.endpoint" @mouseleave="hovered = ''"
                 :class="enableBreakdown ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-dark-700/40' : ''"
                 @click="enableBreakdown && toggleBreakdown(item.endpoint)"
               >
@@ -95,9 +107,10 @@
                   <span class="inline-flex items-center gap-1">
                     <svg v-if="enableBreakdown && expandedKey === item.endpoint" class="h-3 w-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     <svg v-else-if="enableBreakdown" class="h-3 w-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    <i class="inline-block h-2 w-2 shrink-0 rounded-sm" :style="{ backgroundColor: segments[index].color }" />
                     {{ item.endpoint }}
                   </span>
-                  <ShareBar :value="metric === 'actual_cost' ? item.actual_cost : item.total_tokens" :total="distributionTotal" />
+                  <span class="block font-mono text-[11px] text-[var(--subtle)]">{{ segments[index].label }}</span>
                 </td>
                 <td class="py-1.5 text-right text-gray-600 dark:text-gray-400">
                   {{ formatNumber(item.requests) }}
@@ -138,7 +151,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ShareBar from './ShareBar.vue'
+import { dashboardModelTrendPalette as palette } from '@/components/user/dashboard/dashboardActivityTheme'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import UserBreakdownSubTable from './UserBreakdownSubTable.vue'
 import type { EndpointStat, UserBreakdownItem } from '@/types'
@@ -230,6 +243,16 @@ const displayEndpointStats = computed(() => {
 const distributionTotal = computed(() => displayEndpointStats.value.reduce(
   (sum, row) => sum + (props.metric === 'actual_cost' ? row.actual_cost : row.total_tokens), 0
 ))
+
+const hovered = ref('')
+const segments = computed(() => displayEndpointStats.value.map((row, i) => {
+  const value = props.metric === 'actual_cost' ? row.actual_cost : row.total_tokens
+  const share = distributionTotal.value > 0 ? value * 100 / distributionTotal.value : 0
+  return {
+    endpoint: row.endpoint, share, percent: share + '%', color: palette[(i + 3) % palette.length],
+    label: distributionTotal.value > 0 ? share.toFixed(1) + '%' : '-'
+  }
+}))
 
 const formatTokens = (value: number): string => {
   if (value >= 1_000_000_000) {

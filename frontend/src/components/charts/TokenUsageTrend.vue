@@ -8,7 +8,8 @@
       </div>
     </header>
     <TrendExplorer :key="mode" :labels="trendData.map(point => point.date)" :series="series"
-      :loading="loading" :unit="mode" :title="options.find(o => o.id === mode)!.label" />
+      :loading="loading" :unit="mode" :title="options.find(o => o.id === mode)!.label"
+      :initial-view="mode === 'tokens' ? 'columns' : mode === 'percent' ? 'area' : 'trend'" />
   </section>
 </template>
 

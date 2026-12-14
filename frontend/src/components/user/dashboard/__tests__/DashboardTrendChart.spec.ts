@@ -19,7 +19,7 @@ const { convertFromPixel, dispatchAction } = vi.hoisted(() => ({
 }))
 
 vi.mock('echarts/core', () => ({ use: vi.fn(), format: { getTooltipMarker: () => '' } }))
-vi.mock('echarts/charts', () => ({ LineChart: {} }))
+vi.mock('echarts/charts', () => ({ LineChart: {}, BarChart: {} }))
 vi.mock('echarts/components', () => ({
   AriaComponent: {},
   GridComponent: {},
@@ -44,6 +44,29 @@ vi.mock('vue-echarts', async () => {
 })
 
 describe('DashboardTrendChart', () => {
+  it('stacks tokens but compares billed and standard prices side by side', async () => {
+    const wrapper = mount(DashboardTrendChart, {
+      props: {
+        labels: ['00:00', '01:00'],
+        series: [
+          { label: 'a', color: '#279e81', values: [10, 20] },
+          { label: 'b', color: '#d47c55', values: [5, 12] }
+        ],
+        variant: 'columns',
+        unit: 'tokens'
+      }
+    })
+    const chart = () => wrapper.getComponent({ name: 'VChart' }).props('option')
+    expect(chart().series[1]).toMatchObject({ type: 'bar', stack: 'usage', data: [5, 12] })
+    await wrapper.setProps({ unit: 'usd' })
+    expect(chart().series[0].stack).toBeUndefined()
+    await wrapper.setProps({ unit: 'tokens', variant: 'area' })
+    expect(chart().series[1]).toMatchObject({ type: 'line', stack: 'usage' })
+    expect(chart().series[1].areaStyle).toBeDefined()
+    await wrapper.setProps({ variant: 'trend' })
+    expect(chart().series[1].stack).toBeUndefined()
+  })
+
   it('replaces obsolete series and x-axis data when the trend query changes', () => {
     const wrapper = mount(DashboardTrendChart, {
       props: {

@@ -108,7 +108,8 @@
             </label>
           </div>
         </header>
-        <TrendExplorer :labels="chartLabels" :series="chartSeries" :loading="loadingChart"
+        <TrendExplorer :key="groupMode" :labels="chartLabels" :series="chartSeries" :loading="loadingChart"
+          :initial-view="groupMode === 'model' ? 'area' : 'trend'"
           :title="groupMode === 'model' ? t('dashboard.model') : t('usage.apiKeyFilter')" />
       </section>
 
@@ -123,31 +124,38 @@
         </p>
         <p v-else-if="loadingChart" class="empty">{{ t('common.loading') }}</p>
         <p v-else-if="!modelRows.length" class="empty">{{ t('dashboard.noUsageRecords') }}</p>
-        <table v-else class="model-table">
+        <ModelComposition v-else v-slot="{ active, highlight }" :items="modelSlices">
+        <table class="model-table">
           <thead><tr>
             <th>{{ t('dashboard.model') }}</th>
+            <th v-if="showSparks" class="spark">{{ t('dashboard.overview.trend') }}</th>
             <th>{{ t('dashboard.dailyReport.requests') }}</th>
             <th class="wide">{{ t('dashboard.overview.tokenUsage') }}</th>
             <th>{{ t('dashboard.overview.share') }}</th>
             <th class="wide">{{ t('usage.cost') }}</th>
           </tr></thead>
           <tbody>
-            <tr v-for="row in modelRows" :key="row.model">
+            <tr v-for="(row, index) in modelRows" :key="row.model"
+              :class="{ 'model-active': active === index }"
+              @mouseenter="highlight(index)" @mouseleave="highlight(-1)">
               <td><span class="model-name">
                 <PlatformIcon v-if="row.platform" :platform="row.platform" size="md" :style="{ color: row.color }" />
                 <i v-else :style="{ backgroundColor: row.color }" />
                 <span>{{ row.model }}</span>
               </span></td>
+              <td v-if="showSparks" class="spark">
+                <DashboardSparkline v-if="row.values?.length" :values="row.values" :color="row.color" />
+              </td>
               <td>{{ formatCompactNumber(row.requests) }}</td>
               <td class="wide" :title="row.known ? row.total_tokens.toLocaleString() : ''">{{ row.known ? formatCompactNumber(row.total_tokens) : '' }}</td>
               <td>
-                <span class="share-bar"><span :style="{ width: row.share + '%', background: row.color }" /></span>
                 {{ row.known ? row.share.toFixed(1) + '%' : '' }}
               </td>
               <td class="wide">{{ row.known ? formatSpend(row.actual_cost) : '' }}</td>
             </tr>
           </tbody>
         </table>
+        </ModelComposition>
       </section>
       <section class="dashboard-card dashboard-calendar-card">
         <div v-if="earliestActivity < recentStart || calendarPage" class="calendar-period">
@@ -193,6 +201,8 @@ import DashboardUsageCalendar, {
 } from '@/components/user/dashboard/DashboardUsageCalendar.vue'
 import type { DashboardTrendSeries } from '@/components/user/dashboard/DashboardTrendChart.vue'
 import TrendExplorer from '@/components/user/dashboard/TrendExplorer.vue'
+import DashboardSparkline from '@/components/user/dashboard/DashboardSparkline.vue'
+import ModelComposition from '@/components/charts/ModelComposition.vue'
 import DashboardDailyReportDialog from '@/components/user/dashboard/DashboardDailyReportDialog.vue'
 import { usageAPI, type UserDashboardStats } from '@/api/usage'
 import { paymentAPI } from '@/api/payment'
@@ -342,15 +352,21 @@ const modelPlatform = (model: string) => {
 
 const modelRows = computed(() => {
   const total = modelStats.value.reduce((sum, row) => sum + row.total_tokens, 0)
-  const colors = new Map(chartSeries.value.map(series => [series.label, series.color]))
+  const series = new Map(chartSeries.value.map(item => [item.label, item]))
   return [...modelStats.value].sort((a, b) => b.total_tokens - a.total_tokens).map((row, index) => ({
     ...row,
     known: !row.missing || row.requests !== row.missing,
     share: total ? row.total_tokens * 100 / total : 0,
-    color: colors.get(row.model) ?? MODEL_COLOR_PALETTE[index % MODEL_COLOR_PALETTE.length],
+    color: series.get(row.model)?.color ?? MODEL_COLOR_PALETTE[index % MODEL_COLOR_PALETTE.length],
+    values: series.get(row.model)?.values,
     platform: modelPlatform(row.model)
   }))
 })
+
+const modelSlices = computed(() => modelRows.value.map(row => ({
+  name: row.model, value: row.total_tokens, color: row.color
+})))
+const showSparks = computed(() => groupMode.value === 'model' && chartLabels.value.length > 1)
 
 const metrics = computed<MetricItem[]>(() => {
   const current = dashboardStats.value
@@ -739,15 +755,19 @@ td:first-child { font-family: inherit; font-size: 14px; font-weight: 500; }
 .model-name { overflow-wrap: anywhere; }
 .model-name svg { flex: none; }
 tr:last-child td { border: 0; }
-.share-bar { display: inline-block; width: 82px; height: 4px; background: var(--border); border-radius: 3px; vertical-align: middle; margin-right: 10px; }
-.share-bar span { display: block; height: 100%; border-radius: inherit; }
+.model-active { background:var(--card); }
+.model-table .spark { padding:4px 10px; text-align:center; }
+.spark .dashboard-sparkline { margin:auto; height:24px; }
+@container (max-width: 870px) {
+  .model-table .spark { display:none; }
+}
 .empty { padding: 24px 0; text-align: center; }
 @media (max-width: 840px) {
   .dashboard-metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 23px; }
   .dashboard-metric-card { padding-inline: 14px 5px; }
   .dashboard-metric-card:nth-child(odd) { padding-left: 0; border: none; }
   .dashboard-metric-value { font-size: 20px; margin-top: 6px; }
-  .wide, .share-bar { display: none; }
+  .wide { display: none; }
   th:first-child, td:first-child { width: 48%; }
   td:first-child { font-size: 13px; }
   .dashboard-chart-controls { width: 100%; gap: 5px; }

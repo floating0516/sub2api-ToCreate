@@ -19,7 +19,8 @@ const points = computed(() => {
   if (!props.values.length) return '2,14 82,14'
   const min = Math.min(...props.values)
   const max = Math.max(...props.values)
-  const range = max - min || 1
+  if (min === max) return '2,14 82,14'
+  const range = max - min
   const step = props.values.length > 1 ? 80 / (props.values.length - 1) : 0
   return props.values
     .map((value, index) => {

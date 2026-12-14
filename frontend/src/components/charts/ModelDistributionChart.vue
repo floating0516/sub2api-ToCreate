@@ -99,9 +99,10 @@
     <div v-if="activeView === 'model_distribution' && loading" class="flex h-48 items-center justify-center">
       <LoadingSpinner />
     </div>
-    <div
+    <ModelComposition
       v-else-if="activeView === 'model_distribution' && displayModelStats.length > 0"
-      class="flex flex-col items-center gap-4 sm:flex-row sm:gap-6"
+      v-slot="{ highlight, active, color }"
+      :items="modelSlices" :money="metric === 'actual_cost'"
     >
       <div class="max-h-80 w-full min-w-0 flex-1 overflow-auto">
         <table class="w-full text-xs">
@@ -116,9 +117,11 @@
             </tr>
           </thead>
           <tbody>
-            <template v-for="model in displayModelStats" :key="model.model">
+            <template v-for="(model, index) in displayModelStats" :key="model.model">
               <tr
                 class="border-t border-gray-100 transition-colors dark:border-dark-700"
+                :style="{ backgroundColor: active === index ? 'var(--card)' : undefined }"
+                @mouseenter="highlight(index)" @mouseleave="highlight(-1)"
                 :class="enableBreakdown ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-dark-700/40' : ''"
                 @click="enableBreakdown && toggleBreakdown('model', model.model)"
               >
@@ -130,9 +133,10 @@
                   <span class="inline-flex items-center gap-1">
                     <svg v-if="enableBreakdown && expandedKey === `model-${model.model}`" class="h-3 w-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     <svg v-else-if="enableBreakdown" class="h-3 w-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    <i class="inline-block h-2 w-2 shrink-0 rounded-full" :style="{ backgroundColor: color(index) }" />
                     {{ model.model }}
                   </span>
-                  <ShareBar :value="metric === 'actual_cost' ? model.actual_cost : model.total_tokens" :total="distributionTotal" />
+                  <span class="usage-share block font-mono text-[11px] text-[var(--subtle)]">{{ distributionTotal > 0 ? (100 * modelSlices[index].value / distributionTotal).toFixed(1) + '%' : '-' }}</span>
                 </td>
                 <td class="py-1.5 text-right text-gray-600 dark:text-gray-400">
                   {{ formatNumber(model.requests) }}
@@ -163,7 +167,7 @@
           </tbody>
         </table>
       </div>
-    </div>
+    </ModelComposition>
     <div
       v-else-if="activeView === 'model_distribution'"
       class="flex h-48 items-center justify-center text-sm text-gray-500 dark:text-gray-400"
@@ -242,6 +246,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ShareBar from './ShareBar.vue'
+import ModelComposition from './ModelComposition.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import UserBreakdownSubTable from './UserBreakdownSubTable.vue'
 import type { ModelStat, UserSpendingRankingItem, UserBreakdownItem } from '@/types'
@@ -346,9 +351,11 @@ const displayModelStats = computed(() => {
   return [...sourceStats].sort((a, b) => toFiniteNumber(b[metricKey]) - toFiniteNumber(a[metricKey]))
 })
 
-const distributionTotal = computed(() => displayModelStats.value.reduce(
-  (sum, row) => sum + (props.metric === 'actual_cost' ? row.actual_cost : row.total_tokens), 0
-))
+const modelSlices = computed(() => displayModelStats.value.map(row => ({
+  name: row.model,
+  value: toFiniteNumber(props.metric === 'actual_cost' ? row.actual_cost : row.total_tokens)
+})))
+const distributionTotal = computed(() => modelSlices.value.reduce((sum, row) => sum + row.value, 0))
 
 const otherRankingItem = computed<RankingDisplayItem | null>(() => {
   if (!props.rankingItems?.length) return null
