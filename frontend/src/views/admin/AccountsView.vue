@@ -2873,7 +2873,7 @@ onUnmounted(() => {
   max-width: 100%;
 }
 .account-focus .table-wrapper .account-platform > div:first-child > span:nth-child(2) > svg { display: none; }
-.account-focus .account-status { flex-direction: column; align-items: start; gap: 2px; }
+.account-focus .account-status { flex-direction: column; align-items: start; gap: 2px; min-height: 38px; justify-content: center; }
 .account-focus .mobile-row .account-status { align-items: end; }
 .account-focus .table-wrapper .account-status > div { flex-wrap: wrap; gap: 3px; }
 .account-focus .table-wrapper .account-status .badge { white-space: normal; text-align: center; padding: 1px 5px; }
@@ -2945,7 +2945,7 @@ onUnmounted(() => {
   .account-focus .table-wrapper .account-col-platform_type > div { flex-flow: row wrap; align-items: center; gap: 2px 6px; }
   .account-focus .table-wrapper :is(thead tr, tr[data-row-id]) { border-block: 0; border-bottom: 1px solid var(--border); }
   .account-focus .table-wrapper tbody { border-top: 0; }
-  .account-focus .table-wrapper thead { background: var(--card); }
+  .account-focus .table-wrapper thead tr { background: var(--card); }
   .account-focus .account-col-select { grid-area: select; }
   .account-focus .account-col-name { grid-area: name; }
   .account-focus .account-col-platform_type { grid-area: platform; }

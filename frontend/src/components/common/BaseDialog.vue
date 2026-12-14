@@ -46,6 +46,8 @@
 <script lang="ts">
 let dialogIdCounter = 0
 const openDialogs = new Set<string>()
+// A nested dialog can close before the parent's listener sees the same keydown.
+const handledEscapes = new WeakSet<KeyboardEvent>()
 </script>
 
 <script setup lang="ts">
@@ -113,7 +115,8 @@ const handleClose = () => {
 }
 
 const handleEscape = (event: KeyboardEvent) => {
-  if (props.show && props.closeOnEscape && event.key === 'Escape' && [...openDialogs].pop() === dialogId) {
+  if (props.show && props.closeOnEscape && event.key === 'Escape' && !handledEscapes.has(event) && [...openDialogs].pop() === dialogId) {
+    handledEscapes.add(event)
     emit('close')
   }
 }

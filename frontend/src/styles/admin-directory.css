@@ -1,6 +1,6 @@
 /* Keep the sortable headers and body on the same tracks as the sidebar resizes. */
 .dense-list .table-scroll-container { container: directory / inline-size; }
-.dense-list .table-wrapper table { min-width: 0; table-layout: fixed; }
+.dense-list .table-scroll-container .table-wrapper table { min-width: 0; table-layout: fixed; }
 .dense-list .table-wrapper tr :is(th, td) {
   padding: 7px 6px;
   min-width: 0;
