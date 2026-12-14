@@ -113,6 +113,33 @@ const cnUsageCellStubs = {
 }
 
 describe('AccountUsageCell', () => {
+  it('opens compact window stats outside the row without refetching', async () => {
+    getUsage.mockResolvedValue({
+      five_hour: { utilization: 100, window_stats: { requests: 20, tokens: 301, cost: 12.34, user_cost: 2.31 } },
+      seven_day: { utilization: 25 }
+    })
+    const wrapper = mount(AccountUsageCell, {
+      props: { account: makeAccount({ id: 9746, platform: 'openai' }), compact: true },
+      global: { stubs: { OpenAIQuotaResetCell: true } }
+    })
+    try {
+      await flushPromises()
+      const calls = getUsage.mock.calls.length
+      await wrapper.get('.usage-details-toggle').trigger('click')
+      expect(wrapper.text()).toContain('100%')
+      expect(wrapper.text()).not.toContain('$12.34')
+      const panel = document.querySelector<HTMLElement>('.usage-detail')
+      expect(panel?.textContent).toContain('$12.34')
+      expect(panel?.textContent).toContain('$2.31')
+      expect(getUsage.mock.calls.length).toBe(calls)
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      await flushPromises()
+      expect(panel?.closest<HTMLElement>('[role="dialog"]')?.style.display).toBe('none')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('shows small nonzero Antigravity quota usage', async () => {
     getUsage.mockResolvedValue({
       antigravity_quota: {

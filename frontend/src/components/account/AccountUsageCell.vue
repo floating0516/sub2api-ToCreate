@@ -46,7 +46,7 @@
           label="5h"
           :utilization="usageInfo.five_hour.utilization"
           :resets-at="usageInfo.five_hour.resets_at"
-          :window-stats="showUsageDetails ? usageInfo.five_hour.window_stats : null"
+          :window-stats="!compact ? usageInfo.five_hour.window_stats : null"
           :estimated-total-cost="estimateWindowTotalCost(usageInfo.five_hour)"
           color="indigo"
         />
@@ -57,7 +57,7 @@
           label="7d"
           :utilization="usageInfo.seven_day.utilization"
           :resets-at="usageInfo.seven_day.resets_at"
-          :window-stats="showUsageDetails ? usageInfo.seven_day.window_stats : null"
+          :window-stats="!compact ? usageInfo.seven_day.window_stats : null"
           :estimated-total-cost="estimateWindowTotalCost(usageInfo.seven_day)"
           color="emerald"
         />
@@ -91,38 +91,47 @@
         while usage is still loading survives the usage response. The local query
         button shares its row once usage data exists.
       -->
-      <ClaudeResetCreditsCell v-show="showUsageDetails" :account="account" class="mt-1" @redeemed="loadActiveUsage">
-        <template v-if="usageInfo" #pre-actions>
-          <span
-            v-if="usageInfo.source === 'passive'"
-            class="text-[9px] text-gray-400 dark:text-gray-500 italic"
-          >
-            {{ t('admin.accounts.usageWindow.passiveSampled') }}
-          </span>
-          <button
-            type="button"
-            class="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-            :disabled="activeQueryLoading || loading"
-            @click="loadActiveUsage"
-          >
-            <svg
-              class="h-2.5 w-2.5"
-              :class="{ 'animate-spin': activeQueryLoading || loading }"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+      <AccountUsageDetails
+        :key="account.id"
+        :account="account"
+        :compact="compact"
+        :usage="usageInfo"
+        :five-hour-estimate="estimateWindowTotalCost(usageInfo?.five_hour)"
+        :seven-day-estimate="estimateWindowTotalCost(usageInfo?.seven_day)"
+      >
+        <ClaudeResetCreditsCell :account="account" class="mt-1" @redeemed="loadActiveUsage">
+          <template v-if="usageInfo" #pre-actions>
+            <span
+              v-if="usageInfo.source === 'passive'"
+              class="text-[9px] text-gray-400 dark:text-gray-500 italic"
             >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-              />
-            </svg>
-            {{ t('admin.accounts.usageWindow.activeQuery') }}
-          </button>
-        </template>
-      </ClaudeResetCreditsCell>
+              {{ t('admin.accounts.usageWindow.passiveSampled') }}
+            </span>
+            <button
+              type="button"
+              class="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              :disabled="activeQueryLoading || loading"
+              @click="loadActiveUsage"
+            >
+              <svg
+                class="h-2.5 w-2.5"
+                :class="{ 'animate-spin': activeQueryLoading || loading }"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
+              </svg>
+              {{ t('admin.accounts.usageWindow.activeQuery') }}
+            </button>
+          </template>
+        </ClaudeResetCreditsCell>
+      </AccountUsageDetails>
     </template>
 
     <!-- OpenAI OAuth accounts: single source from /usage API -->
@@ -143,7 +152,7 @@
           :utilization="usageInfo.five_hour.utilization"
           :utilization-unknown="usageInfo.five_hour.utilization_unknown"
           :resets-at="usageInfo.five_hour.resets_at"
-          :window-stats="showUsageDetails ? usageInfo.five_hour.window_stats : null"
+          :window-stats="!compact ? usageInfo.five_hour.window_stats : null"
           :show-now-when-idle="true"
           color="indigo"
         />
@@ -153,12 +162,33 @@
           :utilization="usageInfo.seven_day.utilization"
           :utilization-unknown="usageInfo.seven_day.utilization_unknown"
           :resets-at="usageInfo.seven_day.resets_at"
-          :window-stats="showUsageDetails ? usageInfo.seven_day.window_stats : null"
+          :window-stats="!compact ? usageInfo.seven_day.window_stats : null"
           :estimated-total-cost="openAISevenDayEstimatedTotalCost"
           :show-now-when-idle="true"
           color="emerald"
         />
-        <div v-if="showUsageDetails && hasOpenAIQuotaObservation" class="text-[10px] text-gray-500 dark:text-gray-400">
+      </div>
+      <div v-else-if="loading" class="space-y-1.5">
+        <div class="flex items-center gap-1">
+          <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
+          <div class="h-1.5 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
+          <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
+        </div>
+        <div class="flex items-center gap-1">
+          <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
+          <div class="h-1.5 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
+          <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
+        </div>
+      </div>
+      <div v-else class="text-xs text-gray-400">-</div>
+      <AccountUsageDetails
+        :key="account.id"
+        :account="account"
+        :compact="compact"
+        :usage="usageInfo"
+        :seven-day-estimate="openAISevenDayEstimatedTotalCost"
+      >
+        <div v-if="hasOpenAIQuotaObservation" class="quota-observation text-[10px] text-gray-500 dark:text-gray-400">
           {{ t('admin.accounts.usageWindow.quotaObservedAt') }}
           <time v-if="usageInfo?.updated_at" :datetime="usageInfo.updated_at">
             {{ formatDateTime(usageInfo.updated_at) }}
@@ -170,8 +200,8 @@
           refresh button is rendered via the pre-actions slot so the user sees a
           single row of related buttons instead of two stacked rows.
         -->
-        <OpenAIQuotaResetCell v-show="showUsageDetails" :account="account" @account-updated="handleQuotaResetAccountUpdated">
-          <template #pre-actions>
+        <OpenAIQuotaResetCell :account="account" @account-updated="handleQuotaResetAccountUpdated">
+          <template v-if="hasOpenAIUsageFallback" #pre-actions>
             <button
               type="button"
               class="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
@@ -196,28 +226,7 @@
             </button>
           </template>
         </OpenAIQuotaResetCell>
-      </div>
-      <div v-else-if="loading" class="space-y-1.5">
-        <div class="flex items-center gap-1">
-          <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-          <div class="h-1.5 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
-          <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-        </div>
-        <div class="flex items-center gap-1">
-          <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-          <div class="h-1.5 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
-          <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-        </div>
-      </div>
-      <div v-else>
-        <div class="text-xs text-gray-400">-</div>
-        <!-- Always allow on-demand upstream quota query, even before local data exists. -->
-        <OpenAIQuotaResetCell
-          :account="account"
-          class="mt-1"
-          @account-updated="handleQuotaResetAccountUpdated"
-        />
-      </div>
+      </AccountUsageDetails>
     </template>
 
     <!-- Antigravity OAuth accounts: fetch usage from API -->
@@ -678,16 +687,6 @@
     <template v-else>
       <div class="text-xs text-gray-400">-</div>
     </template>
-    <button
-      v-if="canExpandUsage"
-      type="button"
-      class="usage-details-toggle mt-1 inline-flex items-center gap-1 rounded text-[11px] text-[var(--subtle)] hover:text-[var(--fg)]"
-      :aria-expanded="expanded"
-      @click="expanded = !expanded"
-    >
-      <Icon :name="expanded ? 'chevronUp' : 'chevronDown'" size="xs" />
-      {{ t(expanded ? 'common.collapse' : 'common.expand') }}
-    </button>
   </div>
 
   <!-- Non-OAuth/Setup-Token accounts -->
@@ -783,7 +782,7 @@ import { enqueueUsageRequest } from '@/utils/usageLoadQueue'
 import { formatCompactNumber, formatDateTime } from '@/utils/format'
 import { isOfficialGeminiBaseUrl } from '@/utils/geminiExplicitCache'
 import { supportsAccountQuota } from '@/utils/accountQuota'
-import Icon from '@/components/icons/Icon.vue'
+import AccountUsageDetails from './AccountUsageDetails.vue'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import UsageProgressBar from './UsageProgressBar.vue'
 import AccountQuotaInfo from './AccountQuotaInfo.vue'
@@ -927,13 +926,6 @@ const hasOpenAIUsageFallback = computed(() => {
   if (props.account.platform !== 'openai' || props.account.type !== 'oauth') return false
   return !!usageInfo.value?.five_hour || !!usageInfo.value?.seven_day
 })
-
-const expanded = ref(false)
-const canExpandUsage = computed(() => props.compact && (
-  hasOpenAIUsageFallback.value ||
-  (props.account.platform === 'anthropic' && (usageInfo.value?.five_hour || usageInfo.value?.seven_day))
-))
-const showUsageDetails = computed(() => !canExpandUsage.value || expanded.value)
 
 const hasOpenAIQuotaObservation = computed(() => {
   const windows = [usageInfo.value?.five_hour, usageInfo.value?.seven_day]

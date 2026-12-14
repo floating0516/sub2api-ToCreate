@@ -34,6 +34,12 @@
             <small>{{ formatTokens(stats.tpm) }} TPM</small>
           </div>
           <div>
+            <dt>{{ t('admin.dashboard.concurrencyNow') }}</dt>
+            <dd>{{ concurrency ? formatNumber(concurrency.active) : '—' }}</dd>
+            <small v-if="concurrency">{{ t('admin.dashboard.queuedNow') }} {{ formatNumber(concurrency.waiting) }}</small>
+            <small v-else>{{ t(monitoringDisabled ? 'admin.dashboard.monitoringOff' : concurrencyLoading ? 'common.loading' : 'admin.dashboard.noSample') }}</small>
+          </div>
+          <div>
             <dt>{{ t('admin.dashboard.avgResponse') }}</dt>
             <dd>{{ formatDuration(stats.average_duration_ms) }}</dd>
             <small>{{ t('admin.dashboard.activeUsers') }} {{ stats.active_users }}</small>
@@ -142,7 +148,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
+import { useAdminSettingsStore } from '@/stores/adminSettings'
+import { getConcurrencyStats } from '@/api/admin/ops'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
@@ -196,6 +205,36 @@ const appStore = useAppStore()
 const router = useRouter()
 const { canUseBatchImage, refreshBatchImageAccess } = useBatchImageAccess()
 const stats = ref<DashboardStats | null>(null)
+const settings = useAdminSettingsStore()
+const visibility = useDocumentVisibility()
+const monitoringDisabled = computed(() => !settings.opsMonitoringEnabled || !settings.opsRealtimeMonitoringEnabled)
+const concurrency = ref<{ active: number; waiting: number } | null>(null)
+const concurrencyLoading = ref(false)
+
+async function refreshConcurrency() {
+  if (visibility.value !== 'visible' || monitoringDisabled.value || concurrencyLoading.value) return
+  concurrencyLoading.value = true
+  try {
+    const sample = await getConcurrencyStats()
+    // Accounts can belong to several groups, but only one platform.
+    concurrency.value = sample.enabled && !monitoringDisabled.value
+      ? Object.values(sample.platform).reduce((total, platform) => ({
+          active: total.active + platform.current_in_use,
+          waiting: total.waiting + platform.waiting_in_queue
+        }), { active: 0, waiting: 0 })
+      : null
+  } catch {
+    concurrency.value = null
+  } finally {
+    concurrencyLoading.value = false
+  }
+}
+
+useIntervalFn(refreshConcurrency, 10_000)
+watch([visibility, monitoringDisabled], () => {
+  concurrency.value = null
+  void refreshConcurrency()
+})
 const loading = ref(false)
 const chartsLoading = ref(false)
 const userTrendLoading = ref(false)
@@ -554,6 +593,7 @@ const loadUserSpendingRanking = async () => {
 }
 
 const loadDashboardStats = async () => {
+  void refreshConcurrency()
   await Promise.all([
     loadDashboardSnapshot(true),
     loadUsersTrend(),
@@ -579,7 +619,7 @@ onMounted(() => {
 .admin-overview { font-variant-numeric: tabular-nums; }
 .overview-kpis, .overview-breakdown {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 18px;
   padding-block: 22px;
   border-bottom: 1px solid var(--border);
@@ -599,10 +639,17 @@ onMounted(() => {
 .overview-charts tr > :first-child { padding-left: 0; }
 .overview-secondary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .overview-charts :deep(.card) { border: 0; padding-inline: 0; box-shadow: none; min-width: 0; }
-@media (max-width: 900px) {
-  .overview-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) {
   .overview-kpis dd { font-size: 22px; }
+}
+@media (max-width: 900px) {
+  .overview-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .overview-breakdown, .overview-secondary { grid-template-columns: minmax(0, 1fr); }
   .overview-breakdown div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+}
+@media (max-width: 540px) {
+  .overview-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-kpis > :last-child { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; }
+  .overview-kpis > :last-child small { margin-left: auto; }
 }
 </style>

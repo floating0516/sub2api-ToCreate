@@ -1,6 +1,6 @@
 <template>
   <AppLayout>
-    <TablePageLayout :title="t('admin.users.title')">
+    <TablePageLayout class="dense-list user-list" :class="{ 'user-standard': standardColumns }" :title="t('admin.users.title')">
       <template #actions>
         <div class="flex flex-wrap items-center justify-end gap-2">
           <!-- Mobile: Secondary buttons (icon only) -->
@@ -290,20 +290,15 @@
           @update:selected-keys="handleSelectedKeysUpdate"
         >
           <template #cell-email="{ value }">
-            <div class="flex items-center gap-2">
-              <div
-                class="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 dark:bg-primary-900/30"
-              >
-                <span class="text-sm font-medium text-primary-700 dark:text-primary-300">
-                  {{ value.charAt(0).toUpperCase() }}
-                </span>
-              </div>
-              <span class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
-            </div>
+            <span class="block max-w-full truncate font-medium" :title="value">{{ value }}</span>
+          </template>
+
+          <template #cell-id="{ value }">
+            <span class="text-xs text-[var(--subtle)]">#{{ value }}</span>
           </template>
 
           <template #cell-username="{ value }">
-            <span class="text-sm text-gray-700 dark:text-gray-300">{{ value || '-' }}</span>
+            <span class="block truncate text-xs text-[var(--subtle)]" :title="value">{{ value || '-' }}</span>
           </template>
 
           <template #cell-notes="{ value }">
@@ -432,7 +427,7 @@
           </template>
 
           <template #cell-balance="{ value, row }">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-x-1">
               <div class="group relative">
                 <button
                   class="font-medium text-gray-900 underline decoration-dashed decoration-gray-300 underline-offset-4 transition-colors hover:text-primary-600 dark:text-white dark:decoration-dark-500 dark:hover:text-primary-400"
@@ -553,21 +548,14 @@
               {{ t('common.tryAgain') }}
             </button>
             <span v-else-if="insightsState === 'loading'" class="text-xs text-gray-400" role="status">{{ t('common.loading') }}</span>
-            <div v-else class="min-w-[190px] space-y-1.5">
-              <div class="flex items-center gap-2 text-xs">
-                <span class="rounded-md bg-primary-50 px-2 py-0.5 font-medium text-primary-700 dark:bg-primary-900/25 dark:text-primary-300">
-                  {{ t('admin.users.today') }} {{ formatRequestCount(getUsageSummary(row).today_requests) }}
-                </span>
-                <span class="text-gray-500 dark:text-dark-400">
-                  {{ t('admin.users.last7d') }} {{ formatRequestCount(getUsageSummary(row).requests_7d) }}
-                </span>
-                <span class="text-gray-500 dark:text-dark-400">
-                  {{ t('admin.users.last30d') }} {{ formatRequestCount(getUsageSummary(row).requests_30d) }}
-                </span>
+            <div v-else class="grid gap-0.5 text-xs text-[var(--subtle)]">
+              <div class="flex flex-wrap gap-x-2">
+                <span class="font-medium text-[var(--fg)]">{{ t('admin.users.today') }} {{ formatCompactNumber(getUsageSummary(row).today_requests) }}</span>
+                <span>{{ t('admin.users.last7d') }} {{ formatCompactNumber(getUsageSummary(row).requests_7d) }}</span>
+                <span>{{ t('admin.users.last30d') }} {{ formatCompactNumber(getUsageSummary(row).requests_30d) }}</span>
               </div>
-              <div class="flex items-center gap-2 text-[11px] text-gray-500 dark:text-dark-400">
-                <span>{{ t('admin.users.tokens30d') }} {{ formatTokenCount(getUsageSummary(row).tokens_30d) }}</span>
-                <span class="h-1 w-1 rounded-full bg-gray-300 dark:bg-dark-600"></span>
+              <div class="flex flex-wrap gap-x-2">
+                <span :title="formatTokenCount(getUsageSummary(row).tokens_30d)">{{ t('admin.users.tokens30d') }} {{ formatCompactNumber(getUsageSummary(row).tokens_30d) }}</span>
                 <span>{{ t('admin.users.cost30d') }} {{ formatUsageCost(getUsageSummary(row).actual_cost_30d) }}</span>
               </div>
             </div>
@@ -580,15 +568,15 @@
             <span v-else-if="insightsState === 'loading'" class="text-xs text-gray-400" role="status">{{ t('common.loading') }}</span>
             <div
               v-else-if="getModelPreferences(row).length > 0"
-              class="flex max-w-[280px] flex-wrap gap-1.5"
+              class="grid max-w-[260px] gap-0.5"
             >
               <span
                 v-for="pref in getModelPreferences(row)"
                 :key="pref.model"
-                class="inline-flex min-w-0 items-center gap-1 rounded-md border border-gray-200 bg-gray-50 px-2 py-1 text-xs text-gray-700 dark:border-dark-600 dark:bg-dark-800 dark:text-dark-200"
+                class="flex min-w-0 items-center justify-between gap-1 text-xs"
                 :title="getModelPreferenceTitle(pref)"
               >
-                <span class="max-w-[130px] truncate font-medium">{{ formatModelName(pref.model) }}</span>
+                <span class="truncate font-medium">{{ formatModelName(pref.model) }}</span>
                 <span class="text-gray-500 dark:text-dark-400">{{ formatPercent(pref.share) }}</span>
               </span>
             </div>
@@ -641,65 +629,62 @@
           </template>
 
           <template #cell-created_at="{ value }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">{{ formatDateTime(value) }}</span>
+            <time v-if="value" class="text-xs text-[var(--subtle)]" :datetime="value" :title="formatDateTime(value)">
+              {{ formatDateTimeToMinute(value) }}
+            </time>
+            <span v-else>-</span>
           </template>
 
           <template #cell-last_used_at="{ value }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">
-              {{ value ? formatDateTime(value) : '-' }}
-            </span>
+            <time v-if="value" class="text-xs text-[var(--subtle)]" :datetime="value" :title="formatDateTime(value)">
+              {{ formatDateTimeToMinute(value) }}
+            </time>
+            <span v-else>-</span>
           </template>
 
           <template #cell-last_active_at="{ value }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">
-              {{ value ? formatDateTime(value) : '-' }}
-            </span>
+            <time v-if="value" class="text-xs text-[var(--subtle)]" :datetime="value" :title="formatDateTime(value)">
+              {{ formatDateTimeToMinute(value) }}
+            </time>
+            <span v-else>-</span>
           </template>
 
           <template #cell-actions="{ row }">
-            <div class="flex items-center gap-1">
+            <div class="row-tools">
               <!-- Edit Button -->
               <button
+                :title="t('common.edit')"
                 @click.stop="handleEdit(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
               >
                 <Icon name="edit" size="sm" />
-                <span class="text-xs">{{ t('common.edit') }}</span>
               </button>
 
               <!-- Details Button -->
               <button
+                :title="t('admin.users.details')"
                 @click.stop="handleUserDetails(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
               >
                 <Icon name="chartBar" size="sm" />
-                <span class="text-xs">{{ t('admin.users.details') }}</span>
               </button>
 
               <!-- Toggle Status Button (not for admin) -->
               <button
                 v-if="row.role !== 'admin'"
+                :title="row.status === 'active' ? t('admin.users.disable') : t('admin.users.enable')"
                 @click.stop="handleToggleStatus(row)"
-                :class="[
-                  'flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors',
-                  row.status === 'active'
-                    ? 'hover:bg-orange-50 hover:text-orange-600 dark:hover:bg-orange-900/20 dark:hover:text-orange-400'
-                    : 'hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-900/20 dark:hover:text-green-400'
-                ]"
               >
                 <Icon v-if="row.status === 'active'" name="ban" size="sm" />
                 <Icon v-else name="checkCircle" size="sm" />
-                <span class="text-xs">{{ row.status === 'active' ? t('admin.users.disable') : t('admin.users.enable') }}</span>
               </button>
 
               <!-- More Actions Menu Trigger -->
               <button
+                :title="t('common.more')"
                 @click.stop="openActionMenu(row, $event)"
-                class="action-menu-trigger flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-dark-700 dark:hover:text-white"
+                class="action-menu-trigger"
                 :class="{ 'bg-gray-100 text-gray-900 dark:bg-dark-700 dark:text-white': activeMenuId === row.id }"
               >
                 <Icon name="more" size="sm" />
-                <span class="text-xs">{{ t('common.more') }}</span>
               </button>
             </div>
           </template>
@@ -1028,7 +1013,7 @@ import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
 import { getPersistedPageSize } from '@/composables/usePersistedPageSize'
 import { useTableSelection } from '@/composables/useTableSelection'
-import { formatCurrency, formatDateTime, formatNumber } from '@/utils/format'
+import { formatCompactNumber, formatCurrency, formatDateTimeToMinute, formatDateTime, formatNumber } from '@/utils/format'
 import Icon from '@/components/icons/Icon.vue'
 
 const { t } = useI18n()
@@ -1269,8 +1254,13 @@ const hasVisibleAttributeColumns = computed(() =>
 const columns = computed<Column[]>(() =>
   allColumns.value.filter(col =>
     col.key === 'email' || col.key === 'actions' || !hiddenColumns.has(col.key)
-  )
+  ).map(col => ({ ...col, class: 'field-' + col.key }))
 )
+
+// Additional platform and custom attribute columns retain the scrollable table layout.
+const standardColumns = computed(() => columns.value.every(col =>
+  !DEFAULT_HIDDEN_COLUMNS.includes(col.key) && !col.key.startsWith('attr_')
+))
 
 const users = ref<AdminUser[]>([])
 const loading = ref(false)

@@ -11,7 +11,7 @@
       owns that real estate. This cell queries Codex points and reset credits,
       and lets the operator consume a reset credit if needed.
     -->
-    <div class="flex flex-wrap items-center gap-1.5">
+    <div class="quota-action-row flex flex-wrap items-center gap-1.5">
       <slot name="pre-actions" />
 
       <button

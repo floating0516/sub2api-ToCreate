@@ -23,6 +23,7 @@
 import '@/styles/onboarding.css'
 import '@/styles/workspace.css'
 import '@/styles/admin-workspace.css'
+import '@/styles/admin-directory.css'
 import { computed, onMounted } from 'vue'
 import { useAppStore } from '@/stores'
 import { useAuthStore } from '@/stores/auth'

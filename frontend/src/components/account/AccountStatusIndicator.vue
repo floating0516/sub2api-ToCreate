@@ -1,7 +1,17 @@
 <template>
   <div class="flex items-center gap-2">
     <!-- Rate Limit Display (429) - Two-line layout -->
-    <div v-if="isRateLimited" class="flex flex-col items-center gap-1">
+    <div
+      v-if="compact && isRateLimited"
+      class="flex flex-col items-start gap-0.5 whitespace-nowrap tabular-nums"
+      :title="t('admin.accounts.status.rateLimitedUntil', { time: formatDateTime(account.rate_limit_reset_at) })"
+    >
+      <span class="badge badge-warning text-xs">{{ t('admin.accounts.status.rateLimited') }}</span>
+      <span class="text-[11px] leading-4 text-[var(--subtle)]" :aria-label="rateLimitResumeText">
+        {{ rateLimitCountdown }}
+      </span>
+    </div>
+    <div v-else-if="isRateLimited" class="flex flex-col items-center gap-1">
       <span class="badge text-xs badge-warning">{{ t('admin.accounts.status.rateLimited') }}</span>
       <span class="text-[11px] text-gray-400 dark:text-gray-500">{{ rateLimitResumeText }}</span>
     </div>
@@ -62,7 +72,7 @@
     </div>
 
     <!-- Rate Limit Indicator (429) -->
-    <div v-if="isRateLimited" class="group relative">
+    <div v-if="isRateLimited && !compact" class="group relative">
       <span
         class="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
       >
@@ -169,6 +179,7 @@ const { t } = useI18n()
 
 const props = defineProps<{
   account: Account
+  compact?: boolean
 }>()
 
 const emit = defineEmits<{

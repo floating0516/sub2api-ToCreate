@@ -321,7 +321,7 @@
           </template>
           <template #cell-status="{ row }">
             <div class="account-status flex items-center gap-1.5" :title="focusedView ? upstreamErrorTitle(row.id) : undefined">
-              <AccountStatusIndicator :account="row" @show-temp-unsched="handleShowTempUnsched" />
+              <AccountStatusIndicator :account="row" :compact="focusedView" @show-temp-unsched="handleShowTempUnsched" />
               <span
                 v-if="focusedView && todayStatsByAccountId[row.id]?.upstream_errors"
                 class="text-[11px] leading-4 tabular-nums text-[var(--danger)]"
@@ -2876,7 +2876,13 @@ onUnmounted(() => {
 .account-focus .account-status { flex-direction: column; align-items: start; gap: 2px; }
 .account-focus .mobile-row .account-status { align-items: end; }
 .account-focus .table-wrapper .account-status > div { flex-wrap: wrap; gap: 3px; }
-.account-focus .table-wrapper .account-status .badge { white-space: normal; text-align: center; }
+.account-focus .table-wrapper .account-status .badge { white-space: normal; text-align: center; padding: 1px 5px; }
+.account-focus .table-wrapper .account-status [data-testid=today-upstream-errors] {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .account-focus .table-wrapper [data-testid=account-priority-cell] { max-width: 100%; }
 .account-focus .table-wrapper [data-testid=account-priority-cell] > button { min-width: 0; }
 .account-focus .table-wrapper [data-testid=account-priority-value] { flex: none; }
@@ -2898,6 +2904,9 @@ onUnmounted(() => {
 .account-focus .usage-window-stats, .account-focus .usage-window-meter { flex-wrap: wrap; gap: 3px; }
 .account-focus .usage-window-stats > span { padding-inline: 3px; }
 .account-focus .table-wrapper .usage-window-meter { line-height: 16px; }
+.account-focus .usage-meters .usage-window-meter { flex-wrap: nowrap; white-space: nowrap; }
+.account-focus .usage-meters .usage-window-meter > div { flex-shrink: 1; min-width: 10px; }
+.account-focus .usage-meters .usage-window-meter > span:nth-child(3) { width: 34px; }
 .account-focus .table-wrapper .usage-window-meter > span:first-child { padding-block: 0; }
 .account-focus .table-wrapper .usage-meters > :not(:first-child) { margin-top: 2px; }
 .account-focus .table-wrapper .usage-details-toggle { display: flex; margin-top: 1px; line-height: 16px; }
@@ -2915,7 +2924,7 @@ onUnmounted(() => {
   .account-focus .table-wrapper .row-tools button { height: 25px; }
   .account-focus .usage-window-meter > span:first-child { min-width: 24px; }
   .account-focus .usage-window-meter > div { width: 24px; }
-  .account-focus .usage-window-meter > span:nth-child(3) { width: 26px; }
+  .account-focus .usage-window-meter > span:nth-child(3) { width: 34px; }
 }
 
 /* Use the same grid tracks for the sortable header and every row on small laptops. */

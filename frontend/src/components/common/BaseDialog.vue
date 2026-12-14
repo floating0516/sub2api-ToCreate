@@ -2,7 +2,8 @@
   <Teleport to="body">
     <Transition name="modal">
       <div
-        v-if="show"
+        v-if="show || keepMounted"
+        v-show="!keepMounted || show"
         class="modal-overlay"
         :style="zIndexStyle"
         :aria-labelledby="dialogId"
@@ -63,6 +64,7 @@ type DialogWidth = 'narrow' | 'normal' | 'wide' | 'extra-wide' | 'full'
 
 interface Props {
   show: boolean
+  keepMounted?: boolean
   title: string
   width?: DialogWidth
   closeOnEscape?: boolean

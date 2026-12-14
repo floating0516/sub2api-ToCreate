@@ -532,6 +532,10 @@ export default {
         }
       },
       usageWindow: {
+        details: '详情',
+        detailTitle: '用量详情',
+        quotaActions: '额度与操作',
+        resetIn: '重置时间',
         statsTitle: '5小时窗口用量统计',
         statsTitleDaily: '每日用量统计',
         geminiProDaily: 'Pro',
