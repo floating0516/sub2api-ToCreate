@@ -1,5 +1,27 @@
 export default {
     ops: {
+      workspace: {
+        summary: 'Overview',
+        errors: 'Errors',
+        alerts: 'Alerts',
+        logs: 'Logs',
+        allPlatforms: 'All platforms',
+        allGroups: 'All groups',
+        updated: 'Updated',
+        resources: 'Resources',
+        latency: 'Latency percentiles',
+        duration: 'Duration',
+        firstToken: 'First token',
+        limited: 'Business limits',
+        requestRate: 'Request errors',
+        upstreamRate: 'Upstream errors',
+        traffic: 'Live traffic',
+        leave: 'Exit fullscreen',
+        disabled: 'Live monitoring disabled',
+        invalidRange: 'End time must be after start time',
+        unavailable: 'Metrics unavailable',
+        rangeAverage: 'Range average'
+      },
       title: 'Ops Monitoring',
       description: 'Operational monitoring and troubleshooting',
       // Dashboard

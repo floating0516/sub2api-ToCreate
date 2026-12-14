@@ -1,5 +1,27 @@
 export default {
     ops: {
+      workspace: {
+        summary: '运行概览',
+        errors: '错误分析',
+        alerts: '告警事件',
+        logs: '系统日志',
+        allPlatforms: '全部平台',
+        allGroups: '全部分组',
+        updated: '更新于',
+        resources: '系统资源',
+        latency: '延迟分位数',
+        duration: '请求时长',
+        firstToken: '首字延迟',
+        limited: '业务限制',
+        requestRate: '请求错误率',
+        upstreamRate: '上游错误率',
+        traffic: '实时流量',
+        leave: '退出全屏',
+        disabled: '实时监控未启用',
+        invalidRange: '结束时间须晚于开始时间',
+        unavailable: '指标暂不可用',
+        rangeAverage: '区间均值'
+      },
       title: '运维监控',
       description: '运维监控与排障',
       // Dashboard

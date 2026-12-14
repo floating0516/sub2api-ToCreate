@@ -1,6 +1,6 @@
 <template>
-  <component :is="isFullscreen ? 'div' : AppLayout" :class="isFullscreen ? 'flex min-h-screen flex-col justify-center bg-gray-50 dark:bg-dark-950' : ''">
-    <div :class="[isFullscreen ? 'p-4 md:p-6' : '', 'space-y-6 pb-12']">
+  <component :is="isFullscreen ? 'div' : AppLayout" :class="isFullscreen ? 'min-h-screen bg-[var(--bg)]' : ''">
+    <div :class="[isFullscreen ? 'p-4 md:p-6' : '', 'ops-workspace pb-8']">
       <div
         v-if="errorMessage"
         class="rounded-2xl bg-red-50 p-4 text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400"
@@ -37,22 +37,18 @@
         @open-alert-rules="showAlertRulesCard = true"
         @enter-fullscreen="enterFullscreen"
         @exit-fullscreen="exitFullscreen"
-      />
-
-      <!-- Row: Concurrency + Throughput -->
-      <div v-if="opsEnabled && !(loading && !hasLoadedOnce)" class="grid grid-cols-1 gap-6 lg:grid-cols-4">
-        <div class="lg:col-span-1 min-h-[360px]">
-          <OpsConcurrencyCard :platform-filter="platform" :group-id-filter="groupId" :refresh-token="dashboardRefreshToken" />
-        </div>
-        <div class="lg:col-span-1 h-[360px]">
-          <OpsSwitchRateTrendChart
-            :points="switchTrend?.points ?? []"
-            :loading="loadingSwitchTrend"
-            :time-range="switchTrendTimeRange"
-            :fullscreen="isFullscreen"
-          />
-        </div>
-        <div class="lg:col-span-2 h-[360px]">
+        :section="section"
+      >
+        <template #navigation>
+          <nav class="ops-nav" :aria-label="t('admin.ops.title')">
+            <button
+              v-for="view in sections" :key="view" type="button"
+              :aria-current="section === view ? 'page' : undefined"
+              @click="section = view"
+            >{{ t('admin.ops.workspace.' + view) }}</button>
+          </nav>
+        </template>
+        <template #throughput>
           <OpsThroughputTrendChart
             :points="throughputTrend?.points ?? []"
             :by-platform="throughputTrend?.by_platform ?? []"
@@ -64,46 +60,48 @@
             @select-group="handleThroughputSelectGroup"
             @open-details="handleOpenRequestDetails"
           />
+        </template>
+        <template #latency>
+          <OpsLatencyChart :duration="overview?.duration" :latency-data="latencyHistogram" :loading="loadingLatency" />
+        </template>
+      </OpsDashboardHeader>
+
+      <template v-if="opsEnabled && hasLoadedOnce">
+        <template v-if="section === 'summary'">
+          <div class="ops-pair">
+            <OpsConcurrencyCard :platform-filter="platform" :group-id-filter="groupId" :refresh-token="dashboardRefreshToken" />
+            <OpsSwitchRateTrendChart
+              :points="switchTrend?.points ?? []"
+              :loading="loadingSwitchTrend"
+              :time-range="switchTrendTimeRange"
+              :fullscreen="isFullscreen"
+            />
+          </div>
+          <OpsOpenAITokenStatsCard
+            v-if="showOpenAITokenStats"
+            :platform-filter="platform"
+            :group-id-filter="groupId"
+            :refresh-token="dashboardRefreshToken"
+          />
+        </template>
+        <div v-else-if="section === 'errors'" class="ops-pair ops-errors">
+          <OpsErrorTrendChart
+            :points="errorTrend?.points ?? []"
+            :loading="loadingErrorTrend"
+            :time-range="timeRange"
+            @open-request-errors="openErrorDetails('request')"
+            @open-upstream-errors="openErrorDetails('upstream')"
+          />
+          <OpsErrorDistributionChart
+            :data="errorDistribution"
+            :loading="loadingErrorDistribution"
+            @open-details="openErrorDetails('request')"
+          />
         </div>
-      </div>
+        <OpsAlertEventsCard v-else-if="section === 'alerts'" />
+        <OpsSystemLogTable v-else :platform-filter="platform" :refresh-token="dashboardRefreshToken" />
+      </template>
 
-      <!-- Row: Visual Analysis (baseline 3-up grid) -->
-      <div v-if="opsEnabled && !(loading && !hasLoadedOnce)" class="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <OpsLatencyChart :duration="overview?.duration" :latency-data="latencyHistogram" :loading="loadingLatency" />
-        <OpsErrorDistributionChart
-          :data="errorDistribution"
-          :loading="loadingErrorDistribution"
-          @open-details="openErrorDetails('request')"
-        />
-        <OpsErrorTrendChart
-          :points="errorTrend?.points ?? []"
-          :loading="loadingErrorTrend"
-          :time-range="timeRange"
-          @open-request-errors="openErrorDetails('request')"
-          @open-upstream-errors="openErrorDetails('upstream')"
-        />
-      </div>
-
-      <!-- Row: Token Stats -->
-      <div v-if="opsEnabled && showOpenAITokenStats && !(loading && !hasLoadedOnce)" class="grid grid-cols-1 gap-6">
-        <OpsOpenAITokenStatsCard
-          :platform-filter="platform"
-          :group-id-filter="groupId"
-          :refresh-token="dashboardRefreshToken"
-        />
-      </div>
-
-      <!-- Alert Events -->
-      <OpsAlertEventsCard v-if="opsEnabled && showAlertEvents && !(loading && !hasLoadedOnce)" />
-
-      <!-- System Logs -->
-      <OpsSystemLogTable
-        v-if="opsEnabled && !(loading && !hasLoadedOnce)"
-        :platform-filter="platform"
-        :refresh-token="dashboardRefreshToken"
-      />
-
-      <!-- Settings Dialog (hidden in fullscreen mode) -->
       <template v-if="!isFullscreen">
         <OpsSettingsDialog :show="showSettingsDialog" @close="showSettingsDialog = false" @saved="onSettingsSaved" />
 
@@ -111,31 +109,34 @@
           <OpsAlertRulesCard />
         </BaseDialog>
 
-        <OpsErrorDetailsModal
-          :show="showErrorDetails"
-          :time-range="timeRange"
-          :custom-start-time="customStartTime"
-          :custom-end-time="customEndTime"
-          :platform="platform"
-          :group-id="groupId"
-          :error-type="errorDetailsType"
-          :resume-state="resumeListState"
-          @update:show="showErrorDetails = $event"
-          @openErrorDetail="openError"
-        />
-
-        <OpsErrorDetailModal v-model:show="showErrorModal" :error-id="selectedErrorId" :error-type="errorDetailsType" :back-to-list="detailReturnTarget !== null" @back="handleBackToList" />
-
-        <OpsRequestDetailsModal
-          v-model="showRequestDetails"
-          :time-range="timeRange"
-          :preset="requestDetailsPreset"
-          :platform="platform"
-          :group-id="groupId"
-          :resume-state="resumeListState"
-          @openErrorDetail="openError"
-        />
       </template>
+
+      <OpsErrorDetailsModal
+        :show="showErrorDetails"
+        :time-range="timeRange"
+        :custom-start-time="customStartTime"
+        :custom-end-time="customEndTime"
+        :platform="platform"
+        :group-id="groupId"
+        :error-type="errorDetailsType"
+        :resume-state="resumeListState"
+        @update:show="showErrorDetails = $event"
+        @openErrorDetail="openError"
+      />
+
+      <OpsErrorDetailModal v-model:show="showErrorModal" :error-id="selectedErrorId" :error-type="errorDetailsType" :back-to-list="detailReturnTarget !== null" @back="handleBackToList" />
+
+      <OpsRequestDetailsModal
+        v-model="showRequestDetails"
+        :time-range="timeRange"
+        :custom-start-time="customStartTime"
+        :custom-end-time="customEndTime"
+        :preset="requestDetailsPreset"
+        :platform="platform"
+        :group-id="groupId"
+        :resume-state="resumeListState"
+        @openErrorDetail="openError"
+      />
     </div>
   </component>
 </template>
@@ -191,7 +192,7 @@ const allowedQueryModes = new Set<QueryMode>(['auto', 'raw', 'preagg'])
 const loading = ref(true)
 const hasLoadedOnce = ref(false)
 const errorMessage = ref('')
-const lastUpdated = ref<Date | null>(new Date())
+const lastUpdated = ref<Date | null>(null)
 
 const timeRange = ref<TimeRange>('1h')
 const platform = ref<string>('')
@@ -205,6 +206,8 @@ const switchTrendWindowMs = switchTrendWindowHours * 60 * 60 * 1000
 
 const QUERY_KEYS = {
   timeRange: 'tr',
+  start: 'start',
+  end: 'end',
   platform: 'platform',
   groupId: 'group_id',
   queryMode: 'mode',
@@ -238,7 +241,7 @@ function enterFullscreen() {
 }
 
 function handleKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && isFullscreen.value) {
+  if (e.key === 'Escape' && isFullscreen.value && !document.querySelector('[role="dialog"]')) {
     exitFullscreen()
   }
 }
@@ -278,9 +281,13 @@ const readQueryNumber = (key: string): number | null => {
 
 const applyRouteQueryToState = () => {
   const nextTimeRange = readQueryString(QUERY_KEYS.timeRange)
-  if (nextTimeRange && allowedTimeRanges.has(nextTimeRange as TimeRange)) {
-    timeRange.value = nextTimeRange as TimeRange
-  }
+  const start = readQueryString(QUERY_KEYS.start)
+  const end = readQueryString(QUERY_KEYS.end)
+  const custom = nextTimeRange === 'custom' && Date.parse(start) < Date.parse(end)
+  customStartTime.value = custom ? start : null
+  customEndTime.value = custom ? end : null
+  timeRange.value = nextTimeRange !== 'custom' && allowedTimeRanges.has(nextTimeRange as TimeRange)
+    ? nextTimeRange as TimeRange : custom ? 'custom' : '1h'
 
   platform.value = readQueryString(QUERY_KEYS.platform) || ''
 
@@ -321,7 +328,12 @@ const buildQueryFromState = () => {
     delete next[k]
   })
 
+  if (isFullscreen.value) next[QUERY_KEYS.fullscreen] = '1'
   if (timeRange.value !== '1h') next[QUERY_KEYS.timeRange] = timeRange.value
+  if (timeRange.value === 'custom') {
+    next[QUERY_KEYS.start] = customStartTime.value
+    next[QUERY_KEYS.end] = customEndTime.value
+  }
   if (platform.value) next[QUERY_KEYS.platform] = platform.value
   if (typeof groupId.value === 'number' && groupId.value > 0) next[QUERY_KEYS.groupId] = String(groupId.value)
   if (queryMode.value !== 'auto') next[QUERY_KEYS.queryMode] = queryMode.value
@@ -393,6 +405,13 @@ applyRouteQueryToState()
 
 // Auto refresh settings
 const showAlertEvents = ref(true)
+const section = ref<'summary' | 'errors' | 'alerts' | 'logs'>('summary')
+const sections = computed(() => showAlertEvents.value
+  ? ['summary', 'errors', 'alerts', 'logs'] as const
+  : ['summary', 'errors', 'logs'] as const)
+watch(showAlertEvents, visible => {
+  if (!visible && section.value === 'alerts') section.value = 'summary'
+})
 const showOpenAITokenStats = ref(false)
 const autoRefreshEnabled = ref(false)
 const autoRefreshIntervalMs = ref(30000) // default 30 seconds
@@ -476,6 +495,10 @@ function openErrorDetails(kind: 'request' | 'upstream') {
 function onTimeRangeChange(v: string | number | boolean | null) {
   if (typeof v !== 'string') return
   if (!allowedTimeRanges.has(v as TimeRange)) return
+  if (v !== 'custom') {
+    customStartTime.value = null
+    customEndTime.value = null
+  }
   timeRange.value = v as TimeRange
 }
 
@@ -744,7 +767,7 @@ async function fetchData() {
     ])
     if (fetchSeq !== dashboardFetchSeq) return
 
-    lastUpdated.value = new Date()
+    lastUpdated.value = overview.value ? new Date() : null
 
     // Trigger child component refreshes using the same cadence as the header.
     dashboardRefreshToken.value += 1
@@ -770,7 +793,7 @@ async function fetchData() {
 }
 
 watch(
-  () => [timeRange.value, platform.value, groupId.value, queryMode.value] as const,
+  () => [timeRange.value, customStartTime.value, customEndTime.value, platform.value, groupId.value, queryMode.value] as const,
   () => {
     if (isApplyingRouteQuery.value) return
     if (opsEnabled.value) {
@@ -785,21 +808,9 @@ watch(
   () => {
     if (isSyncingRouteQuery.value) return
 
-    const prevTimeRange = timeRange.value
-    const prevPlatform = platform.value
-    const prevGroupId = groupId.value
-
     isApplyingRouteQuery.value = true
     applyRouteQueryToState()
     isApplyingRouteQuery.value = false
-
-    const changed =
-      prevTimeRange !== timeRange.value || prevPlatform !== platform.value || prevGroupId !== groupId.value
-    if (changed) {
-      if (opsEnabled.value) {
-        fetchData()
-      }
-    }
   }
 )
 
@@ -863,3 +874,25 @@ watch(showSettingsDialog, async (show) => {
   }
 })
 </script>
+
+<style scoped>
+.ops-workspace { color: var(--fg); min-width: 0; container-type: inline-size; }
+.ops-nav { display: flex; align-items: stretch; gap: 22px; }
+.ops-nav button { color: var(--subtle); padding: 10px 0; font-size: 13px; border-bottom: 2px solid transparent; }
+.ops-nav button:hover, .ops-nav [aria-current] { color: var(--fg); }
+.ops-nav [aria-current] { border-color: var(--accent); font-weight: 600; }
+.ops-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-block: 20px; }
+.ops-errors { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.ops-pair > * { min-width: 0; min-height: 290px; }
+.ops-pair > :first-child { padding-right: 22px; }
+.ops-pair > :last-child { border-left: 1px solid var(--border); padding-left: 22px; }
+@container (max-width: 860px) {
+  .ops-pair { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .ops-pair > :first-child { padding-right: 0; }
+  .ops-pair > :last-child { border-left: 0; border-top: 1px solid var(--border); padding: 18px 0 0; }
+}
+@container (max-width: 480px) {
+  .ops-nav { width: 100%; justify-content: space-between; gap: 4px; }
+  .ops-nav button { font-size: 12px; }
+}
+</style>
