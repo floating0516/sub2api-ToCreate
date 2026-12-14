@@ -433,9 +433,9 @@ function getProgressWidth(used: number | undefined, limit: number | null | undef
 function getProgressBarClass(used: number | undefined, limit: number | null | undefined): string {
   if (!limit || limit === 0) return 'bg-gray-400'
   const percentage = ((used || 0) / limit) * 100
-  if (percentage >= 90) return 'bg-red-500'
-  if (percentage >= 70) return 'bg-orange-500'
-  return 'bg-primary-500'
+  if (percentage >= 90) return 'bg-[var(--danger)]'
+  if (percentage >= 70) return 'bg-[#c89342]'
+  return 'bg-[var(--ok)]'
 }
 
 function formatExpirationDate(expiresAt: string): string {

@@ -94,16 +94,10 @@ export default {
       last5h: 'Last 5 hours',
       cost: 'Cost',
       requests: 'Requests & errors',
-      siteTime: 'Beijing time',
-      prev: 'Previous',
-      next: 'Next',
       filter: 'Filter users',
-      weekTotal: 'Weekly total',
-      selected: 'Selected',
-      all: 'All',
       currency: 'Currency',
-      failure: 'Failure rate',
-      bucketQuota: 'Average quota per interval'
+      weekTotal: 'Weekly tokens',
+      bucketQuota: 'Quota per interval'
     },
     overview: {
       coreMetrics: 'Core metrics',
@@ -145,7 +139,7 @@ export default {
       heatmapGranularity: 'Heatmap granularity',
       dailyHeatmap: 'Daily',
       weeklyHeatmap: 'Weekly',
-      cumulativeHeatmap: 'Range total',
+      cumulativeHeatmap: 'Running total',
       dailyToken: 'Daily Token',
       weeklyToken: 'Weekly Token',
       cumulativeToken: 'Cumulative Token',

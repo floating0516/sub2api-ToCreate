@@ -107,8 +107,8 @@
           <div v-if="loading" class="dashboard-calendar-loading">
             <LoadingSpinner size="md" />
           </div>
-          <div v-if="activityMode === 'weekly'" class="week-plot">
-            <div v-for="week in weekBars" :key="week.day" class="week-column" tabindex="0"
+          <div v-if="activityMode === 'weekly'" class="week-plot" role="group" :aria-label="t('dashboard.charts.weekTotal')">
+            <div v-for="week in weekBars" :key="week.day" class="week-column" :class="{ 'align-right': week.right }" tabindex="0"
               :aria-label="week.label" :data-label="week.label">
               <i :style="{ height: week.height + '%' }" />
               <span v-if="week.tick">{{ week.tick }}</span>
@@ -334,6 +334,7 @@ const visibleHeatmapEntries = computed(() => heatmapEntries.value.filter(([day])
   day >= visibleCalendarStartDate.value && day <= visibleCalendarEndDate.value
 )))
 
+
 const weekBars = computed(() => {
   const first = startOfWeek(parseDay(visibleCalendarStartDate.value))
   const last = parseDay(visibleCalendarEndDate.value)
@@ -341,12 +342,12 @@ const weekBars = computed(() => {
   for (let cursor = first; cursor <= last; cursor += 7 * DAY_IN_MS) {
     const day = formatDayKey(cursor)
     const value = weeklyTotals.value.get(day) ?? 0
-    const tick = cursor === first || day.slice(5, 7) !== formatDayKey(cursor - 7 * DAY_IN_MS).slice(5, 7)
+    const tick = day.slice(5, 7) !== formatDayKey(cursor - 7 * DAY_IN_MS).slice(5, 7)
       ? day.slice(5, 7) : ''
     bars.push({ day, tick, value, label: formatWeekRange(day) + ' · ' + value.toLocaleString() + ' Token' })
   }
   const max = Math.max(1, ...bars.map(bar => bar.value))
-  return bars.map(bar => ({ ...bar, height: bar.value * 100 / max }))
+  return bars.map((bar, i) => ({ ...bar, right: i >= bars.length / 2, height: bar.value * 100 / max }))
 })
 const hasData = computed(() => activityMode.value === 'weekly' ? weekBars.value.some(bar => bar.value > 0) : visibleHeatmapEntries.value.some(([day, value]) => value > 0 || points.value.get(day)?.requests))
 const canMoveCalendarBackward = computed(() => visibleCalendarStartDate.value > props.startDate)
@@ -482,7 +483,7 @@ const chartOption = computed<EChartsOption>(() => {
         const label = activityMode.value === 'cumulative'
           ? t('dashboard.overview.cumulativeToken')
           : t('dashboard.overview.tokenUsage')
-        const detail = record?.archived ? activityText(record) : t('dashboard.dailyReport.open')
+        const detail = record?.archived ? activityText(record) : record ? t('dashboard.dailyReport.open') : ''
         return `${heading}<br>${label} <strong>${formatValue(Number(value))}</strong><br><span style="color:${text}">${detail}</span>`
       },
       extraCssText: `border-radius: 8px; box-shadow: 0 10px 28px rgba(17, 24, 39, ${dark ? '0.24' : '0.10'});`
@@ -548,7 +549,7 @@ const chartOption = computed<EChartsOption>(() => {
 const handleChartClick = (params: unknown) => {
   const point = params as { value?: [string, number] }
   const day = point.value?.[0]
-  if (day) selectDay(day)
+  if (day && points.value.has(day)) selectDay(day)
 }
 
 onMounted(() => {
@@ -575,8 +576,8 @@ onUnmounted(() => {
 .week-column span { position:absolute; top:100%; font:11px/24px ui-monospace,monospace; color:var(--subtle); }
 .week-column:is(:focus,:hover) { background:var(--card); }
 .week-column:is(:focus,:hover) i { opacity:1; }
-.week-column:is(:focus,:hover)::before { content:attr(data-label); position:absolute; bottom:94%; left:0; padding:5px 8px; background:var(--surface); color:var(--fg); border:1px solid var(--border); border-radius:5px; z-index:2; width:max-content; max-width:180px; font-size:11px; }
-.week-column:nth-last-child(-n+16)::before { left:auto; right:0; }
+.week-column:is(:focus,:hover)::before { content:attr(data-label); position:absolute; top:0; left:0; padding:5px 8px; background:var(--surface); color:var(--fg); border:1px solid var(--border); border-radius:5px; z-index:2; width:max-content; max-width:125px; font-size:11px; }
+.week-column.align-right::before { left:auto; right:0; }
 .archive-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0; color: var(--subtle); font-size: 12px; }
 .archive-detail button { padding: 4px; }
 .dashboard-activity-layout {

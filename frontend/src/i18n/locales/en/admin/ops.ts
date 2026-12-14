@@ -134,7 +134,7 @@ export default {
       failedToLoadErrorDistribution: 'Failed to load error distribution',
       failedToLoadErrorDetail: 'Failed to load error detail',
       retryFailed: 'Retry failed',
-      tpsK: 'TPS (K)',
+      tpsK: 'K tokens/s',
       top: 'Top:',
       throughputTrend: 'Throughput Trend',
       switchRateTrend: 'Avg Account Switches',

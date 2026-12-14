@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Chart as ChartJS,
@@ -55,6 +55,9 @@ const totalUpstreamErrors = computed(() =>
   )
 )
 
+const showLimits = ref(false)
+const limited = computed(() => props.points.map(p => (p.upstream_429_count ?? 0) + (p.upstream_529_count ?? 0)))
+const hasLimits = computed(() => limited.value.some(count => count > 0))
 const totalDisplayed = computed(() =>
   sumNumbers(props.points.map((p) => (p.error_count_sla ?? 0) + (p.upstream_error_count_excl_429_529 ?? 0) + (p.business_limited_count ?? 0)))
 )
@@ -63,7 +66,7 @@ const hasRequestErrors = computed(() => totalRequestErrors.value > 0)
 const hasUpstreamErrors = computed(() => totalUpstreamErrors.value > 0)
 
 const chartData = computed(() => {
-  if (!props.points.length || totalDisplayed.value <= 0) return null
+  if (!props.points.length || (totalDisplayed.value <= 0 && !hasLimits.value)) return null
   return {
     labels: props.points.map((p) => formatHistoryLabel(p.bucket_start, props.timeRange)),
     datasets: [
@@ -97,7 +100,12 @@ const chartData = computed(() => {
         tension: 0.35,
         pointRadius: 0,
         pointHitRadius: 10
-      }
+      },
+      ...(hasLimits.value && (showLimits.value || totalDisplayed.value === 0) ? [{
+        label: 'HTTP 429 / 529',
+        data: limited.value,
+        borderColor: '#cf9345', fill: false, tension: 0, pointRadius: 0, pointHitRadius: 10
+      }] : [])
     ]
   }
 })
@@ -156,7 +164,7 @@ const options = computed(() => {
 
 <template>
   <div class="flex h-full flex-col rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-900/5 dark:bg-dark-800 dark:ring-dark-700">
-    <div class="mb-4 flex shrink-0 items-center justify-between">
+    <div class="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
       <h3 class="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white">
         <svg class="h-4 w-4 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path
@@ -189,6 +197,9 @@ const options = computed(() => {
       </div>
     </div>
 
+    <label v-if="hasLimits && totalDisplayed > 0" class="mb-1 inline-flex items-center gap-1 text-xs text-[var(--subtle)]">
+      <input v-model="showLimits" type="checkbox" class="accent-[var(--accent)]" /> HTTP 429 / 529
+    </label>
     <div class="min-h-0 flex-1">
       <Line
         v-if="state === 'ready' && chartData"

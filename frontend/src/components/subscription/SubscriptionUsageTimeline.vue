@@ -49,8 +49,9 @@
       </div>
     </div>
 
-    <div v-if="timeline" class="flex justify-between text-[10px] leading-4 text-gray-400 dark:text-gray-500">
+    <div v-if="timeline" class="flex flex-wrap justify-between gap-1 text-[10px] leading-4 text-gray-400 dark:text-gray-500">
       <span>{{ formatEndpoint(timeline.start) }}</span>
+      <span v-if="evenBucketQuota > 0" class="font-mono">{{ t('dashboard.charts.bucketQuota') }} {{ formatCurrency(evenBucketQuota) }}</span>
       <span>{{ formatEndpoint(timeline.end) }}</span>
     </div>
   </div>

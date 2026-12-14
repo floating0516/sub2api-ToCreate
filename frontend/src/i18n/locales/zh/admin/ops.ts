@@ -134,7 +134,7 @@ export default {
       failedToLoadErrorDistribution: '加载错误分布失败',
       failedToLoadErrorDetail: '加载错误详情失败',
       retryFailed: '重试失败',
-      tpsK: 'TPS（千）',
+      tpsK: '千 Token/s',
       top: '最高：',
       throughputTrend: '吞吐趋势',
       switchRateTrend: '平均账号切换趋势',

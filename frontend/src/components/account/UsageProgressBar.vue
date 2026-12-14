@@ -138,18 +138,18 @@ const labelSizeClass = computed(() =>
 const barClass = computed(() => {
   if (props.remainingCapacity) {
     if (props.utilization <= 20) {
-      return 'bg-red-500'
+      return 'bg-[var(--danger)]'
     } else if (props.utilization <= 50) {
-      return 'bg-amber-500'
+      return 'bg-[#c89342]'
     }
-    return 'bg-green-500'
+    return 'bg-[var(--ok)]'
   }
   if (props.utilization >= 90) {
-    return 'bg-red-500'
+    return 'bg-[var(--danger)]'
   } else if (props.utilization >= 75) {
-    return 'bg-amber-500'
+    return 'bg-[#c89342]'
   } else {
-    return 'bg-green-500'
+    return 'bg-[var(--ok)]'
   }
 })
 

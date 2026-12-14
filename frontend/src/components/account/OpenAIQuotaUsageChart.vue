@@ -86,8 +86,8 @@ const { t } = useI18n()
 const isDarkMode = useHtmlDarkMode()
 
 const colors = computed(() => ({
-  line: isDarkMode.value ? '#60a5fa' : '#2563eb',
-  fill: isDarkMode.value ? 'rgba(96, 165, 250, 0.12)' : 'rgba(37, 99, 235, 0.10)',
+  line: isDarkMode.value ? '#ea9776' : '#c6613f',
+  fill: isDarkMode.value ? 'rgba(234,151,118,.10)' : 'rgba(198,97,63,.08)',
   manualReset: isDarkMode.value ? '#4ade80' : '#16a34a',
   providerReset: isDarkMode.value ? '#f87171' : '#dc2626',
   unknownReset: isDarkMode.value ? '#9ca3af' : '#6b7280',
@@ -181,7 +181,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
   plugins: {
     legend: { display: false },
     tooltip: {
-      backgroundColor: isDarkMode.value ? '#1f2937' : '#ffffff',
+      backgroundColor: isDarkMode.value ? '#212226' : '#fffefb',
       titleColor: isDarkMode.value ? '#f3f4f6' : '#111827',
       bodyColor: isDarkMode.value ? '#d1d5db' : '#4b5563',
       borderColor: colors.value.grid,

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Chart as ChartJS, BarElement, CategoryScale, Legend, LinearScale, Tooltip } from 'chart.js'
 import { Bar } from 'vue-chartjs'
-import type { OpsLatencyHistogramResponse } from '@/api/admin/ops'
+import type { OpsLatencyHistogramResponse, OpsPercentiles } from '@/api/admin/ops'
 import type { ChartState } from '../types'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
@@ -13,6 +13,7 @@ import { activityAxisColor, activityGridColor } from '@/components/user/dashboar
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend)
 
 interface Props {
+  duration?: OpsPercentiles | null
   latencyData: OpsLatencyHistogramResponse | null
   loading: boolean
 }
@@ -92,6 +93,11 @@ const options = computed(() => {
       </h3>
     </div>
 
+    <div v-if="duration && hasData" class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--subtle)]">
+      <span v-for="(ms, label) in { P50: duration.p50_ms, P95: duration.p95_ms, P99: duration.p99_ms }" :key="label">
+        {{ label }} <strong class="font-mono font-medium text-[var(--fg)]">{{ ms == null ? '-' : Math.round(ms) + 'ms' }}</strong>
+      </span>
+    </div>
     <div class="min-h-0 flex-1">
       <Bar
         v-if="state === 'ready' && chartData"

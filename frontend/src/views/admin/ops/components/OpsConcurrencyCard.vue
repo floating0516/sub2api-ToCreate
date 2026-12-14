@@ -302,10 +302,10 @@ watch(
 )
 
 function getLoadBarClass(loadPct: number): string {
-  if (loadPct >= 90) return 'bg-red-500 dark:bg-red-600'
+  if (loadPct >= 90) return 'bg-[var(--danger)]'
   if (loadPct >= 70) return 'bg-orange-500 dark:bg-orange-600'
   if (loadPct >= 50) return 'bg-yellow-500 dark:bg-yellow-600'
-  return 'bg-green-500 dark:bg-green-600'
+  return 'bg-[var(--ok)]'
 }
 
 function getLoadBarStyle(loadPct: number): string {

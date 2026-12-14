@@ -75,7 +75,9 @@ const updateOptions = {
 }
 let themeObserver: MutationObserver | null = null
 
-const hasData = computed(() => props.series.some((item) => item.values.some((value) => value > 0)))
+const hasData = computed(() => props.series.some(item => item.values.some(value =>
+  props.unit === 'percent' || props.unit === 'usd' ? Number.isFinite(value) : value > 0
+)))
 
 const formatTokens = (value: number): string => props.unit === 'percent' ? value.toFixed(1) + '%'
   : props.unit === 'usd' ? '$' + value.toFixed(2) : formatCompactNumber(Math.round(value))

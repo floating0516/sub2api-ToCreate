@@ -1,4 +1,5 @@
 <template>
+  <div class="trend-host">
   <div class="trend-explorer">
     <div class="trend-plot">
       <div class="trend-modes" role="group" :aria-label="t('dashboard.tokenUsageTrend')">
@@ -8,11 +9,11 @@
         <label v-if="view === 'trend' && series.length > 1 && unit === 'tokens'" class="trend-extra">
           <input v-model="showTotal" type="checkbox" />{{ t('dashboard.charts.total') }}
         </label>
-        <select v-if="hidden.size" v-model="basis" :aria-label="t('dashboard.overview.share')" class="trend-basis">
+        <select v-if="hidden.size && unit === 'tokens'" v-model="basis" :aria-label="t('dashboard.overview.share')" class="trend-basis">
           <option value="all">{{ t('dashboard.charts.ofAll') }}</option>
           <option value="selected">{{ t('dashboard.charts.ofSelection') }}</option>
         </select>
-        <span v-if="visibleTotal && unit !== 'percent'" class="trend-total" :title="visibleTotal.toLocaleString()">{{ unit === 'usd' ? '$' + visibleTotal.toFixed(2) : compact(visibleTotal) + ' Token' }}</span>
+        <span v-if="visibleTotal && (unit === 'tokens' || (unit === 'usd' && searchable))" class="trend-total" :title="visibleTotal.toLocaleString()">{{ unit === 'usd' ? '$' + visibleTotal.toFixed(2) : compact(visibleTotal) + ' Token' }}</span>
       </div>
       <DashboardTrendChart :labels="labels" :series="plotted" :loading="loading" :share="view === 'share'" :denominator="totals" :unit="unit" />
     </div>
@@ -32,13 +33,15 @@
             <input type="checkbox" :checked="!hidden.has(row.label)" :style="{ accentColor: row.color }"
               :disabled="visible.length === 1 && !hidden.has(row.label)" @change="toggle(row.label)" />
             <span class="truncate">{{ row.label }}</span>
-            <span v-if="unit !== 'percent'" class="trend-share">{{ hidden.has(row.label) || !denominator ? '-' : (row.total / denominator * 100).toFixed(1) + '%' }}</span>
+            <span v-if="unit === 'tokens'" class="trend-share">{{ hidden.has(row.label) || !denominator ? '-' : (row.total / denominator * 100).toFixed(1) + '%' }}</span>
+            <span v-else-if="unit === 'usd'" class="trend-share">${{ row.total.toFixed(2) }}</span>
             <i :style="{ background: row.color }" />
           </label>
         </li>
       </ol>
       <p v-else class="text-[var(--muted)]">{{ loading ? t('common.loading') : t('common.noData') }}</p>
     </aside>
+  </div>
   </div>
 </template>
 
@@ -70,6 +73,7 @@ const visibleTotal = computed(() => visible.value.reduce((sum, row) => sum + row
 const filtered = computed(() => rows.value.filter(row => row.label.toLowerCase().includes(query.value.trim().toLowerCase())))
 const base = computed(() => basis.value === 'all' ? rows.value : visible.value)
 const denominator = computed(() => base.value.reduce((sum, row) => sum + row.total, 0))
+
 const totals = computed(() => props.labels.map((_, i) => base.value.reduce((sum, row) => sum + (row.values[i] ?? 0), 0)))
 const plotted = computed(() => {
   if (view.value !== 'trend' || !showTotal.value || props.unit !== 'tokens' || visible.value.length < 2) return visible.value
@@ -96,6 +100,7 @@ function toggle(label: string) {
 </script>
 
 <style scoped>
+.trend-host { container-type:inline-size; min-width:0; }
 .trend-explorer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(208px, 22%);
@@ -125,7 +130,7 @@ function toggle(label: string) {
 .trend-key label:has(input:not(:checked)) { color: var(--muted); }
 .trend-key input { width: 13px; height: 13px; flex: none; }
 .trend-key i { flex: none; height: 7px; width: 7px; border-radius: 50%; }
-@media (max-width: 850px) {
+@container (max-width: 680px) {
   .trend-explorer { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .trend-plot :deep(.dashboard-trend-stage) { height: 240px; }
   .trend-key { padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--border); }

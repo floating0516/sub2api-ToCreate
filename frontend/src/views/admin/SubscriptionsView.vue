@@ -2105,9 +2105,9 @@ const getProgressClass = (used: number | null | undefined, limit: number | null)
   if (!limit || limit === 0) return 'bg-gray-400'
   const usedValue = used ?? 0
   const percentage = (usedValue / limit) * 100
-  if (percentage >= 90) return 'bg-red-500'
-  if (percentage >= 70) return 'bg-orange-500'
-  return 'bg-green-500'
+  if (percentage >= 90) return 'bg-[var(--danger)]'
+  if (percentage >= 70) return 'bg-[#c89342]'
+  return 'bg-[var(--ok)]'
 }
 
 const formatResetDuration = (parts: RemainingDurationParts): string => {
