@@ -10,7 +10,7 @@ import { formatHistoryLabel, sumNumbers } from '../utils/opsFormatters'
 import Icon from '@/components/icons/Icon.vue'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
-import { formatNumber } from '@/utils/format'
+import { formatCompactNumber } from '@/utils/format'
 import { useHtmlDarkMode } from '@/composables/useHtmlDarkMode'
 import { activityAxisColor, activityGridColor, dashboardModelTrendPalette } from '@/components/user/dashboard/dashboardActivityTheme'
 
@@ -231,7 +231,7 @@ function downloadChart() {
         @click="emit('selectGroup', g.group_id)"
       >
         <span class="max-w-[180px] truncate">{{ g.group_name || `#${g.group_id}` }}</span>
-        <span class="text-gray-400 dark:text-gray-500">{{ formatNumber(g.request_count) }}</span>
+        <span class="text-gray-400 dark:text-gray-500">{{ formatCompactNumber(g.request_count) }}</span>
       </button>
     </div>
 
@@ -244,7 +244,7 @@ function downloadChart() {
         @click="emit('selectPlatform', p.platform)"
       >
         <span class="uppercase">{{ p.platform }}</span>
-        <span class="text-gray-400 dark:text-gray-500">{{ formatNumber(p.request_count) }}</span>
+        <span class="text-gray-400 dark:text-gray-500">{{ formatCompactNumber(p.request_count) }}</span>
       </button>
     </div>
 
