@@ -39,7 +39,10 @@
     </aside>
     <div class="chat-pane">
       <div class="chat-caption">
-        <span class="truncate">{{ activeTitle }}</span>
+        <div class="min-w-0">
+          <p class="truncate">{{ activeTitle }}</p>
+          <p class="mt-1 text-xs font-normal text-[var(--subtle)]">{{ t('support.aiConversationHint') }}</p>
+        </div>
         <span v-if="store.turns.length && !busy && !store.error" class="flex shrink-0 items-center gap-1 text-xs text-[var(--subtle)]">
           <Icon name="check" size="xs" />{{ t('support.saved') }}
         </span>
@@ -47,7 +50,7 @@
       <div ref="conversation" role="log" :aria-label="t('support.conversation')" aria-live="polite" :aria-busy="busy" class="chat-log">
         <div class="chat-content">
           <p v-if="restoring || store.switching" role="status" class="py-12 text-center text-sm text-[var(--subtle)]">{{ t('common.loading') }}</p>
-          <div v-else-if="!store.turns.length && !store.error" class="chat-start">
+          <div v-else-if="!store.turns.length && !store.error && !store.hasDraft" class="chat-start">
             <img :src="logo" alt="" class="h-9 w-14 object-contain" />
             <h2>{{ t('support.workspace.start') }}</h2>
             <div class="examples">
@@ -80,7 +83,7 @@
           </template>
           <p v-if="store.loading" role="status" class="text-sm text-gray-500 dark:text-gray-400">{{ t('support.processing') }}</p>
 
-        <div v-if="store.hasDraft" class="ticket-draft">
+          <div v-if="store.hasDraft" class="ticket-draft">
           <h3 class="flex items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200"><Icon name="inbox" size="sm" />{{ t('support.ticketDraftTitle') }}</h3>
           <p class="mt-3 break-words text-sm font-medium text-amber-950 dark:text-amber-100">{{ store.draft?.title }}</p>
           <p class="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-amber-800 dark:text-amber-300">{{ store.draft?.description }}</p>

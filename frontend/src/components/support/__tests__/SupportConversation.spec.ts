@@ -51,6 +51,16 @@ beforeEach(() => {
 })
 
 describe('SupportConversation', () => {
+  it('prefills an example without sending it or replacing a draft', async () => {
+    support.hasDraft = false
+    const wrapper = mountConversation()
+    const examples = wrapper.findAll('.examples button')
+    await examples[0]!.trigger('click')
+    expect(wrapper.get('textarea').element.value).toBe('support.workspace.api')
+    expect(examples[1]!.attributes('disabled')).toBeDefined()
+    expect(support.send).not.toHaveBeenCalled()
+  })
+
   it('shows history, active selection, draft status and a new conversation action', async () => {
     support.threadId = 'saved-thread'
     support.threads = [{ thread_id: 'saved-thread', title: 'Saved question', status: 'ticket_drafted', has_draft: true, updated_at: '2026-10-07T01:00:00Z' }]

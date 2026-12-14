@@ -4,7 +4,7 @@
     :class="{ 'for-admin': admin }" @click="emit('open', ticket.id)"
   >
     <span class="ticket-subject min-w-0">
-      <strong class="block truncate text-[13px] font-semibold text-[var(--fg)]" :title="ticket.title">{{ ticket.title }}</strong>
+      <h3 class="block truncate break-words text-[13px] font-semibold text-[var(--fg)]" :title="ticket.title">{{ ticket.title }}</h3>
       <span class="mt-1 flex min-w-0 items-center gap-2 text-xs">
         <span class="max-w-[52%] truncate font-mono" :title="ticket.id">{{ ticket.id }}</span>
         <span v-if="ticket.product" class="truncate" :title="ticket.product">{{ ticket.product }}</span>
