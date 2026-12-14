@@ -152,6 +152,7 @@ func TestSupportPortal_AdminRoleAndUserRouteIsolation(t *testing.T) {
 	c, rec := newSupportContext("GET", "/api/v1/admin/support/tickets", "")
 	h.AdminListTickets(c)
 	require.Equal(t, 403, rec.Code)
+	h = newSupportHandlerForTest(upstream.URL, false)
 	admin, adminRec := newSupportContext("GET", "/api/v1/admin/support/tickets", "")
 	admin.Set(string(servermiddleware.ContextKeyUserRole), service.RoleAdmin)
 	h.AdminListTickets(admin)

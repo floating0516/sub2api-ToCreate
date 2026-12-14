@@ -23,7 +23,7 @@ func RegisterSupportRoutes(
 	authenticated.Use(middleware.BackendModeUserGuard(settingService))
 	authenticated.Use(panelRateLimiter.Global())
 	authenticated.Use(func(c *gin.Context) {
-		if settingService == nil || !settingService.IsSupportAgentEnabled(c.Request.Context()) {
+		if !h.CanAccessSupport(c) {
 			response.NotFound(c, "support is not enabled")
 			c.Abort()
 			return
@@ -48,14 +48,6 @@ func RegisterSupportRoutes(
 	}
 	admin := v1.Group("/admin/support")
 	admin.Use(gin.HandlerFunc(jwtAuth), middleware.AdminOnly(), panelRateLimiter.Global())
-	admin.Use(func(c *gin.Context) {
-		if settingService == nil || !settingService.IsSupportAgentEnabled(c.Request.Context()) {
-			response.NotFound(c, "support is not enabled")
-			c.Abort()
-			return
-		}
-		c.Next()
-	})
 	admin.GET("/tickets", h.AdminListTickets)
 	admin.GET("/tickets/stats", h.AdminTicketStats)
 	admin.GET("/tickets/:id", h.AdminGetTicket)

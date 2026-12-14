@@ -643,7 +643,7 @@ const ChevronDownIcon = {
 const flagChannelMonitor = makeSidebarFlag(FeatureFlags.channelMonitor)
 const flagPayment = makeSidebarFlag(FeatureFlags.payment)
 const flagAvailableChannels = makeSidebarFlag(FeatureFlags.availableChannels)
-const flagSupportAgent = makeSidebarFlag(FeatureFlags.supportAgent)
+const flagSupportAgent = () => isAdmin.value || isFeatureFlagEnabled(FeatureFlags.supportAgent)
 const flagUserRedeem = makeSidebarFlag(FeatureFlags.userRedeem)
 const flagUserOrders = () =>
   isFeatureFlagEnabled(FeatureFlags.payment) && isFeatureFlagEnabled(FeatureFlags.userOrders)

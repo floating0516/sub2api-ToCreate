@@ -162,6 +162,19 @@ describe('feature route guard', () => {
     expect(next).toHaveBeenCalledWith()
   })
 
+  it.each(['/support', '/admin/support'])('allows admins to preview %s with public support off', async (path) => {
+    authStore.isAdmin = true
+    appStore.cachedPublicSettings = { support_agent_enabled: false }
+    appStore.publicSettingsLoaded = true
+    const { navigation, next } = runGuard(
+      { requiresSupportAgent: true, requiresAdmin: path === '/admin/support' },
+      path
+    )
+    await navigation
+    expect(next).toHaveBeenCalledOnce()
+    expect(next).toHaveBeenCalledWith()
+  })
+
   it.each([
     ['payment', { requiresPayment: true }, { payment_enabled: false }, '/dashboard'],
     [
