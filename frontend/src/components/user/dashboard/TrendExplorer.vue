@@ -19,7 +19,7 @@
       </header>
       <ol v-if="rows.length">
         <li v-for="(row, index) in rows" :key="row.label">
-          <label :title="row.label + ' · ' + row.total.toLocaleString()">
+          <label :title="row.label + ' · ' + compact(row.total)">
             <span class="dashboard-legend-rank sr-only">{{ index + 1 }}</span>
             <input type="checkbox" :checked="!hidden.has(row.label)" :style="{ accentColor: row.color }"
               :disabled="visible.length === 1 && !hidden.has(row.label)" @change="toggle(row.label)" />
@@ -38,6 +38,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
+import { formatCompactNumber as compact } from '@/utils/format'
 import DashboardTrendChart, { type DashboardTrendSeries } from './DashboardTrendChart.vue'
 
 const props = defineProps<{ labels: string[]; series: DashboardTrendSeries[]; loading?: boolean; title: string }>()
@@ -50,7 +51,6 @@ const rows = computed(() => props.series.map(row => ({
 })))
 const visible = computed(() => rows.value.filter(row => !hidden.value.has(row.label)))
 const visibleTotal = computed(() => visible.value.reduce((sum, row) => sum + row.total, 0))
-const compact = (n: number) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 }).format(n)
 
 watch(() => props.series.map(row => row.label), (labels) => {
   for (const label of hidden.value) if (!labels.includes(label)) hidden.value.delete(label)

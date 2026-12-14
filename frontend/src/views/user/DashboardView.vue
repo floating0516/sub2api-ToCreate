@@ -14,14 +14,11 @@
           <Icon name="chevronDown" size="xs" :class="{ 'rotate-180': expanded }" />
         </button>
       </div>
-      <p v-if="dashboardStats?.missing_requests" class="coverage-note">
-        {{ t('dashboard.overview.historyGap', { count: dashboardStats.missing_requests.toLocaleString(numberLocale) }) }}
-      </p>
       <section class="dashboard-metric-grid" :aria-label="t('dashboard.overview.coreMetrics')">
         <article v-for="metric in metrics" :key="metric.key" class="dashboard-metric-card">
           <p>{{ metric.label }}</p>
           <div v-if="loadingOverview" class="dashboard-value-skeleton" />
-          <p v-else class="dashboard-metric-value" :title="metric.exactValue || metric.value">{{ metric.value }}</p>
+          <p v-else class="dashboard-metric-value">{{ metric.value }}</p>
           <div v-show="expanded" class="metric-breakdown">
             <div v-if="!loadingOverview" class="dashboard-metric-scope-row">
               <p class="dashboard-metric-scope">{{ metric.scope }}</p>
@@ -134,8 +131,8 @@
                 <i v-else :style="{ backgroundColor: row.color }" />
                 <span>{{ row.model }}</span>
               </span></td>
-              <td>{{ formatRequests(row.requests) }}</td>
-              <td class="wide">{{ formatTokens(row.total_tokens) }}</td>
+              <td>{{ formatCompactNumber(row.requests) }}</td>
+              <td class="wide">{{ formatCompactNumber(row.total_tokens) }}</td>
               <td>
                 <span class="share-bar"><span :style="{ width: row.share + '%', background: row.color }" /></span>
                 {{ row.share.toFixed(1) }}%
@@ -202,7 +199,7 @@ import type {
   TrendDataPoint
 } from '@/types'
 import type { UserPaymentSummary } from '@/types/payment'
-import { formatDateLocalInput } from '@/utils/format'
+import { formatCompactNumber, formatDateLocalInput } from '@/utils/format'
 import {
   activityAccent,
   dashboardModelTrendPalette
@@ -215,7 +212,6 @@ interface MetricItem {
   key: string
   label: string
   value: string
-  exactValue?: string
   scope: string
   scopeDetail?: MetricDetail
   details: MetricDetail[]
@@ -317,20 +313,6 @@ const formatCNY = (value: number): string =>
     maximumFractionDigits: 2
   }).format(value || 0)
 
-const formatTokens = (value: number): string => {
-  const absolute = Math.abs(value || 0)
-  if (absolute >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`
-  if (absolute >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-  return Math.round(value || 0).toLocaleString(numberLocale.value)
-}
-
-const formatRequests = (value: number): string => {
-  const absolute = Math.abs(value || 0)
-  if (absolute >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-  if (absolute >= 1_000) return `${(value / 1_000).toFixed(1)}K`
-  return Math.round(value || 0).toLocaleString(numberLocale.value)
-}
-
 const formatDuration = (value: number): string => {
   if (!value) return '0.00s'
   if (value < 1000) return `${Math.round(value)}ms`
@@ -371,38 +353,36 @@ const metrics = computed<MetricItem[]>(() => {
     {
       key: 'requests',
       label: t('dashboard.overview.totalRequests'),
-      value: formatRequests(requests),
-      exactValue: requests.toLocaleString(numberLocale.value),
+      value: formatCompactNumber(requests),
       scope: usageScope.value,
       details: [
         {
           label: t('dashboard.overview.dailyAverageRequests'),
-          value: usageDays ? formatRequests(requests / usageDays) : '--'
+          value: usageDays ? formatCompactNumber(Math.round(requests / usageDays)) : '--'
         },
         {
           label: t('dashboard.overview.tokensPerRequest'),
-          value: knownRequests ? formatTokens(tokens / knownRequests) : '--'
+          value: knownRequests ? formatCompactNumber(Math.round(tokens / knownRequests)) : '--'
         }
       ]
     },
     {
       key: 'tokens',
       label: t('dashboard.totalTokens'),
-      value: known(formatTokens(tokens)),
-      exactValue: known(tokens.toLocaleString(numberLocale.value)),
-      scope: known(tokens.toLocaleString(numberLocale.value) + ' Token'),
+      value: known(formatCompactNumber(tokens)),
+      scope: usageScope.value,
       details: [
         {
           label: t('dashboard.overview.inputTokens'),
-          value: known(formatTokens(current?.total_input_tokens || 0))
+          value: known(formatCompactNumber(current?.total_input_tokens || 0))
         },
         {
           label: t('dashboard.overview.outputTokens'),
-          value: known(formatTokens(current?.total_output_tokens || 0))
+          value: known(formatCompactNumber(current?.total_output_tokens || 0))
         },
         {
           label: t('dashboard.overview.cacheTokens'),
-          value: known(formatTokens(
+          value: known(formatCompactNumber(
             (current?.total_cache_creation_tokens || 0) +
             (current?.total_cache_read_tokens || 0)
           ))
@@ -441,11 +421,11 @@ const metrics = computed<MetricItem[]>(() => {
       details: [
         {
           label: t('dashboard.overview.currentRPM'),
-          value: formatRequests(dashboardStats.value?.rpm || 0)
+          value: formatCompactNumber(dashboardStats.value?.rpm || 0)
         },
         {
           label: t('dashboard.overview.currentTPM'),
-          value: formatTokens(dashboardStats.value?.tpm || 0)
+          value: formatCompactNumber(dashboardStats.value?.tpm || 0)
         }
       ]
     }
@@ -687,7 +667,7 @@ onMounted(refreshDashboard)
   gap: 8px;
 }
 .dashboard-error { color: var(--danger); margin-bottom: 15px; }
-.coverage-note, .calendar-period { color: var(--subtle); font-size: 12px; margin-top: 8px; }
+.calendar-period { color: var(--subtle); font-size: 12px; margin-top: 8px; }
 .calendar-period { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
 .calendar-period button { padding: 5px; }
 .calendar-period button:disabled { opacity: 0.4; }

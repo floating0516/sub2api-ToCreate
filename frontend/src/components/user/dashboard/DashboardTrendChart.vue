@@ -26,6 +26,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { format, use, type ECElementEvent } from 'echarts/core'
+import { formatCompactNumber } from '@/utils/format'
 import { LineChart } from 'echarts/charts'
 import {
   AriaComponent,
@@ -74,13 +75,7 @@ let themeObserver: MutationObserver | null = null
 
 const hasData = computed(() => props.series.some((item) => item.values.some((value) => value > 0)))
 
-const formatTokens = (value: number): string => {
-  const absolute = Math.abs(value)
-  if (absolute >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`
-  if (absolute >= 1_000_000) return `${(value / 1_000_000).toFixed(0)}M`
-  if (absolute >= 1_000) return `${(value / 1_000).toFixed(0)}K`
-  return Math.round(value).toLocaleString()
-}
+const formatTokens = (value: number): string => formatCompactNumber(Math.round(value))
 
 type DashboardTooltipParam = {
   axisValue?: string | number

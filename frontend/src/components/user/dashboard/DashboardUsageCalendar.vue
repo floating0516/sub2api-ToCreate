@@ -143,6 +143,7 @@ import {
 import { CanvasRenderer } from 'echarts/renderers'
 import type { EChartsOption } from 'echarts'
 import VChart from 'vue-echarts'
+import { formatCompactNumber as formatValue } from '@/utils/format'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import Icon from '@/components/icons/Icon.vue'
 import {
@@ -238,10 +239,9 @@ const points = computed(() => new Map(props.data.map(p => [p.day, p])))
 const archiveDate = ref('')
 const selectedArchive = computed(() => points.value.get(archiveDate.value))
 const activityText = (p: DashboardCalendarPoint) => {
-  const count = t('dashboard.overview.requestCount', { count: p.requests || 0 })
-  if (p.missing && p.missing === p.requests) return count + ' · ' + t('dashboard.overview.tokensUnknown')
-  const label = p.missing ? t('dashboard.overview.knownTokens') : t('dashboard.overview.tokenUsage')
-  return count + ' · ' + label + ' ' + p.value.toLocaleString()
+  const count = t('dashboard.overview.requestCount', { count: formatValue(p.requests) })
+  if (p.missing && p.missing === p.requests) return count
+  return count + ' · ' + t('dashboard.overview.tokenUsage') + ' ' + formatValue(p.value)
 }
 const selectDay = (day: string) => {
   if (points.value.get(day)?.archived) archiveDate.value = day
@@ -271,14 +271,6 @@ const dailyWindowEntries = computed<[string, number][]>(() => {
 })
 
 const legendColors = computed(() => (isDark.value ? darkColors : lightColors))
-
-const formatValue = (value: number): string => {
-  const absolute = Math.abs(value)
-  if (absolute >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`
-  if (absolute >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-  if (absolute >= 1_000) return `${(value / 1_000).toFixed(1)}K`
-  return Math.round(value).toLocaleString(locale.value.startsWith('zh') ? 'zh-CN' : 'en-US')
-}
 
 const formatDay = (day: string): string => {
   const timestamp = parseDay(day)
@@ -519,12 +511,7 @@ const chartOption = computed<EChartsOption>(() => {
       id: 'dashboard-token-activity-calendar',
       type: 'heatmap',
       coordinateSystem: 'calendar',
-      data: values.map(([day, value]) => {
-        const item = points.value.get(day)
-        return item?.missing && activityMode.value === 'daily'
-          ? { value: [day, value], itemStyle: { borderColor: activityAccent, borderWidth: 1.5 } }
-          : [day, value]
-      }),
+      data: values.map(([day, value]) => [day, value]),
       cursor: 'pointer',
       itemStyle: {
         borderColor: surface,

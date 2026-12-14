@@ -38,29 +38,29 @@
       <dl class="daily-report-metrics">
         <div>
           <dt>{{ t('dashboard.dailyReport.totalTokens') }}</dt>
-          <dd>{{ formatTokens(report.summary.total_tokens) }}</dd>
+          <dd>{{ formatCompactNumber(report.summary.total_tokens) }}</dd>
           <small>{{ t('dashboard.dailyReport.tokenMix', {
-            input: formatTokens(report.summary.input_tokens),
-            output: formatTokens(report.summary.output_tokens)
+            input: formatCompactNumber(report.summary.input_tokens),
+            output: formatCompactNumber(report.summary.output_tokens)
           }) }}</small>
         </div>
         <div>
           <dt>{{ t('dashboard.dailyReport.requests') }}</dt>
-          <dd>{{ formatNumber(report.summary.requests) }}</dd>
+          <dd>{{ formatCompactNumber(report.summary.requests) }}</dd>
           <small>{{ t('dashboard.dailyReport.averageTokens', {
-            value: formatTokens(report.summary.average_tokens_per_request)
+            value: formatCompactNumber(Math.round(report.summary.average_tokens_per_request))
           }) }}</small>
         </div>
         <div>
           <dt>{{ t('dashboard.dailyReport.models') }}</dt>
-          <dd>{{ formatNumber(report.summary.model_count) }}</dd>
+          <dd>{{ formatCompactNumber(report.summary.model_count) }}</dd>
           <small>{{ topModelCaption }}</small>
         </div>
         <div>
           <dt>{{ t('dashboard.dailyReport.cacheHitRate') }}</dt>
           <dd>{{ formatPercent(report.summary.cache_hit_rate) }}</dd>
           <small>{{ t('dashboard.dailyReport.cacheRead', {
-            value: formatTokens(report.summary.cache_read_tokens)
+            value: formatCompactNumber(report.summary.cache_read_tokens)
           }) }}</small>
         </div>
       </dl>
@@ -93,11 +93,11 @@
             <dl class="daily-report-model-stats">
               <div data-test="model-requests">
                 <dt>{{ t('dashboard.dailyReport.modelRequests') }}</dt>
-                <dd>{{ formatNumber(model.requests) }}</dd>
+                <dd>{{ formatCompactNumber(model.requests) }}</dd>
               </div>
               <div data-test="model-tokens">
                 <dt>{{ t('dashboard.dailyReport.modelTokens') }}</dt>
-                <dd>{{ formatTokens(model.total_tokens) }}</dd>
+                <dd>{{ formatCompactNumber(model.total_tokens) }}</dd>
               </div>
             </dl>
           </article>
@@ -116,6 +116,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/common/BaseDialog.vue'
+import { formatCompactNumber } from '@/utils/format'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { usageAPI, type UserDailyReport } from '@/api/usage'
@@ -166,17 +167,6 @@ const formatReportDate = (dateValue: string): string => {
     day: 'numeric',
     timeZone: 'UTC'
   }).format(new Date(Date.UTC(year, month - 1, day)))
-}
-
-const formatNumber = (value: number): string =>
-  new Intl.NumberFormat(numberLocale.value, { maximumFractionDigits: 0 }).format(value || 0)
-
-const formatTokens = (value: number): string => {
-  const absolute = Math.abs(value || 0)
-  if (absolute >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`
-  if (absolute >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-  if (absolute >= 1_000) return `${(value / 1_000).toFixed(1)}K`
-  return formatNumber(value)
 }
 
 const formatPercent = (value: number): string => `${Math.max(0, value || 0).toFixed(1)}%`
