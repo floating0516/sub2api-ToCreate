@@ -75,6 +75,10 @@ jobs:
           test ! -s ../support-gofmt.patch
           go test -tags=unit ./internal/handler ./internal/service ./internal/server/routes -run 'TestSupport|TestMapSupport|TestRegisterSupport' -count=1
 
+      - name: Test personal usage totals and retention
+        working-directory: backend
+        run: go test -tags=unit ./internal/repository -run 'TestGetUserDashboardSummaryStats|TestDashboardAggregationRepositoryCleanupUsageLogs' -count=1
+
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
         with:
