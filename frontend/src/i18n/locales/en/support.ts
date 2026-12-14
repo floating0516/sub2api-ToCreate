@@ -1,5 +1,16 @@
 export default {
   support: {
+    workspace: {
+      title: 'Support',
+      subject: 'Subject',
+      status: 'Status',
+      ask: 'Ask AI',
+      start: 'How can we help?',
+      api: 'How do I set up an API key?',
+      billing: 'How do I check my usage and charges?',
+      error: 'How do I troubleshoot a failed request?',
+      viewTicket: 'View ticket',
+    },
     admin: {
       title: 'Ticket management',
       requester: 'User',

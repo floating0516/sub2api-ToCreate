@@ -1,46 +1,12 @@
 <template>
   <AppLayout>
-    <div class="mx-auto flex max-w-7xl flex-col gap-6 pb-8">
-      <header class="flex flex-col gap-6 rounded-3xl border border-gray-200 bg-white px-6 py-7 shadow-sm sm:px-8 lg:flex-row lg:items-center lg:justify-between dark:border-dark-700 dark:bg-dark-900">
-        <div class="min-w-0 max-w-2xl">
-          <p class="text-sm font-medium text-primary-600 dark:text-primary-400">{{ t('support.centerEyebrow') }}</p>
-          <h1 class="mt-2 text-3xl font-semibold text-gray-900 dark:text-white">{{ t('support.centerTitle') }}</h1>
-          <p class="mt-3 text-sm leading-6 text-gray-500 dark:text-gray-400">{{ t('support.centerDescription') }}</p>
-        </div>
-        <button
-          type="button"
-          data-testid="create-ticket"
-          class="inline-flex shrink-0 items-center justify-center gap-3 rounded-xl bg-gray-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-100"
-          @click="openCreateDialog"
-        >
-          <Icon name="plus" size="sm" />
-          {{ t('support.createTicket') }}
-          <Icon name="arrowRight" size="sm" />
+    <div class="support-page">
+      <header class="flex items-center justify-between gap-3 pb-2">
+        <h1 class="text-[22px] font-semibold">{{ t('support.workspace.title') }}</h1>
+        <button type="button" data-testid="create-ticket" class="btn btn-primary gap-1.5" @click="openCreateDialog">
+          <Icon name="plus" size="sm" />{{ t('support.createTicket') }}
         </button>
       </header>
-
-      <div v-if="listState === 'unavailable'" role="status" class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-        <Icon name="infoCircle" size="sm" class="mt-1 shrink-0" />
-        <p>{{ t('support.listUnavailable') }}</p>
-      </div>
-
-      <section :aria-label="t('support.statistics')" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <button
-          v-for="stat in stats"
-          :key="stat.key"
-          type="button"
-          :disabled="!portalAvailable"
-          :title="totals ? stat.label : t('support.statisticsUnavailable')"
-          :aria-pressed="statusFilter === stat.key"
-          :class="['min-w-0 rounded-2xl border p-4 text-left shadow-sm disabled:cursor-not-allowed', statusFilter === stat.key ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/30' : 'border-gray-200 bg-white dark:border-dark-700 dark:bg-dark-900']"
-          @click="statusFilter = stat.key"
-        >
-          <span :class="['flex h-9 w-9 items-center justify-center rounded-lg', stat.color]"><Icon :name="stat.icon" size="sm" /></span>
-          <span class="mt-3 block text-sm text-gray-500 dark:text-gray-400">{{ stat.label }}</span>
-          <span class="mt-1 block text-2xl font-semibold text-gray-900 dark:text-white" :aria-label="totals ? undefined : t('support.statisticsUnavailable')">{{ totals?.[stat.key] ?? '--' }}</span>
-        </button>
-      </section>
-      <div v-if="statsError" role="alert" class="flex items-center gap-3 text-sm text-red-600 dark:text-red-300"><span>{{ t('support.errors.loadStats') }}</span><button type="button" class="btn btn-ghost btn-sm" :title="t('common.refresh')" :aria-label="t('common.refresh')" @click="portal.loadStats"><Icon name="refresh" size="sm" /></button></div>
 
       <div role="tablist" :aria-label="t('support.centerEyebrow')" class="flex gap-5 border-b border-gray-200 dark:border-dark-700">
         <button
@@ -52,10 +18,7 @@
           :aria-selected="activeTab === tab.key"
           :aria-controls="`support-panel-${tab.key}`"
           :tabindex="activeTab === tab.key ? 0 : -1"
-          :class="[
-            'flex items-center gap-2 border-b-2 px-1 pb-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500',
-            activeTab === tab.key ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white',
-          ]"
+          class="support-tab"
           @click="activeTab = tab.key"
           @keydown.right.prevent="focusTab(tab.key === 'tickets' ? 'chat' : 'tickets')"
           @keydown.left.prevent="focusTab(tab.key === 'tickets' ? 'chat' : 'tickets')"
@@ -67,26 +30,15 @@
         </button>
       </div>
 
-      <section v-show="activeTab === 'tickets'" id="support-panel-tickets" role="tabpanel" aria-labelledby="support-tab-tickets" class="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-dark-700 dark:bg-dark-900">
-        <div class="flex flex-col gap-4 border-b border-gray-200 px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between dark:border-dark-700">
-          <div class="min-w-0">
-            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('support.ticketRecords') }}</h2>
-            <p class="mt-1 text-sm leading-6 text-gray-500 dark:text-gray-400">{{ t(portalAvailable ? 'support.ticketHistoryHint' : 'support.ticketRecordsHint') }}</p>
-          </div>
-          <fieldset :disabled="!portalAvailable" :class="['flex flex-col gap-2 sm:flex-row lg:max-w-md', !portalAvailable && 'opacity-60']">
-            <label class="min-w-0 flex-1">
-              <span class="sr-only">{{ t('support.searchPlaceholder') }}</span>
-              <SearchInput v-model="search" :placeholder="t('support.searchPlaceholder')" />
-            </label>
-            <Select
-              v-model="typeFilter"
-              :options="typeOptions"
-              :aria-label="t('support.type')"
-              :aria-describedby="!portalAvailable ? 'support-type-unavailable' : undefined"
-              :disabled="!portalAvailable"
-              class="w-full sm:w-40"
-            />
-          </fieldset>
+      <section v-show="activeTab === 'tickets'" id="support-panel-tickets" role="tabpanel" aria-labelledby="support-tab-tickets">
+        <SupportTicketFilters
+          v-model:search="portal.search.value" v-model:type="portal.type.value" v-model:status="portal.status.value"
+          :totals="totals" :available="portalAvailable" :loading="listState === 'loading'" @refresh="portal.refresh"
+        />
+        <p v-if="listState === 'unavailable'" role="status" class="text-sm text-[var(--subtle)]">{{ t('support.listUnavailable') }}</p>
+        <div v-if="statsError" role="alert" class="flex items-center gap-3 text-sm text-[var(--danger)]">
+          <span>{{ t('support.errors.loadStats') }}</span>
+          <button type="button" class="btn btn-ghost btn-sm" :title="t('common.refresh')" :aria-label="t('common.refresh')" @click="portal.loadStats"><Icon name="refresh" size="sm" /></button>
         </div>
         <p v-if="!portalAvailable" id="support-type-unavailable" class="px-5 pt-4 text-xs text-gray-500 sm:px-6 dark:text-gray-400">{{ t('support.typeFilterUnavailable') }}</p>
         <SupportTicketList :state="listState" :items="listItems" :total="total" :page="page" :page-size="portal.pageSize" :filtered="filtered" @update:page="page = $event" @open="openDetail" @retry="portal.refresh" @clear-filters="portal.clearFilters" @consultation="activeTab = 'chat'" />
@@ -119,7 +71,7 @@
       </section>
 
       <div v-show="activeTab === 'chat'" id="support-panel-chat" role="tabpanel" aria-labelledby="support-tab-chat">
-        <SupportConversation :restoring="restoring" @refresh="refreshSupport" />
+        <SupportConversation :restoring="restoring" :visible="activeTab === 'chat'" @refresh="refreshSupport" @open-ticket="openDetail" />
       </div>
     </div>
 
@@ -142,7 +94,7 @@
       <template v-else-if="detail">
         <h2 class="mb-4 break-words text-lg font-semibold">{{ detail.title }}</h2>
         <div class="flex flex-wrap items-center gap-3 text-xs"><span class="break-all font-mono text-gray-500 dark:text-gray-400">{{ detail.id }}</span><span :class="['rounded-full px-2.5 py-1', ticketStatus(detail.status).color]">{{ t(ticketStatus(detail.status).key) }}</span></div>
-        <dl class="mt-5 grid grid-cols-1 gap-4 border-y border-gray-200 py-4 text-sm sm:grid-cols-2 dark:border-dark-700">
+        <dl class="mt-4 grid grid-cols-2 gap-3 border-y border-[var(--border)] py-3 text-xs sm:grid-cols-4">
           <div>
             <dt class="text-gray-500 dark:text-gray-400">{{ t('support.type') }}</dt>
             <dd class="mt-1">{{ t(ticketTypeKey(detail.type)) }}</dd>
@@ -164,8 +116,8 @@
             <dd class="mt-1 break-all">{{ detail.order_id }}</dd>
           </div>
         </dl>
-        <h3 class="mt-5 text-sm font-semibold">{{ t('support.formDescription') }}</h3>
-        <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-gray-600 dark:text-gray-300">{{ detail.description }}</p>
+        <h3 class="mt-4 text-sm font-semibold">{{ t('support.formDescription') }}</h3>
+        <p class="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-600 dark:text-gray-300">{{ detail.description }}</p>
         <SupportAttachments :attachments="originalAttachments" :download-file="supportAPI.downloadAttachment" />
         <SupportTicketDiscussion :key="`${auth.user?.id}:${detail.id}`" :messages="ticketMessages(detail)" :timeline-state="Array.isArray(detail.replies) ? 'ready' : 'unavailable'" :closed="detail.status === 'closed'" :resolved="detail.status === 'resolved'" :can-reply="!!detail.allowed_actions?.includes('reply') && !actionBusy && !replyBusy" :send-reply="Array.isArray(detail.allowed_actions) ? replyToTicket : undefined" :upload-file="uploadReplyAttachment" :download-file="supportAPI.downloadAttachment" :attachment-count="detail.attachments?.length ?? 0" />
         <p v-if="actionError" role="alert" class="mt-4 text-sm text-red-600 dark:text-red-300">{{ t('support.errors.ticketAction') }}</p>
@@ -187,8 +139,7 @@ import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
-import SearchInput from '@/components/common/SearchInput.vue'
-import Select from '@/components/common/Select.vue'
+import SupportTicketFilters from '@/components/support/SupportTicketFilters.vue'
 import Icon from '@/components/icons/Icon.vue'
 import SupportConversation from '@/components/support/SupportConversation.vue'
 import SupportTicketCreateDialog from '@/components/support/SupportTicketCreateDialog.vue'
@@ -212,9 +163,6 @@ const app = useAppStore()
 const portal = useTicketPortal()
 const { available: portalAvailable, listState, stats: totals, statsError, total, page, filtered, detail, detailState, actionBusy, replyBusy, actionError } = portal
 const activeTab = ref<Tab>('tickets')
-const search = portal.search
-const typeFilter = portal.type
-const statusFilter = portal.status
 const selectedId = ref('')
 const pendingAction = ref<'resolve' | 'close' | 'reopen' | null>(null)
 const orders = ref<{ value: string; label: string }[]>([])
@@ -232,24 +180,9 @@ let restoreVersion = 0
 let disposed = false
 
 const tabs = computed(() => [
-  { key: 'tickets' as const, label: t('support.ticketRecords'), icon: 'inbox' as const },
+  { key: 'tickets' as const, label: t('support.centerTitle'), icon: 'inbox' as const },
   { key: 'chat' as const, label: t('support.aiConsultation'), icon: 'chat' as const },
 ])
-const stats = computed(() => [
-  { key: 'all', label: t('support.stats.all'), icon: 'inbox' as const, color: 'bg-gray-100 text-gray-600 dark:bg-dark-800 dark:text-gray-300' },
-  { key: 'pending_agent', label: t('support.stats.pendingAgent'), icon: 'clock' as const, color: 'bg-orange-50 text-orange-600 dark:bg-orange-950/30 dark:text-orange-300' },
-  { key: 'pending_user', label: t('support.stats.pendingUser'), icon: 'chat' as const, color: 'bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-300' },
-  { key: 'resolved', label: t('support.stats.resolved'), icon: 'checkCircle' as const, color: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-300' },
-  { key: 'closed', label: t('support.stats.closed'), icon: 'xCircle' as const, color: 'bg-gray-100 text-gray-500 dark:bg-dark-800 dark:text-gray-400' },
-] as const)
-const ticketTypes = computed(() => [
-  { value: 'pre-sale', label: t('support.types.preSale') },
-  { value: 'order', label: t('support.types.order') },
-  { value: 'after-sale', label: t('support.types.afterSale') },
-  { value: 'technical', label: t('support.types.technical') },
-  { value: 'other', label: t('support.types.other') },
-])
-const typeOptions = computed(() => [{ value: 'all', label: t('support.allTypes') }, ...ticketTypes.value])
 function displayTicket(record: SupportTicketRecord) {
   return { ...record, typeLabel: t(ticketTypeKey(record.type)), relatedOrderLabel: record.order_id || undefined }
 }
@@ -278,6 +211,8 @@ async function loadOrders() {
   }
 }
 async function onCreated() {
+  activeTab.value = 'tickets'
+  portal.clearFilters()
   showCreateDialog.value = false
   app.showSuccess(t('support.created'))
   await portal.refresh()
@@ -397,3 +332,10 @@ onUnmounted(() => {
   restoreVersion++
 })
 </script>
+
+<style scoped>
+.support-page { container-type: inline-size; color: var(--fg); min-width: 0; }
+.support-tab { display: flex; align-items: center; gap: 7px; padding: 10px 0; font-size: 13px; color: var(--subtle); border-bottom: 2px solid transparent; }
+.support-tab:hover, .support-tab[aria-selected="true"] { color: var(--fg); }
+.support-tab[aria-selected="true"] { border-color: var(--accent); font-weight: 600; }
+</style>

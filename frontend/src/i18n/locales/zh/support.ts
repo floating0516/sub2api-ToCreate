@@ -1,5 +1,16 @@
 export default {
   support: {
+    workspace: {
+      title: '技术支持',
+      subject: '工单主题',
+      status: '状态',
+      ask: '咨询 AI 助手',
+      start: '有什么可以帮你？',
+      api: '如何配置 API 密钥？',
+      billing: '如何核对用量和账单？',
+      error: '请求报错，应该如何排查？',
+      viewTicket: '查看工单',
+    },
     admin: {
       title: '工单管理',
       requester: '用户',

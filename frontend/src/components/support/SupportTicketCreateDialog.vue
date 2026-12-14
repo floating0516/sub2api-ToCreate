@@ -2,34 +2,34 @@
   <BaseDialog
     :show="show"
     :title="t('support.createTicket')"
-    width="normal"
+    width="wide"
     :close-on-escape="!submitting && !uploadBusy"
     :show-close-button="!submitting && !uploadBusy"
     @close="requestClose('close')"
   >
     <p v-if="!submitTicket" role="status" class="mb-5 rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">{{ t('support.directCreateUnavailable') }}</p>
     <form id="support-create-form" novalidate @submit.prevent="submit">
-      <fieldset :disabled="submitting" class="space-y-4">
+      <fieldset :disabled="submitting" class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label for="support-create-type" class="label">{{ t('support.type') }}</label>
           <Select id="support-create-type" v-model="draft.type" :options="ticketTypes" :disabled="submitting" :aria-label="t('support.type')" />
-        </div>
-        <div>
-          <label for="support-create-title" class="label">{{ t('support.formTitle') }}</label>
-          <input id="support-create-title" ref="titleInput" v-model="draft.title" class="input" :placeholder="t('support.formTitlePlaceholder')" :aria-invalid="attempted && !validTitle" :aria-describedby="attempted && !validTitle ? 'support-title-error' : undefined" />
-          <p v-if="attempted && !validTitle" id="support-title-error" class="mt-1 text-sm text-red-600 dark:text-red-300">{{ t('support.validation.titleLength') }}</p>
-        </div>
-        <div>
-          <label for="support-create-description" class="label">{{ t('support.formDescription') }}</label>
-          <textarea id="support-create-description" ref="descriptionInput" v-model="draft.description" class="input min-h-28" :placeholder="t('support.formDescriptionPlaceholder')" :aria-invalid="attempted && !validDescription" :aria-describedby="attempted && !validDescription ? 'support-description-error' : undefined" />
-          <p v-if="attempted && !validDescription" id="support-description-error" class="mt-1 text-sm text-red-600 dark:text-red-300">{{ t('support.validation.descriptionLength') }}</p>
         </div>
         <div>
           <label for="support-create-product" class="label">{{ t('support.product') }}</label>
           <input id="support-create-product" v-model="draft.product" class="input" :aria-invalid="attempted && !validProduct" />
           <p v-if="attempted && !validProduct" class="mt-1 text-sm text-red-600 dark:text-red-300">{{ t('support.validation.productLength') }}</p>
         </div>
-        <div>
+        <div class="sm:col-span-2">
+          <label for="support-create-title" class="label">{{ t('support.formTitle') }}</label>
+          <input id="support-create-title" ref="titleInput" v-model="draft.title" class="input" :placeholder="t('support.formTitlePlaceholder')" :aria-invalid="attempted && !validTitle" :aria-describedby="attempted && !validTitle ? 'support-title-error' : undefined" />
+          <p v-if="attempted && !validTitle" id="support-title-error" class="mt-1 text-sm text-red-600 dark:text-red-300">{{ t('support.validation.titleLength') }}</p>
+        </div>
+        <div class="sm:col-span-2">
+          <label for="support-create-description" class="label">{{ t('support.formDescription') }}</label>
+          <textarea id="support-create-description" ref="descriptionInput" v-model="draft.description" class="input min-h-28" :placeholder="t('support.formDescriptionPlaceholder')" :aria-invalid="attempted && !validDescription" :aria-describedby="attempted && !validDescription ? 'support-description-error' : undefined" />
+          <p v-if="attempted && !validDescription" id="support-description-error" class="mt-1 text-sm text-red-600 dark:text-red-300">{{ t('support.validation.descriptionLength') }}</p>
+        </div>
+        <div class="min-w-0 sm:col-span-2">
           <label for="support-create-order" class="label">{{ t('support.relatedOrder') }}</label>
           <Select id="support-create-order" v-model="draft.orderId" :options="orderOptions" :disabled="!submitTicket || ordersState !== 'ready' || submitting" searchable :aria-label="t('support.relatedOrder')" />
           <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ t('support.managedOrdersOnly') }}</p>
@@ -37,7 +37,9 @@
           <div v-else-if="ordersState === 'error'" class="mt-2 flex flex-wrap items-center gap-2 text-xs text-red-600 dark:text-red-300"><span role="alert">{{ t('support.errors.loadOrders') }}</span><button type="button" class="btn btn-ghost btn-sm" :aria-label="t('common.refresh')" @click="emit('retryOrders')"><Icon name="refresh" size="sm" /></button></div>
           <p v-if="attempted && draft.type === 'order' && !draft.orderId" class="mt-1 text-sm text-red-600 dark:text-red-300">{{ t('support.validation.orderRequired') }}</p>
         </div>
-        <SupportAttachmentPicker :upload-file="uploadFile" :disabled="submitting" :reset-key="attachmentReset" @change="draft.attachmentIds = $event" @pending="attachmentsPending = $event" @busy="uploadBusy = $event" />
+        <div class="min-w-0 border-t border-[var(--border)] pt-3 sm:col-span-2">
+          <SupportAttachmentPicker :upload-file="uploadFile" :disabled="submitting" :reset-key="attachmentReset" @change="draft.attachmentIds = $event" @pending="attachmentsPending = $event" @busy="uploadBusy = $event" />
+        </div>
       </fieldset>
     </form>
     <p v-if="error" role="alert" class="mt-4 text-sm text-red-600 dark:text-red-300">{{ t('support.errors.createTicket') }}</p>

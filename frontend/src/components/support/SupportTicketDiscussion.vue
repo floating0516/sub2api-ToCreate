@@ -1,5 +1,5 @@
 <template>
-  <section :aria-label="t('support.timeline')" class="mt-6 border-t border-gray-200 pt-5 dark:border-dark-700">
+  <section :aria-label="t('support.timeline')" class="mt-4 border-t border-[var(--border)] pt-4">
     <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('support.timeline') }}</h3>
     <p v-if="timelineState === 'unavailable'" role="status" class="mt-3 text-sm leading-6 text-gray-500 dark:text-gray-400">{{ t('support.replyUnavailable') }}</p>
     <div v-else-if="timelineState === 'loading'" role="status" class="mt-4 space-y-3">
@@ -12,8 +12,8 @@
     </div>
     <template v-else>
       <p v-if="!messages.length" role="status" class="mt-3 text-sm text-gray-500 dark:text-gray-400">{{ t('support.noReplies') }}</p>
-      <ol v-else class="mt-4 space-y-5">
-        <li v-for="message in messages" :key="message.id" :class="['min-w-0 border-l-2 pl-4', messageBorder(message.role)]">
+      <ol v-else class="mt-3 space-y-3">
+        <li v-for="message in messages" :key="message.id" :class="['min-w-0 border-l-2 pl-3', messageBorder(message.role)]">
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
             <span class="font-medium">{{ t(roleKey(message.role)) }}</span>
             <time :datetime="messageDate(message.createdAt) ? message.createdAt : undefined">{{ messageDate(message.createdAt) || t('support.notProvided') }}</time>
@@ -23,7 +23,7 @@
         </li>
       </ol>
     </template>
-    <form class="mt-6 border-t border-gray-200 pt-5 dark:border-dark-700" @submit.prevent="reply">
+    <form class="mt-4 border-t border-[var(--border)] pt-4" @submit.prevent="reply">
       <label for="support-ticket-reply" class="label">{{ t('support.reply') }}</label>
       <p v-if="closed" id="support-reply-hint" role="status" class="mb-3 text-sm text-gray-500 dark:text-gray-400">{{ t('support.closedReply') }}</p>
       <p v-else-if="resolved" id="support-reply-hint" role="status" class="mb-3 text-sm text-gray-500 dark:text-gray-400">{{ t('support.resolvedReply') }}</p>
@@ -32,7 +32,7 @@
         id="support-ticket-reply"
         ref="replyInput"
         v-model="text"
-        class="input min-h-28"
+        class="input min-h-20"
         :disabled="!enabled || sending"
         :placeholder="t('support.replyPlaceholder')"
         :aria-describedby="!enabled ? 'support-reply-hint' : undefined"
@@ -41,8 +41,8 @@
       <p v-if="attempted && !validText" role="alert" class="mt-2 text-sm text-red-600 dark:text-red-300">{{ t('support.validation.replyLength') }}</p>
       <p v-if="error" role="alert" class="mt-2 text-sm text-red-600 dark:text-red-300">{{ t('support.errors.replyTicket') }}</p>
       <p v-if="success" role="status" class="mt-2 text-sm text-emerald-700 dark:text-emerald-300">{{ t('support.replySent') }}</p>
-      <div class="mt-3 flex flex-wrap justify-between gap-3">
-        <SupportAttachmentPicker :upload-file="enabled ? uploadFile : undefined" :disabled="sending" :max-files="Math.max(0, 5 - attachmentCount)" :reset-key="attachmentReset" @change="attachmentIds = $event" @pending="attachmentsPending = $event" />
+      <div class="mt-3 flex flex-wrap items-start justify-between gap-3">
+        <SupportAttachmentPicker v-if="enabled || sending" :upload-file="enabled ? uploadFile : undefined" :disabled="sending" :max-files="Math.max(0, 5 - attachmentCount)" :reset-key="attachmentReset" @change="attachmentIds = $event" @pending="attachmentsPending = $event" />
         <button type="submit" data-testid="send-reply" :disabled="!enabled || sending || attachmentsPending" class="btn btn-primary self-start"><Icon name="chat" size="sm" class="mr-2" />{{ t(sending ? 'support.processing' : 'support.sendReply') }}</button>
       </div>
     </form>
