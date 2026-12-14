@@ -876,7 +876,7 @@ watch(showSettingsDialog, async (show) => {
 </script>
 
 <style scoped>
-.ops-workspace { color: var(--fg); min-width: 0; container-type: inline-size; }
+.ops-workspace { --ops-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace; color: var(--fg); min-width: 0; container-type: inline-size; }
 .ops-nav { display: flex; align-items: stretch; gap: 22px; }
 .ops-nav button { color: var(--subtle); padding: 10px 0; font-size: 13px; border-bottom: 2px solid transparent; }
 .ops-nav button:hover, .ops-nav [aria-current] { color: var(--fg); }

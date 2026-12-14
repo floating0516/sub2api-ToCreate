@@ -324,7 +324,7 @@ const meters = computed(() => {
 <style scoped>
 .resource { display: grid; grid-template-columns: 6.5em 1fr 5em; align-items: center; min-height: 27px; font-size: 12px; }
 .resource strong { text-align: right; }
-strong { font: 600 12px var(--mono); font-variant-numeric: tabular-nums; }
+strong { font: 600 12px var(--ops-mono); font-variant-numeric: tabular-nums; }
 .track { background: var(--border); height: 5px; border-radius: 2px; overflow: hidden; }
 .track > span { display: block; height: 100%; background: currentColor; }
 .resource-footer, .resource-footer > * { display: flex; align-items: center; gap: 4px; }

@@ -263,7 +263,7 @@ watch(
   async ([visible, enabled, window, platform, group], previous, onCleanup) => {
     let active = true
     onCleanup(() => { active = false })
-    if (!visible || !enabled || !previous || previous.slice(0, 5).some((v, i) => v !== [visible, enabled, window, platform, group][i])) {
+    if (!visible || !enabled || previous?.[2] !== window || previous[3] !== platform || previous[4] !== group) {
       realtimeTrafficSummary.value = null
     }
     if (!visible || !enabled) return
@@ -427,15 +427,15 @@ const diagnosisReport = computed<DiagnosisItem[]>(() => {
   }
 
   // SLA diagnostics
-  const slaPct = (ov.sla ?? 0) * 100
-  if (slaPct < 90) {
+  const slaPct = slaPercent.value
+  if (slaPct != null && slaPct < 90) {
     report.push({
       type: 'critical',
       message: t('admin.ops.diagnosis.slaCritical', { sla: slaPct.toFixed(2) }),
       impact: t('admin.ops.diagnosis.slaCriticalImpact'),
       action: t('admin.ops.diagnosis.slaCriticalAction')
     })
-  } else if (slaPct < 98) {
+  } else if (slaPct != null && slaPct < 98) {
     report.push({
       type: 'warning',
       message: t('admin.ops.diagnosis.slaLow', { sla: slaPct.toFixed(2) }),
@@ -485,6 +485,11 @@ function compact(value?: number | null) {
   return value == null ? '—' : formatCompactNumber(value)
 }
 
+function rate(value?: number | null) {
+  if (value == null) return '—'
+  return value >= 10000 ? formatCompactNumber(value) : value.toFixed(1)
+}
+
 function percent(value: number | null) {
   return value == null ? '—' : value.toFixed(2) + '%'
 }
@@ -504,7 +509,7 @@ const metrics = computed(() => {
   if (!ov) return []
   const requests = {
     label: t('admin.ops.totalRequests'), help: 'totalRequests', value: compact(ov.request_count_total),
-    note: compact(ov.token_consumed) + ' Token', exact: formatNumber(ov.request_count_total) + ' / ' + formatNumber(ov.token_consumed) + ' Token',
+    note: compact(ov.token_consumed) + ' Token', exact: ov.request_count_total?.toLocaleString() + ' / ' + ov.token_consumed?.toLocaleString() + ' Token',
     action: () => openDetails()
   }
   const sla = {
@@ -614,11 +619,15 @@ const metrics = computed(() => {
             <tbody>
               <tr v-for="unit in ['qps', 'tps'] as const" :key="unit">
                 <th>{{ unit.toUpperCase() }}</th>
-                <td v-for="key in ['current', 'peak', 'avg'] as const" :key="key">{{ realtimeTrafficSummary?.[unit]?.[key]?.toFixed(1) ?? '—' }}</td>
+                <td v-for="key in ['current', 'peak', 'avg'] as const" :key="key">{{ rate(realtimeTrafficSummary?.[unit]?.[key]) }}</td>
               </tr>
             </tbody>
           </table>
           <p v-else class="my-4 text-xs">{{ t('admin.ops.workspace.disabled') }}</p>
+          <div v-if="overview" class="range-average">
+            <span>{{ t('admin.ops.workspace.rangeAverage') }}</span>
+            <span>{{ rate(overview.qps?.avg) }} QPS</span><span>{{ rate(overview.tps?.avg) }} TPS</span>
+          </div>
           <OpsResources v-if="overview" :overview="overview" class="resources" />
         </aside>
       </div>
@@ -632,7 +641,7 @@ const metrics = computed(() => {
             <tbody>
               <tr v-for="key in ['p50_ms', 'p90_ms', 'p95_ms', 'p99_ms', 'avg_ms', 'max_ms'] as const" :key="key">
                 <th>{{ key.split('_')[0].toUpperCase() }}</th>
-                <td v-for="row in latencyRows" :key="row.name">{{ row.data?.[key] == null ? '—' : formatNumber(row.data[key]) }}</td>
+                <td v-for="row in latencyRows" :key="row.name">{{ row.data?.[key] == null ? '—' : row.data[key].toLocaleString() }}</td>
               </tr>
             </tbody>
           </table>
@@ -727,7 +736,7 @@ const metrics = computed(() => {
 .ops-metric button, .ops-table button { display: inline-flex; align-items: center; gap: 2px; text-align: left; }
 .ops-metric button:hover, .ops-table button:hover { color: var(--fg); }
 .ops-metric > button { flex-direction: column; align-items: start; gap: 6px; margin-top: 6px; width: 100%; }
-.ops-metric strong { color: var(--fg); font: 600 23px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+.ops-metric strong { color: var(--fg); font: 600 23px/1.3 var(--ops-mono); font-variant-numeric: tabular-nums; }
 .ops-metric strong[data-level="critical"] { color: var(--danger); }
 .ops-metric strong[data-level="warning"] { color: var(--accent); }
 .ops-metric:hover strong { text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 4px; }
@@ -738,17 +747,19 @@ const metrics = computed(() => {
 .ops-split aside { min-width: 0; border-left: 1px solid var(--border); padding-left: 22px; }
 h3 { color: var(--fg); font-size: 14px; font-weight: 600; }
 .windows { gap: 2px; background: var(--card); padding: 2px; border-radius: 6px; }
-.windows button { font: 500 11px/21px var(--mono); padding: 0 6px; color: var(--subtle); border-radius: 4px; }
+.windows button { font: 500 11px/21px var(--ops-mono); padding: 0 6px; color: var(--subtle); border-radius: 4px; }
 .windows [aria-pressed="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1px var(--border); }
 .ops-table { margin-top: 7px; width: 100%; font-size: 12px; text-align: right; }
 .ops-table th { color: var(--subtle); font-weight: 500; }
 .ops-table th:first-child { text-align: left; }
 .ops-table th, .ops-table td { padding: 4px 0; }
-.ops-table td { font-family: var(--mono); overflow-wrap: anywhere; }
+.ops-table td { font-family: var(--ops-mono); overflow-wrap: anywhere; }
 .ops-table tbody tr:hover { background: var(--card); }
 .ops-table td:nth-child(2):not(.timing td) { font-weight: 600; }
+.range-average { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; color: var(--subtle); font-size: 12px; margin-top: 6px; }
+.range-average span:not(:first-child) { font-family: var(--ops-mono); }
 .resources, .speed { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--border); }
-.speed strong { font-family: var(--mono); color: var(--fg); }
+.speed strong { font-family: var(--ops-mono); color: var(--fg); }
 @container (max-width: 960px) {
   .ops-metric strong { font-size: 19px; }
   .timestamp { display: none; }
