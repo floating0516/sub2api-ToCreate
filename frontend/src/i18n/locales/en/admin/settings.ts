@@ -731,7 +731,7 @@ export default {
         quickStartInstallerEnabled: 'Publish Quick Start Installer',
         quickStartInstallerEnabledHint: 'Allow ordinary users to open Quick Start and issue one-line install commands. When disabled, only administrators can access it.',
         supportAgentEnabled: 'Enable Technical Support',
-        supportAgentEnabledHint: 'Show the same-origin support page and route requests through the private support Agent.'
+        supportAgentEnabledHint: 'Enable support for regular users. When off, only administrators can use support chat and manage tickets.'
       },
       purchase: {
         title: 'Recharge / Subscription Page',

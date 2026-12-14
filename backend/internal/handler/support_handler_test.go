@@ -156,6 +156,28 @@ func TestSupportHandler_RejectsUnknownChatFields(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, recorder.Code)
 }
 
+func TestSupportHandler_AdminPreviewWithPublicSupportDisabled(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"answer":"ok"}`))
+	}))
+	defer upstream.Close()
+	h := newSupportHandlerForTest(upstream.URL, false)
+	for _, tc := range []struct {
+		role string
+		want int
+	}{
+		{service.RoleUser, http.StatusNotFound},
+		{service.RoleAdmin, http.StatusOK},
+	} {
+		c, rec := newSupportContext(http.MethodPost, "/api/v1/support/chat",
+			`{"message":"Codex 401","client_message_id":"87b2580f-6a03-44d5-9e0c-c96741a20ce7"}`)
+		c.Set(string(servermiddleware.ContextKeyUserRole), tc.role)
+		h.Chat(c)
+		require.Equal(t, tc.want, rec.Code, tc.role)
+	}
+}
+
 func TestSupportHandler_DisabledReturnsNotFound(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	h := newSupportHandlerForTest("http://127.0.0.1:1", false)

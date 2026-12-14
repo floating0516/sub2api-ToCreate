@@ -107,8 +107,17 @@ func (h *SupportHandler) proxyJSON(c *gin.Context, method, path string, hasBody 
 	}
 }
 
+// CanAccessSupport is checked after JWT auth. The public switch only controls non-admin access.
+func (h *SupportHandler) CanAccessSupport(c *gin.Context) bool {
+	if h == nil || h.settingService == nil {
+		return false
+	}
+	role, ok := servermiddleware.GetUserRoleFromContext(c)
+	return (ok && role == service.RoleAdmin) || h.settingService.IsSupportAgentEnabled(c.Request.Context())
+}
+
 func (h *SupportHandler) supportReady(c *gin.Context, path string) bool {
-	if h == nil || h.settingService == nil || !h.settingService.IsSupportAgentEnabled(c.Request.Context()) {
+	if !h.CanAccessSupport(c) {
 		response.NotFound(c, "support is not enabled")
 		return false
 	}

@@ -1134,10 +1134,11 @@ router.beforeEach(async (to, _from, next) => {
 
   if (
     to.meta.requiresSupportAgent &&
+    !authStore.isAdmin &&
     appStore.publicSettingsLoaded &&
     !isFeatureFlagEnabled(FeatureFlags.supportAgent)
   ) {
-    next(authStore.isAdmin ? '/admin/dashboard' : '/dashboard')
+    next('/dashboard')
     return
   }
 
