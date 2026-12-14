@@ -83,32 +83,23 @@ describe('SupportConversation', () => {
     expect(wrapper.get('[data-testid="new-conversation"]').attributes('disabled')).toBeDefined()
   })
 
-  it('shows saved business steps and hides unrecognized tool names', () => {
-    support.turns = [{ role: 'assistant', content: 'Response', tool_events: [
-      { name: 'search_knowledge', status: 'completed' },
-      { name: 'create_ticket_draft', status: 'completed' },
-      { name: 'internal-private-operation', status: 'blocked' },
-    ] }]
+  it('only renders the customer-facing answer even for older replies with diagnostics', () => {
+    const diagnostics = {
+      generation: { mode: 'model' }, tool_events: [{ name: 'search_knowledge', status: 'completed' }],
+      evidence_action: 'answer', evidence_reason_code: 'supported',
+      citations: [{ source: 'guide.md', excerpt: 'Internal excerpt', version: 'current' }]
+    }
+    support.turns = [{ role: 'assistant', content: 'Check your quota.', ...diagnostics }]
     const wrapper = mountConversation()
-    const steps = wrapper.get('[data-testid="agent-steps"]')
-    expect(steps.text()).toContain('support.tools.search_knowledge')
-    expect(steps.text()).toContain('support.tools.create_ticket_draft')
-    expect(steps.text()).toContain('support.toolStatus.blocked')
-    expect(steps.text()).not.toContain('internal-private-operation')
+    expect(wrapper.text()).toContain('Check your quota.')
+    expect(wrapper.text()).toContain('support.aiConversationHint')
+    expect(wrapper.text()).not.toContain('guide.md')
+    expect(wrapper.text()).not.toContain('Internal excerpt')
+    for (const id of ['agent-steps', 'answer-generation', 'source-link', 'evidence-decision']) {
+      expect(wrapper.find(`[data-testid="${id}"]`).exists()).toBe(false)
+    }
   })
-  it('shows official source provenance and rejects unsafe source links', () => {
-    support.turns = [{ role: 'assistant', content: 'Response', generation: { mode: 'model' }, citations: [
-      { source: 'official.md', url: 'https://developers.openai.com/api/docs/guides/text', fetched_at: '2026-10-05T00:00:00Z', scope: 'official' },
-      { source: 'unsafe.md', url: 'javascript:alert(1)' },
-      { source: 'spoof.md', url: 'https://developers.openai.com.evil.example/' },
-    ] }]
-    const wrapper = mountConversation()
-    expect(wrapper.findAll('[data-testid="source-link"]')).toHaveLength(1)
-    expect(wrapper.get('[data-testid="source-link"]').attributes('rel')).toBe('noopener noreferrer')
-    expect(wrapper.text()).toContain('2026-10-05')
-    expect(wrapper.text()).toContain('support.officialScope')
-    expect(wrapper.get('[data-testid="answer-generation"]').text()).toBe('support.modelAnswer')
-  })
+
   it('never reports success when confirmation fails', async () => {
     support.confirmTicket.mockResolvedValueOnce(false)
     const wrapper = mountConversation()
@@ -139,34 +130,12 @@ describe('SupportConversation', () => {
     expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('')
   })
 
-  it('keeps evidence citations and identifies the AI conversation', () => {
-    support.turns = [{ role: 'assistant', content: 'An answer', citations: [{ source: 'Configuration guide' }] }]
+  it('keeps clarification questions without showing internal reasons', () => {
+    support.turns = [{ role: 'assistant', content: 'Need details',
+      missing_information: ['Client version', 'Actual endpoint'] }]
     const wrapper = mountConversation()
-    expect(wrapper.text()).toContain('Configuration guide')
-    expect(wrapper.text()).toContain('support.aiConversationHint')
-  })
-
-  it('shows a readable decision, missing fields and escaped source excerpt', () => {
-    support.turns = [{ role: 'assistant', content: 'Need diagnostics', evidence_action: 'clarify',
-      evidence_reason_code: 'specific_cause_not_established', missing_information: ['Client version', 'Actual endpoint'],
-      supported_source_ids: [], citations: [{ source: 'guide.md', chunk_id: 'guide:1', excerpt: '<script>alert(1)</script>' }] }]
-    const wrapper = mountConversation()
-    expect(wrapper.get('[data-testid="evidence-decision"]').text()).toContain('support.decisions.clarify')
-    expect(wrapper.text()).toContain('support.reasons.specific_cause_not_established')
     expect(wrapper.findAll('li').map((item) => item.text())).toEqual(['Client version', 'Actual endpoint'])
-    expect(wrapper.get('summary').text()).toBe('support.viewExcerpt')
-    expect(wrapper.get('blockquote').text()).toBe('<script>alert(1)</script>')
-    expect(wrapper.find('script').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('support.supportedSource')
-  })
-
-  it('marks only supported citations and hides unknown reason codes', () => {
-    support.turns = [{ role: 'assistant', content: 'Response', evidence_action: 'answer', evidence_reason_code: 'future_internal_code',
-      supported_source_ids: ['guide:1'], citations: [{ source: 'guide.md', chunk_id: 'guide:1' }, { source: 'other.md', chunk_id: 'other:1' }] }]
-    const wrapper = mountConversation()
-    expect(wrapper.text().split('support.supportedSource')).toHaveLength(2)
-    expect(wrapper.text()).toContain('support.reasons.unknown')
-    expect(wrapper.text()).not.toContain('future_internal_code')
+    expect(wrapper.text()).not.toContain('internal_reason')
   })
 
   it('disables sending and confirmation during restoration', async () => {

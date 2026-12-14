@@ -149,7 +149,7 @@ describe('useSupportStore', () => {
     finishHistory({ items: [], total: 0, page: 1, pages: 0 })
   })
 
-  it.each(['answer', 'clarify', 'refuse'] as const)('preserves %s decisions and excerpts on send and refresh', async (action) => {
+  it.each(['answer', 'clarify', 'refuse'] as const)('drops internal %s metadata on send and refresh', async (action) => {
     const evidence = {
       tool_events: [{ name: "search_knowledge", status: "completed", source_count: 2 }],
       evidence_action: action,
@@ -161,13 +161,17 @@ describe('useSupportStore', () => {
     supportMocks.chat.mockResolvedValueOnce({ thread_id: 'evidence-thread', answer: 'Response', ...evidence })
     const store = useSupportStore()
     expect(await store.send('Question')).toBe(true)
-    expect(store.turns[1]).toMatchObject(evidence)
+    expect(store.turns[1]).toMatchObject({ content: 'Response', missing_information: evidence.missing_information })
+    expect(store.turns[1]).not.toHaveProperty('citations')
+    expect(store.turns[1]).not.toHaveProperty('tool_events')
     supportMocks.getThread.mockResolvedValueOnce({
       thread_id: 'evidence-thread',
       turns: [{ role: 'assistant', content: 'Response', ...evidence }],
     })
     await store.refresh()
-    expect(store.turns[0]).toMatchObject(evidence)
+    expect(store.turns[0]).toMatchObject({ content: 'Response', missing_information: evidence.missing_information })
+    expect(store.turns[0]).not.toHaveProperty('evidence_reason_code')
+    expect(store.turns[0]).not.toHaveProperty('citations')
   })
 
   it('recovers diagnostic fields after a timeout', async () => {
@@ -181,7 +185,7 @@ describe('useSupportStore', () => {
     })
     const store = useSupportStore()
     expect(await store.send('Question')).toBe(true)
-    expect(store.turns[0]).toMatchObject({ evidence_action: 'clarify', missing_information: ['Client version'] })
+    expect(store.turns[0]).toMatchObject({ content: 'Need details', missing_information: ['Client version'] })
     expect(store.pendingMessage).toBeNull()
   })
 

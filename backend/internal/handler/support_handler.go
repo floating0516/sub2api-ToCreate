@@ -217,6 +217,9 @@ func (h *SupportHandler) requestJSON(c *gin.Context, method, path string, body [
 	if strings.HasPrefix(path, "/admin/") {
 		rewriteAdminSupportAttachmentURLs(payload)
 	}
+	if path == "/chat" || strings.HasPrefix(path, "/threads/") {
+		return publicSupportConversation(payload, path == "/chat"), true
+	}
 	return payload, true
 }
 
