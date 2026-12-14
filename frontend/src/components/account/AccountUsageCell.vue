@@ -35,7 +35,7 @@
       </div>
 
       <!-- Usage data -->
-      <div v-else-if="usageInfo" class="space-y-1">
+      <div v-else-if="usageInfo" class="usage-meters space-y-1">
         <!-- API error (degraded response) -->
         <div v-if="usageInfo.error" class="text-xs text-amber-600 dark:text-amber-400 truncate max-w-[200px]" :title="usageInfo.error">
           {{ usageInfo.error }}
@@ -136,7 +136,7 @@
           ? 'admin.accounts.usageWindow.quotaRefreshFailedCached'
           : 'admin.accounts.usageWindow.quotaRefreshFailedUnknown') }}
       </div>
-      <div v-if="hasOpenAIUsageFallback" class="space-y-1">
+      <div v-if="hasOpenAIUsageFallback" class="usage-meters space-y-1">
         <UsageProgressBar
           v-if="usageInfo?.five_hour"
           label="5h"
@@ -681,7 +681,7 @@
     <button
       v-if="canExpandUsage"
       type="button"
-      class="mt-1 inline-flex items-center gap-1 rounded text-[11px] text-[var(--subtle)] hover:text-[var(--fg)]"
+      class="usage-details-toggle mt-1 inline-flex items-center gap-1 rounded text-[11px] text-[var(--subtle)] hover:text-[var(--fg)]"
       :aria-expanded="expanded"
       @click="expanded = !expanded"
     >

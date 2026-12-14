@@ -320,8 +320,15 @@
             <AccountCapacityCell :account="row" />
           </template>
           <template #cell-status="{ row }">
-            <div class="account-status flex items-center gap-1.5">
+            <div class="account-status flex items-center gap-1.5" :title="focusedView ? upstreamErrorTitle(row.id) : undefined">
               <AccountStatusIndicator :account="row" @show-temp-unsched="handleShowTempUnsched" />
+              <span
+                v-if="focusedView && todayStatsByAccountId[row.id]?.upstream_errors"
+                class="text-[11px] leading-4 tabular-nums text-[var(--danger)]"
+                data-testid="today-upstream-errors"
+              >
+                {{ t('admin.accounts.stats.compactErrors', { count: formatNumber(todayStatsByAccountId[row.id].upstream_errors) }) }}
+              </span>
             </div>
           </template>
           <template #cell-schedulable="{ row }">
@@ -332,6 +339,7 @@
           <template #cell-today_stats="{ row }">
             <AccountTodayStatsCell
               class="account-stats"
+              :compact="focusedView"
               :stats="todayStatsByAccountId[String(row.id)] ?? null"
               :loading="todayStatsLoading"
               :error="todayStatsError"
@@ -474,7 +482,7 @@
                 <Icon name="edit" size="sm" />
                 <span class="sr-only">{{ t('common.edit') }}</span>
               </button>
-              <button type="button" class="danger" :title="t('common.delete')" @click="handleDelete(row)">
+              <button v-if="!focusedView" type="button" class="danger" :title="t('common.delete')" @click="handleDelete(row)">
                 <Icon name="trash" size="sm" />
                 <span class="sr-only">{{ t('common.delete') }}</span>
               </button>
@@ -495,7 +503,13 @@
     <AccountTestModal :show="showTest" :account="testingAcc" @close="closeTestModal" />
     <AccountStatsModal :show="showStats" :account="statsAcc" @close="closeStatsModal" />
     <ScheduledTestsPanel :show="showSchedulePanel" :account-id="scheduleAcc?.id ?? null" :model-options="scheduleModelOptions" @close="closeSchedulePanel" />
-    <AccountActionMenu :show="menu.show" :account="menu.acc" :anchor-rect="menu.anchorRect" @close="menu.show = false" @test="handleTest" @stats="handleViewStats" @schedule="handleSchedule" @duplicate="handleDuplicateAccount" @reauth="handleReAuth" @refresh-token="handleRefresh" @recover-state="handleRecoverState" @reset-quota="handleResetQuota" @set-privacy="handleSetPrivacy" @create-spark-shadow="handleCreateSparkShadow" />
+    <AccountActionMenu
+      :show="menu.show" :account="menu.acc" :anchor-rect="menu.anchorRect" :include-delete="focusedView"
+      @close="menu.show = false" @test="handleTest" @stats="handleViewStats" @schedule="handleSchedule"
+      @duplicate="handleDuplicateAccount" @reauth="handleReAuth" @refresh-token="handleRefresh"
+      @recover-state="handleRecoverState" @reset-quota="handleResetQuota" @set-privacy="handleSetPrivacy"
+      @create-spark-shadow="handleCreateSparkShadow" @delete="handleDelete"
+    />
     <SyncFromCrsModal :show="showSync" @close="showSync = false" @synced="reload" />
     <ImportDataModal :show="showImportData" @close="showImportData = false" @imported="handleDataImported" />
     <BulkEditAccountModal
@@ -567,7 +581,7 @@ import ErrorPassthroughRulesModal from '@/components/admin/ErrorPassthroughRules
 import TLSFingerprintProfilesModal from '@/components/admin/TLSFingerprintProfilesModal.vue'
 import { fetchAllAccountIds } from '@/utils/accountSelection'
 import { buildGrokUsageRefreshKey, buildAccountUsageRefreshKey } from '@/utils/accountUsageRefresh'
-import { formatDateTime, formatRelativeTime } from '@/utils/format'
+import { formatDateTime, formatNumber, formatRelativeTime } from '@/utils/format'
 import { proxyExpiryBadgeClass, proxyExpiryLabelKey } from '@/utils/proxyExpiry'
 import { extractApiErrorMessage } from '@/utils/apiError'
 import { sanitizeUrl } from '@/utils/url'
@@ -802,6 +816,10 @@ const AUTO_REFRESH_SILENT_WINDOW_MS = 15000
 const autoRefreshSilentUntil = ref(0)
 const hasPendingListSync = ref(false)
 const todayStatsByAccountId = ref<Record<string, WindowStats>>({})
+function upstreamErrorTitle(id: number) {
+  const count = todayStatsByAccountId.value[id]?.upstream_errors
+  return count == null ? undefined : `${t('admin.accounts.columns.todayStats')} · ${t('admin.accounts.stats.upstreamErrors')}: ${count}`
+}
 const todayStatsLoading = ref(false)
 const todayStatsError = ref<string | null>(null)
 const todayStatsReqSeq = ref(0)
@@ -2831,10 +2849,11 @@ onUnmounted(() => {
 .account-focus .table-wrapper th.account-col-today_stats { width: clamp(132px, 13cqw, 172px); }
 .account-focus .table-wrapper th.account-col-priority { width: 84px; }
 .account-focus .table-wrapper th.account-col-last_used_at { width: clamp(78px, 8cqw, 120px); }
-.account-focus .table-wrapper th.account-col-actions { width: 94px; }
+.account-focus .table-wrapper th.account-col-actions { width: 70px; }
+.account-list.account-focus .table-wrapper tr[data-row-id] td { padding-block: 5px; }
 .account-focus .table-wrapper .account-col-select { text-align: center; }
 .account-focus .table-wrapper th > div > span[aria-hidden] { width: 10px; flex: none; }
-.account-focus .table-wrapper .account-identity { width: 100%; }
+.account-focus .table-wrapper .account-identity { width: 100%; line-height: 17px; }
 .account-focus .account-identity > div .truncate {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -2843,14 +2862,19 @@ onUnmounted(() => {
   overflow-wrap: anywhere;
 }
 .account-focus .table-wrapper .account-col-last_used_at span { font-size: 12px; }
-.account-focus .table-wrapper .account-platform { max-width: 100%; gap: 3px; }
+.account-focus .table-wrapper .account-col-platform_type > div { gap: 1px; }
+.account-focus .table-wrapper .account-platform { max-width: 100%; gap: 1px; }
 .account-focus .table-wrapper .account-platform > div { flex-wrap: wrap; gap: 2px; }
 .account-focus .table-wrapper .account-platform > div > span {
   font-size: 11px;
   border-radius: 4px;
-  padding: 2px 4px;
+  line-height: 15px;
+  padding: 1px 3px;
   max-width: 100%;
 }
+.account-focus .table-wrapper .account-platform > div:first-child > span:nth-child(2) > svg { display: none; }
+.account-focus .account-status { flex-direction: column; align-items: start; gap: 2px; }
+.account-focus .mobile-row .account-status { align-items: end; }
 .account-focus .table-wrapper .account-status > div { flex-wrap: wrap; gap: 3px; }
 .account-focus .table-wrapper .account-status .badge { white-space: normal; text-align: center; }
 .account-focus .table-wrapper [data-testid=account-priority-cell] { max-width: 100%; }
@@ -2871,12 +2895,12 @@ onUnmounted(() => {
   column-gap: 2px;
 }
 .account-focus .capacity-amount > :nth-child(3) { justify-self: center; }
-.account-focus .account-stats > div > div { justify-content: space-between; gap: 4px; }
-.account-focus .account-stats > div > div > span:first-child { font-size: 11px; }
-.account-focus .account-stats > div > div > span:last-child { flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.account-focus .account-stats > div > div > span:only-child { text-align: left; }
 .account-focus .usage-window-stats, .account-focus .usage-window-meter { flex-wrap: wrap; gap: 3px; }
 .account-focus .usage-window-stats > span { padding-inline: 3px; }
+.account-focus .table-wrapper .usage-window-meter { line-height: 16px; }
+.account-focus .table-wrapper .usage-window-meter > span:first-child { padding-block: 0; }
+.account-focus .table-wrapper .usage-meters > :not(:first-child) { margin-top: 2px; }
+.account-focus .table-wrapper .usage-details-toggle { display: flex; margin-top: 1px; line-height: 16px; }
 .account-focus .account-col-usage { font-variant-numeric: tabular-nums; }
 .account-focus .account-col-usage .truncate { max-width: 100%; }
 .account-focus .mobile-row .account-stats { min-width: 134px; }
@@ -2888,7 +2912,7 @@ onUnmounted(() => {
   .account-focus .table-wrapper th.account-col-actions { width: 42px; }
   .account-focus .table-wrapper th.account-col-actions:lang(en) { width: 56px; }
   .account-focus .table-wrapper .row-tools { flex-direction: column; }
-  .account-focus .table-wrapper .row-tools button { height: 26px; }
+  .account-focus .table-wrapper .row-tools button { height: 25px; }
   .account-focus .usage-window-meter > span:first-child { min-width: 24px; }
   .account-focus .usage-window-meter > div { width: 24px; }
   .account-focus .usage-window-meter > span:nth-child(3) { width: 26px; }
@@ -2900,13 +2924,16 @@ onUnmounted(() => {
   .account-focus .table-wrapper :is(thead tr, tr[data-row-id]) {
     display: grid;
     align-items: center;
-    grid-template-columns: 30px minmax(0, 1fr) 85px 80px minmax(132px, 1fr) minmax(0, 1.35fr) 92px;
+    grid-template-columns: 30px minmax(0, 1.15fr) 85px 80px minmax(132px, 1fr) minmax(0, 1.25fr) 88px;
     grid-template-areas:
       "select name capacity status today usage last"
       "select platform priority schedule today usage actions";
   }
   .account-list.account-focus .table-wrapper thead tr th { width: auto; position: static; border-top: none; }
   .account-list.account-focus .table-wrapper tr :is(th, td) { padding: 5px 4px; border-block: 0; }
+  .account-list.account-focus .table-wrapper tr[data-row-id] td { padding-block: 2px; }
+  .account-focus .table-wrapper tr[data-row-id] { padding-block: 3px; }
+  .account-focus .table-wrapper .account-col-platform_type > div { flex-flow: row wrap; align-items: center; gap: 2px 6px; }
   .account-focus .table-wrapper :is(thead tr, tr[data-row-id]) { border-block: 0; border-bottom: 1px solid var(--border); }
   .account-focus .table-wrapper tbody { border-top: 0; }
   .account-focus .table-wrapper thead { background: var(--card); }

@@ -141,6 +141,17 @@ describe('AccountActionMenu viewport positioning', () => {
     expect(getLeft()).toBe(224)
   })
 
+  it('only offers delete when the row delegates it to the menu', async () => {
+    const wrapper = await mountMenu()
+    expect(getMenu().textContent).not.toContain('common.delete')
+    await wrapper.setProps({ includeDelete: true })
+    const action = Array.from(getMenu().querySelectorAll('button'))
+      .find(button => button.textContent?.includes('common.delete'))
+    action?.click()
+    expect(wrapper.emitted('delete')).toEqual([[account]])
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
   it('still closes on Escape and backdrop clicks', async () => {
     const wrapper = await mountMenu()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))

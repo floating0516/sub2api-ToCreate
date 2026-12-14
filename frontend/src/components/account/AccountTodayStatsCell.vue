@@ -13,9 +13,17 @@
     </div>
 
     <!-- Stats data -->
-    <div v-else-if="props.stats" class="space-y-0.5 text-xs">
+    <div v-else-if="props.stats" class="text-xs" :class="compact ? 'today-summary' : 'space-y-0.5'">
+      <div v-if="compact" class="flex flex-wrap items-center gap-x-1 text-[11px]">
+        <span :title="t('admin.accounts.stats.requests') + ': ' + props.stats.requests">
+          {{ t('admin.accounts.stats.compactRequests', { count: formatNumber(props.stats.requests) }) }}
+        </span>
+        <span :title="t('admin.accounts.stats.tokens') + ': ' + props.stats.tokens">
+          {{ formatTokens(props.stats.tokens) }} {{ t('admin.accounts.stats.tokens') }}
+        </span>
+      </div>
       <!-- Requests -->
-      <div class="flex items-center gap-1">
+      <div v-else class="flex items-center gap-1">
         <span class="text-gray-500 dark:text-gray-400"
           >{{ t('admin.accounts.stats.requests') }}:</span
         >
@@ -24,7 +32,7 @@
         }}</span>
       </div>
       <!-- Tokens -->
-      <div class="flex items-center gap-1">
+      <div v-if="!compact" class="flex items-center gap-1">
         <span class="text-gray-500 dark:text-gray-400"
           >{{ t('admin.accounts.stats.tokens') }}:</span
         >
@@ -46,9 +54,9 @@
           formatCurrency(props.stats.user_cost)
         }}</span>
       </div>
-      <!-- Upstream errors (absent when ops monitoring is disabled) -->
+      <!-- In the essential view errors are grouped with the account status. -->
       <div
-        v-if="props.stats.upstream_errors != null"
+        v-if="!compact && props.stats.upstream_errors != null"
         class="flex items-center gap-1"
         data-testid="today-upstream-errors"
       >
@@ -79,6 +87,7 @@ import { formatNumber, formatCurrency } from '@/utils/format'
 
 const props = withDefaults(
   defineProps<{
+    compact?: boolean
     stats?: WindowStats | null
     loading?: boolean
     error?: string | null
@@ -102,3 +111,10 @@ const formatTokens = (tokens: number): string => {
   return tokens.toString()
 }
 </script>
+
+<style scoped>
+.today-summary { line-height: 16px; font-variant-numeric: tabular-nums; }
+.today-summary > div { justify-content: space-between; }
+.today-summary > div > span:first-child { font-size: 11px; }
+.today-summary > div > span:last-child { white-space: nowrap; margin-left: auto; }
+</style>

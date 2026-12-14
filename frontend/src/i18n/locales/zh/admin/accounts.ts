@@ -1889,6 +1889,8 @@ export default {
         todayOverview: '今日概览',
         cost: '费用',
         requests: '请求',
+        compactRequests: '{count} 次',
+        compactErrors: '上游错误 {count}',
         tokens: 'Token',
         highestCostDay: '最高费用日',
         highestRequestDay: '最高请求日',
