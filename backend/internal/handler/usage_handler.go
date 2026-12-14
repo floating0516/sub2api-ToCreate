@@ -588,7 +588,17 @@ func (h *UsageHandler) DashboardTrend(c *gin.Context) {
 	}
 	granularity := c.DefaultQuery("granularity", "day")
 
-	trend, err := h.usageService.GetUsageTrendWithFilters(c.Request.Context(), parsed.StartTime, parsed.EndTime, granularity, parsed.Filters)
+	var trend []usagestats.TrendDataPoint
+	var err error
+	if c.Query("calendar") == "true" {
+		if granularity != "day" || c.Query("timezone") != "Asia/Shanghai" || parsed.Filters.UserID <= 0 {
+			response.BadRequest(c, "Invalid activity calendar range")
+			return
+		}
+		trend, err = h.usageService.GetUserUsageTrendByUserID(c.Request.Context(), parsed.Filters.UserID, parsed.StartTime, parsed.EndTime, "calendar")
+	} else {
+		trend, err = h.usageService.GetUsageTrendWithFilters(c.Request.Context(), parsed.StartTime, parsed.EndTime, granularity, parsed.Filters)
+	}
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return

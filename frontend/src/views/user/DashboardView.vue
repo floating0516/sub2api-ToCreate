@@ -14,6 +14,9 @@
           <Icon name="chevronDown" size="xs" :class="{ 'rotate-180': expanded }" />
         </button>
       </div>
+      <p v-if="dashboardStats?.missing_requests" class="coverage-note">
+        {{ t('dashboard.overview.historyGap', { count: dashboardStats.missing_requests.toLocaleString(numberLocale) }) }}
+      </p>
       <section class="dashboard-metric-grid" :aria-label="t('dashboard.overview.coreMetrics')">
         <article v-for="metric in metrics" :key="metric.key" class="dashboard-metric-card">
           <p>{{ metric.label }}</p>
@@ -143,12 +146,22 @@
         </table>
       </section>
       <section class="dashboard-card dashboard-calendar-card">
+        <div v-if="earliestActivity < recentStart || calendarPage" class="calendar-period">
+          <button :disabled="calendarStartDate <= earliestActivity" :title="t('dashboard.overview.previousPeriod')" @click="changePeriod(1)">
+            <Icon name="chevronLeft" size="sm" />
+          </button>
+          {{ calendarStartDate }} / {{ calendarEndDate }}
+          <button :disabled="!calendarPage" :title="t('dashboard.overview.nextPeriod')" @click="changePeriod(-1)">
+            <Icon name="chevronRight" size="sm" />
+          </button>
+        </div>
         <DashboardUsageCalendar
           :data="calendarData"
           :start-date="calendarStartDate"
           :end-date="calendarEndDate"
           :total-tokens="dashboardStats?.total_tokens || 0"
           :usage-scope="usageScope"
+          :unknown-total="unknownTotal"
           :loading="loadingCalendar || loadingOverview"
           @select-day="openDailyReport"
         />
@@ -157,7 +170,7 @@
       <DashboardDailyReportDialog
         :show="dailyReportOpen"
         :date="selectedReportDate"
-        :timezone="browserTimezone"
+        timezone="Asia/Shanghai"
         @close="dailyReportOpen = false"
       />
     </div>
@@ -262,7 +275,13 @@ const inclusiveDayCount = (start: string, end: string): number => {
   return Math.max(1, Math.round((endTime - startTime) / DAY_MS) + 1)
 }
 
-const calendarEndDate = ref(formatDateLocalInput(new Date()))
+const siteDate = (date: Date) => new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
+}).format(date)
+const today = siteDate(new Date())
+const recentStart = addDays(today, -(CALENDAR_DAY_COUNT - 1))
+const calendarPage = ref(0)
+const calendarEndDate = computed(() => addDays(today, -calendarPage.value * CALENDAR_DAY_COUNT))
 const calendarStartDate = computed(() => addDays(calendarEndDate.value, -(CALENDAR_DAY_COUNT - 1)))
 const chartScopeLabel = computed(() => {
   if (granularity.value === 'hour') {
@@ -278,8 +297,11 @@ const accountStartDate = computed(() => {
 
 const usageStartDate = computed(() => {
   const since = dashboardStats.value?.usage_since
-  return since ? formatDateLocalInput(new Date(since)) : null
+  return since ? siteDate(new Date(since)) : null
 })
+const earliestActivity = computed(() => usageStartDate.value ?? today)
+const unknownTotal = computed(() => !!dashboardStats.value?.missing_requests &&
+  dashboardStats.value.missing_requests === dashboardStats.value.total_requests)
 const usageScope = computed(() => {
   if (usageStartDate.value) return t('dashboard.overview.usageSince', { date: usageStartDate.value })
   if (dashboardStats.value?.total_requests === 0) return t('dashboard.noUsageRecords')
@@ -342,7 +364,9 @@ const metrics = computed<MetricItem[]>(() => {
   const current = dashboardStats.value
   const requests = current?.total_requests || 0
   const tokens = current?.total_tokens || 0
-  const usageDays = usageStartDate.value ? inclusiveDayCount(usageStartDate.value, calendarEndDate.value) : 0
+  const usageDays = usageStartDate.value ? inclusiveDayCount(usageStartDate.value, today) : 0
+  const knownRequests = requests - (current?.missing_requests || 0)
+  const known = (value: string) => unknownTotal.value ? '--' : value
   return [
     {
       key: 'requests',
@@ -357,38 +381,38 @@ const metrics = computed<MetricItem[]>(() => {
         },
         {
           label: t('dashboard.overview.tokensPerRequest'),
-          value: formatTokens(requests ? (current?.total_tokens || 0) / requests : 0)
+          value: knownRequests ? formatTokens(tokens / knownRequests) : '--'
         }
       ]
     },
     {
       key: 'tokens',
       label: t('dashboard.totalTokens'),
-      value: formatTokens(tokens),
-      exactValue: tokens.toLocaleString(numberLocale.value),
-      scope: tokens.toLocaleString(numberLocale.value) + ' Token',
+      value: known(formatTokens(tokens)),
+      exactValue: known(tokens.toLocaleString(numberLocale.value)),
+      scope: known(tokens.toLocaleString(numberLocale.value) + ' Token'),
       details: [
         {
           label: t('dashboard.overview.inputTokens'),
-          value: formatTokens(current?.total_input_tokens || 0)
+          value: known(formatTokens(current?.total_input_tokens || 0))
         },
         {
           label: t('dashboard.overview.outputTokens'),
-          value: formatTokens(current?.total_output_tokens || 0)
+          value: known(formatTokens(current?.total_output_tokens || 0))
         },
         {
           label: t('dashboard.overview.cacheTokens'),
-          value: formatTokens(
+          value: known(formatTokens(
             (current?.total_cache_creation_tokens || 0) +
             (current?.total_cache_read_tokens || 0)
-          )
+          ))
         }
       ]
     },
     {
       key: 'cost',
       label: t('dashboard.overview.totalSpend'),
-      value: formatSpend(current?.total_actual_cost || 0),
+      value: known(formatSpend(current?.total_actual_cost || 0)),
       scope: t('dashboard.overview.currentAvailable') + ' ' + formatSpend(authStore.user?.balance || 0),
       scopeDetail: {
         label: t('dashboard.overview.todayUsageAmount'),
@@ -412,7 +436,7 @@ const metrics = computed<MetricItem[]>(() => {
     {
       key: 'duration',
       label: t('dashboard.overview.averageResponseTime'),
-      value: formatDuration(current?.average_duration_ms || 0),
+      value: known(formatDuration(current?.average_duration_ms || 0)),
       scope: usageScope.value,
       details: [
         {
@@ -502,11 +526,15 @@ const loadCalendarUsage = async () => {
       start_date: calendarStartDate.value,
       end_date: calendarEndDate.value,
       granularity: 'day',
-      timezone: browserTimezone
+      calendar: true,
+      timezone: 'Asia/Shanghai'
     })
     if (requestID !== calendarRequestID) return
     calendarData.value = (response.trend || []).map((point) => ({
       day: point.date,
+      requests: point.requests,
+      missing: point.missing_requests || 0,
+      archived: point.archived,
       value: point.total_tokens
     }))
   } catch (error) {
@@ -585,7 +613,7 @@ const loadOverview = async () => {
         usageAPI.getDashboardStats({ summary_only: true, timezone: browserTimezone }),
         paymentAPI.getSummary({
           start_date: accountStartDate.value,
-          end_date: calendarEndDate.value,
+          end_date: formatDateLocalInput(new Date()),
           timezone: browserTimezone
         }),
         authStore.refreshUser()
@@ -607,6 +635,11 @@ const refreshDashboard = async () => {
     loadTrendSeries(),
     loadCalendarUsage()
   ])
+}
+
+const changePeriod = (delta: number) => {
+  calendarPage.value += delta
+  void loadCalendarUsage()
 }
 
 const openDailyReport = (date: string) => {
@@ -654,6 +687,10 @@ onMounted(refreshDashboard)
   gap: 8px;
 }
 .dashboard-error { color: var(--danger); margin-bottom: 15px; }
+.coverage-note, .calendar-period { color: var(--subtle); font-size: 12px; margin-top: 8px; }
+.calendar-period { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
+.calendar-period button { padding: 5px; }
+.calendar-period button:disabled { opacity: 0.4; }
 .section-heading { justify-content: space-between; flex-wrap: wrap; }
 .section-heading h2 { font-size: 15px; font-weight: 600; }
 .section-heading a, .details-toggle, .empty { color: var(--subtle); }

@@ -495,7 +495,8 @@ func (r *usageLogRepository) GetUserDashboardSummaryStats(ctx context.Context, u
 				total_cost, actual_cost, duration_sum, duration_count FROM user_usage_archive WHERE user_id = $1
 		)
 		SELECT cumulative.*, today_requests, today_input_tokens, today_output_tokens, today_cache_creation_tokens,
-			today_cache_read_tokens, today_cost, today_actual_cost, recent_requests, recent_tokens
+			today_cache_read_tokens, today_cost, today_actual_cost, recent_requests, recent_tokens,
+			gaps.first_day, gaps.missing_requests
 		FROM (
 			SELECT MIN(first_used_at), SUM(requests),
 				COALESCE(SUM(input_tokens), 0), COALESCE(SUM(output_tokens), 0),
@@ -504,8 +505,14 @@ func (r *usageLogRepository) GetUserDashboardSummaryStats(ctx context.Context, u
 				COALESCE(SUM(duration_sum) / NULLIF(SUM(duration_count), 0), 0)
 			FROM totals
 		) cumulative CROSS JOIN live
+		CROSS JOIN (
+			SELECT MIN(usage_day)::timestamp AT TIME ZONE 'Asia/Shanghai' AS first_day,
+				COALESCE(SUM(missing_requests), 0) AS missing_requests
+			FROM user_usage_daily_archive WHERE user_id = $1 AND missing_requests > 0
+		) gaps
 	`
 
+	var firstMissing *time.Time
 	var recentRequests int64
 	var recentTokens int64
 	if err := scanSingleRow(
@@ -531,9 +538,15 @@ func (r *usageLogRepository) GetUserDashboardSummaryStats(ctx context.Context, u
 		&stats.TodayActualCost,
 		&recentRequests,
 		&recentTokens,
+		&firstMissing,
+		&stats.MissingRequests,
 	); err != nil {
 		return nil, err
 	}
+	if firstMissing != nil && (stats.UsageSince == nil || firstMissing.Before(*stats.UsageSince)) {
+		stats.UsageSince = firstMissing
+	}
+	stats.TotalRequests += stats.MissingRequests
 	stats.TotalTokens = stats.TotalInputTokens + stats.TotalOutputTokens + stats.TotalCacheCreationTokens + stats.TotalCacheReadTokens
 	stats.TodayTokens = stats.TodayInputTokens + stats.TodayOutputTokens + stats.TodayCacheCreationTokens + stats.TodayCacheReadTokens
 	stats.Rpm = recentRequests / 5

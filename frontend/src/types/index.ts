@@ -2107,6 +2107,8 @@ export interface UsageStatsResponse {
 // ==================== Trend & Chart Types ====================
 
 export interface TrendDataPoint {
+  missing_requests?: number
+  archived?: boolean
   date: string
   requests: number
   input_tokens: number

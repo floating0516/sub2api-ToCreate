@@ -46,7 +46,7 @@
               type="button"
               class="dashboard-calendar-heading-button"
               :title="t('dashboard.dailyReport.todayReport')"
-              @click="emit('select-day', endDate)"
+              @click="selectDay(endDate)"
             >
               <span>{{ t('dashboard.overview.tokenActivity') }}</span>
               <Icon name="sparkles" size="xs" />
@@ -99,6 +99,10 @@
           </div>
         </header>
 
+        <p v-if="selectedArchive" class="archive-detail" role="status">
+          {{ selectedArchive.day }} · {{ activityText(selectedArchive) }}
+          <button :aria-label="t('common.close')" @click="archiveDate = ''"><Icon name="x" size="xs" /></button>
+        </p>
         <div ref="calendarStageRef" class="dashboard-calendar-stage">
           <div v-if="loading" class="dashboard-calendar-loading">
             <LoadingSpinner size="md" />
@@ -171,6 +175,9 @@ use([
 export interface DashboardCalendarPoint {
   day: string
   value: number
+  requests?: number
+  missing?: number
+  archived?: boolean
 }
 
 type ActivityMode = 'daily' | 'weekly' | 'cumulative'
@@ -181,6 +188,7 @@ const props = defineProps<{
   endDate: string
   totalTokens?: number
   usageScope?: string
+  unknownTotal?: boolean
   loading?: boolean
 }>()
 
@@ -226,6 +234,19 @@ const startOfWeek = (timestamp: number): number => {
   return timestamp - ((day + 6) % 7) * DAY_IN_MS
 }
 
+const points = computed(() => new Map(props.data.map(p => [p.day, p])))
+const archiveDate = ref('')
+const selectedArchive = computed(() => points.value.get(archiveDate.value))
+const activityText = (p: DashboardCalendarPoint) => {
+  const count = t('dashboard.overview.requestCount', { count: p.requests || 0 })
+  if (p.missing && p.missing === p.requests) return count + ' · ' + t('dashboard.overview.tokensUnknown')
+  const label = p.missing ? t('dashboard.overview.knownTokens') : t('dashboard.overview.tokenUsage')
+  return count + ' · ' + label + ' ' + p.value.toLocaleString()
+}
+const selectDay = (day: string) => {
+  if (points.value.get(day)?.archived) archiveDate.value = day
+  else emit('select-day', day)
+}
 const usageByDay = computed(() => {
   const values = new Map<string, number>()
   props.data.forEach((item) => {
@@ -321,7 +342,7 @@ const visibleHeatmapEntries = computed(() => heatmapEntries.value.filter(([day])
   day >= visibleCalendarStartDate.value && day <= visibleCalendarEndDate.value
 )))
 
-const hasData = computed(() => visibleHeatmapEntries.value.some(([, value]) => value > 0))
+const hasData = computed(() => visibleHeatmapEntries.value.some(([day, value]) => value > 0 || points.value.get(day)?.requests))
 const canMoveCalendarBackward = computed(() => visibleCalendarStartDate.value > props.startDate)
 const canMoveCalendarForward = computed(() => visibleCalendarEndDate.value < props.endDate)
 
@@ -333,7 +354,7 @@ const summary = computed(() => {
 
   dailyWindowEntries.value.forEach(([day, value]) => {
     total += value
-    if (value > 0) activeDays += 1
+    if (value > 0 || points.value.get(day)?.requests) activeDays += 1
     if (value > peakValue) {
       peakDay = day
       peakValue = value
@@ -371,7 +392,7 @@ const summaryMetrics = computed(() => [
   {
     key: 'cumulative',
     label: t('dashboard.overview.cumulativeToken'),
-    value: formatValue(props.totalTokens || 0),
+    value: props.unknownTotal ? '--' : formatValue(props.totalTokens || 0),
     caption: props.usageScope || t('dashboard.overview.recordedUsage')
   }
 ])
@@ -393,6 +414,7 @@ watch(
   [() => props.startDate, () => props.endDate, calendarWeekCount],
   () => {
     calendarPage.value = 0
+    archiveDate.value = ''
   }
 )
 
@@ -410,7 +432,7 @@ const updateCalendarCellSize = () => {
 const chartOption = computed<EChartsOption>(() => {
   const dark = isDark.value
   const colors = dark ? darkColors : lightColors
-  const values = visibleHeatmapEntries.value.filter(([, value]) => value > 0)
+  const values = visibleHeatmapEntries.value.filter(([day, value]) => value > 0 || points.value.get(day)?.requests)
   const sortedValues = values.map(([, value]) => value).sort((left, right) => left - right)
   const scaleCeiling = sortedValues[Math.floor((sortedValues.length - 1) * 0.95)] || 0
   const maxValue = Math.max(1, scaleCeiling)
@@ -446,11 +468,16 @@ const chartOption = computed<EChartsOption>(() => {
       formatter: (params: unknown) => {
         const point = params as { value?: [string, number] }
         const [day = '', value = 0] = point.value || []
+        const record = points.value.get(day)
+        if (record?.archived && activityMode.value === 'daily') {
+          return day + '<br>' + activityText(record)
+        }
         const heading = activityMode.value === 'weekly' ? formatWeekRange(day) : day
         const label = activityMode.value === 'cumulative'
           ? t('dashboard.overview.windowCumulative')
           : t('dashboard.overview.tokenUsage')
-        return `${heading}<br>${label} <strong>${formatValue(Number(value))}</strong><br><span style="color:${text}">${t('dashboard.dailyReport.open')}</span>`
+        const detail = record?.archived ? activityText(record) : t('dashboard.dailyReport.open')
+        return `${heading}<br>${label} <strong>${formatValue(Number(value))}</strong><br><span style="color:${text}">${detail}</span>`
       },
       extraCssText: `border-radius: 8px; box-shadow: 0 10px 28px rgba(17, 24, 39, ${dark ? '0.24' : '0.10'});`
     },
@@ -492,7 +519,12 @@ const chartOption = computed<EChartsOption>(() => {
       id: 'dashboard-token-activity-calendar',
       type: 'heatmap',
       coordinateSystem: 'calendar',
-      data: values.map(([day, value]) => [day, value]),
+      data: values.map(([day, value]) => {
+        const item = points.value.get(day)
+        return item?.missing && activityMode.value === 'daily'
+          ? { value: [day, value], itemStyle: { borderColor: activityAccent, borderWidth: 1.5 } }
+          : [day, value]
+      }),
       cursor: 'pointer',
       itemStyle: {
         borderColor: surface,
@@ -515,7 +547,7 @@ const chartOption = computed<EChartsOption>(() => {
 const handleChartClick = (params: unknown) => {
   const point = params as { value?: [string, number] }
   const day = point.value?.[0]
-  if (day) emit('select-day', day)
+  if (day) selectDay(day)
 }
 
 onMounted(() => {
@@ -536,6 +568,8 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.archive-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0; color: var(--subtle); font-size: 12px; }
+.archive-detail button { padding: 4px; }
 .dashboard-activity-layout {
   display: grid;
   height: 208px;

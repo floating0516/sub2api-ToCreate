@@ -33,6 +33,7 @@ export interface PlatformDashboardStats {
 
 export interface UserDashboardStats {
   usage_since?: string
+  missing_requests?: number
   total_api_keys: number
   active_api_keys: number
   total_requests: number
@@ -101,6 +102,7 @@ export interface UserDailyReport {
 }
 
 export interface TrendParams {
+  calendar?: boolean
   start_date?: string
   end_date?: string
   granularity?: 'day' | 'hour'

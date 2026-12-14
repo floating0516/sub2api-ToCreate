@@ -74,11 +74,14 @@ func TestGetUserDashboardSummaryStatsReturnsLifetimeOverview(t *testing.T) {
 			"today_actual_cost",
 			"recent_requests",
 			"recent_tokens",
-		}).AddRow(since, 240, 600000, 300000, 50000, 37654, 15.5, 12.25, 820.5, 30, 4000, 2000, 20, 10, 2, 1.75, 25, 5000))
+			"first_day",
+			"missing_requests",
+		}).AddRow(todayStart, 232, 600000, 300000, 50000, 37654, 15.5, 12.25, 820.5, 30, 4000, 2000, 20, 10, 2, 1.75, 25, 5000, since, 8))
 
 	stats, err := repo.GetUserDashboardSummaryStats(context.Background(), 42, todayStart)
 	require.NoError(t, err)
 	require.Equal(t, &since, stats.UsageSince)
+	require.Equal(t, int64(8), stats.MissingRequests)
 	require.Equal(t, int64(6030), stats.TodayTokens)
 	require.Equal(t, int64(987654), stats.TotalTokens)
 	require.Equal(t, int64(240), stats.TotalRequests)

@@ -240,6 +240,9 @@ func (r *usageLogRepository) GetUserSpendingRanking(ctx context.Context, startTi
 
 // GetUserUsageTrendByUserID 获取指定用户的使用趋势
 func (r *usageLogRepository) GetUserUsageTrendByUserID(ctx context.Context, userID int64, startTime, endTime time.Time, granularity string) (results []TrendDataPoint, err error) {
+	if granularity == "calendar" {
+		return r.getUserActivityCalendar(ctx, userID, startTime, endTime)
+	}
 	dateFormat := safeDateFormat(granularity)
 	timezoneName := usageTrendTimezoneName(startTime)
 
@@ -354,6 +357,50 @@ func (r *usageLogRepository) GetUserModelUsageTrend(ctx context.Context, userID 
 // GetUserModelStats 获取指定用户的模型统计
 func (r *usageLogRepository) GetUserModelStats(ctx context.Context, userID int64, startTime, endTime time.Time) (results []ModelStat, err error) {
 	return r.getModelStatsWithFiltersBySource(ctx, startTime, endTime, userID, 0, 0, 0, "", nil, nil, nil, usagestats.ModelSourceRequested, "", nil, nil)
+}
+
+// Use one MVCC snapshot so retention cannot move a row between the two reads.
+func (r *usageLogRepository) getUserActivityCalendar(ctx context.Context, userID int64, start, end time.Time) ([]TrendDataPoint, error) {
+	const query = `
+		WITH activity AS (
+			SELECT (created_at AT TIME ZONE 'Asia/Shanghai')::date AS day,
+				COUNT(*) AS requests, 0 AS missing, false AS archived,
+				SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens,
+				SUM(cache_creation_tokens) AS cache_creation_tokens, SUM(cache_read_tokens) AS cache_read_tokens,
+				SUM(total_cost) AS total_cost, SUM(actual_cost) AS actual_cost
+			FROM usage_logs
+			WHERE user_id = $1 AND created_at >= $2 AND created_at < $3
+			GROUP BY 1
+			UNION ALL
+			SELECT usage_day, requests, missing_requests, true,
+				input_tokens, output_tokens, cache_creation_tokens, cache_read_tokens, total_cost, actual_cost
+			FROM user_usage_daily_archive
+			WHERE user_id = $1
+				AND usage_day >= ($2::timestamptz AT TIME ZONE 'Asia/Shanghai')::date
+				AND usage_day < ($3::timestamptz AT TIME ZONE 'Asia/Shanghai')::date
+		)
+		SELECT TO_CHAR(day, 'YYYY-MM-DD'), SUM(requests), SUM(missing), BOOL_OR(archived),
+			SUM(input_tokens), SUM(output_tokens), SUM(cache_creation_tokens), SUM(cache_read_tokens),
+			SUM(total_cost), SUM(actual_cost)
+		FROM activity GROUP BY day ORDER BY day
+	`
+	rows, err := r.sql.QueryContext(ctx, query, userID, start, end)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	points := make([]TrendDataPoint, 0)
+	for rows.Next() {
+		var p TrendDataPoint
+		if err := rows.Scan(&p.Date, &p.Requests, &p.MissingRequests, &p.Archived,
+			&p.InputTokens, &p.OutputTokens, &p.CacheCreationTokens, &p.CacheReadTokens,
+			&p.Cost, &p.ActualCost); err != nil {
+			return nil, err
+		}
+		p.TotalTokens = p.InputTokens + p.OutputTokens + p.CacheCreationTokens + p.CacheReadTokens
+		points = append(points, p)
+	}
+	return points, rows.Err()
 }
 
 // GetUsageTrendWithFilters returns usage trend data with optional filters

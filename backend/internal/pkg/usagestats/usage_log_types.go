@@ -81,6 +81,9 @@ type DashboardStats struct {
 
 // TrendDataPoint represents a single point in trend data
 type TrendDataPoint struct {
+	MissingRequests int64 `json:"missing_requests,omitempty"`
+	Archived        bool  `json:"archived,omitempty"`
+
 	Date                string  `json:"date"`
 	Requests            int64   `json:"requests"`
 	InputTokens         int64   `json:"input_tokens"`
@@ -294,6 +297,8 @@ type APIKeyDailyUsagePoint struct {
 type UserDashboardStats struct {
 	// Earliest usage included in the cumulative counters, not the account creation date.
 	UsageSince *time.Time `json:"usage_since,omitempty"`
+	// Request-only history counts toward requests but not tokens, cost or latency.
+	MissingRequests int64 `json:"missing_requests,omitempty"`
 
 	// API Key 统计
 	TotalAPIKeys  int64 `json:"total_api_keys"`
