@@ -2,30 +2,6 @@ import { apiClient } from './client'
 
 const SUPPORT_REQUEST_TIMEOUT_MS = 70_000
 
-export interface SupportCitation {
-  source?: string
-  section?: string
-  version?: string
-  document_id?: string
-  chunk_id?: string
-  score?: number
-  excerpt?: string
-  url?: string
-  fetched_at?: string
-  provider?: string
-  scope?: string
-  knowledge_release?: string
-}
-
-export interface SupportEvidenceDecision {
-  tool_events?: { name: string; status: 'completed' | 'failed' | 'blocked'; reason?: string; source_count?: number; duration_ms?: number }[]
-  generation?: { mode: 'local' | 'model' | 'fallback'; model?: string; reason?: string; usage?: { input_tokens?: number; output_tokens?: number } }
-  evidence_action?: 'answer' | 'clarify' | 'refuse' | null
-  evidence_reason_code?: string
-  supported_source_ids?: string[]
-  missing_information?: string[]
-}
-
 export interface SupportTicketDraft {
   title: string
   description: string
@@ -33,11 +9,10 @@ export interface SupportTicketDraft {
   product: string
 }
 
-export interface SupportChatResult extends SupportEvidenceDecision {
+export interface SupportChatResult {
   thread_id: string
   answer: string
-  citations: SupportCitation[]
-  evidence_status?: string
+  missing_information?: string[]
   next_action?: string
   ticket_draft?: SupportTicketDraft | null
   ticket_validation?: { ok: boolean; errors: string[] } | null
@@ -72,11 +47,10 @@ export interface SupportThreadList {
   pages: number
 }
 
-export interface SupportThreadTurn extends SupportEvidenceDecision {
+export interface SupportThreadTurn {
   role?: string
   content?: string
-  citations?: SupportCitation[]
-  evidence_status?: string
+  missing_information?: string[]
   created_at?: string
   client_message_id?: string
   reply_to?: string
