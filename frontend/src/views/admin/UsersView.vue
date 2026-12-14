@@ -577,7 +577,7 @@
                 :title="getModelPreferenceTitle(pref)"
               >
                 <span class="truncate font-medium">{{ formatModelName(pref.model) }}</span>
-                <span class="text-gray-500 dark:text-dark-400">{{ formatPercent(pref.share) }}</span>
+                <span class="shrink-0 whitespace-nowrap text-gray-500 dark:text-dark-400">{{ formatPercent(pref.share) }}</span>
               </span>
             </div>
             <span v-else class="text-sm text-gray-400 dark:text-dark-500">-</span>

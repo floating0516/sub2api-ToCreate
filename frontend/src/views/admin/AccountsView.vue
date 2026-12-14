@@ -2877,6 +2877,7 @@ onUnmounted(() => {
 .account-focus .mobile-row .account-status { align-items: end; }
 .account-focus .table-wrapper .account-status > div { flex-wrap: wrap; gap: 3px; }
 .account-focus .table-wrapper .account-status .badge { white-space: normal; text-align: center; padding: 1px 5px; }
+.account-focus .table-wrapper .account-status .whitespace-nowrap > .badge { font-size: 11px; padding-inline: 3px; }
 .account-focus .table-wrapper .account-status [data-testid=today-upstream-errors] {
   max-width: 100%;
   overflow: hidden;
@@ -2924,7 +2925,6 @@ onUnmounted(() => {
   .account-focus .table-wrapper .row-tools button { height: 25px; }
   .account-focus .usage-window-meter > span:first-child { min-width: 24px; }
   .account-focus .usage-window-meter > div { width: 24px; }
-  .account-focus .usage-window-meter > span:nth-child(3) { width: 34px; }
 }
 
 /* Use the same grid tracks for the sortable header and every row on small laptops. */

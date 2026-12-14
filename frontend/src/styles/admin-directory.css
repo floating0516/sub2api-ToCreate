@@ -9,6 +9,10 @@
   line-height: 18px;
 }
 .dense-list .table-wrapper th > div > span[aria-hidden] { width: 10px; flex: none; }
+.dense-list .table-wrapper thead.table-header tr { background: var(--card); }
+.dense-list .table-wrapper tr[data-row-id] td { border-block: 0; }
+:is(.user-standard, .group-list, .announcement-list) .table-wrapper .sticky-col::before,
+:is(.user-standard, .group-list, .announcement-list) .table-wrapper .sticky-col::after { display: none; }
 .dense-list .table-wrapper .row-tools { flex-wrap: wrap; gap: 1px; }
 .dense-list .table-wrapper .row-tools button { width: 27px; height: 27px; }
 .dense-list .mobile-row [data-field] > span { flex: none; }
@@ -62,6 +66,7 @@
 .user-standard .field-balance { grid-area: balance; }
 .user-standard .field-usage_overview { grid-area: usage; }
 .user-standard .field-model_preferences { grid-area: models; }
+.user-list .field-model_preferences span:last-child { white-space: nowrap; }
 .user-standard .field-last_active_at { grid-area: active; }
 .user-standard .field-last_used_at { grid-area: used; }
 .user-standard .field-created_at { grid-area: created; }
@@ -86,6 +91,8 @@
       "check id    user  status balance usage models created actions";
   }
   .user-standard .table-wrapper tr :is(th, td) { padding: 0 4px; }
+  .user-standard .table-wrapper .field-username { align-self: start; }
+  .user-standard .table-wrapper .field-id { align-self: start; }
   .user-standard .table-wrapper .field-usage_overview > div > div { column-gap: 4px; }
   .group-full .table-wrapper :is(table, thead, tbody) { display: block; }
   .group-full .table-wrapper :is(thead tr, tr[data-row-id]) {
@@ -125,7 +132,7 @@
 }
 @container directory (max-width: 860px) {
   .user-standard .table-wrapper :is(thead tr, tr[data-row-id]) {
-    grid-template-columns: 28px 54px 1fr 82px 1.35fr 1fr 138px 68px;
+    grid-template-columns: 28px 58px 1fr 82px 1.35fr 1fr 138px 68px;
     grid-template-areas:
       "check email email balance usage models active  actions"
       "check id    user  balance usage models used    actions"

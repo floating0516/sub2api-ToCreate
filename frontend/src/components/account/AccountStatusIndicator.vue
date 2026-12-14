@@ -4,7 +4,7 @@
     <div
       v-if="compact && isRateLimited"
       class="flex flex-col items-start gap-0.5 whitespace-nowrap tabular-nums"
-      :title="t('admin.accounts.status.rateLimitedUntil', { time: formatDateTime(account.rate_limit_reset_at) })"
+      :title="'429 · ' + t('admin.accounts.status.rateLimitedUntil', { time: formatDateTime(account.rate_limit_reset_at) })"
     >
       <span class="badge badge-warning text-xs">{{ t('admin.accounts.status.rateLimited') }}</span>
       <span class="text-[11px] leading-4 text-[var(--subtle)]" :aria-label="rateLimitResumeText">
