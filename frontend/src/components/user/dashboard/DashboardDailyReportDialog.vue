@@ -88,7 +88,7 @@
               <span class="daily-report-model-share">{{ formatPercent(model.share) }}</span>
             </div>
             <div class="daily-report-model-track" aria-hidden="true">
-              <i :style="{ width: `${Math.max(2, Math.min(100, model.share))}%` }" />
+              <i :style="{ width: `${Math.max(0, Math.min(100, model.share))}%` }" />
             </div>
             <dl class="daily-report-model-stats">
               <div data-test="model-requests">

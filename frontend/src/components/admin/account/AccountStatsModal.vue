@@ -424,9 +424,14 @@
 
         <!-- Usage Trend Chart -->
         <div class="card p-4">
-          <h3 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">
-            {{ t('admin.accounts.stats.usageTrend') }}
-          </h3>
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold">{{ t('admin.accounts.stats.usageTrend') }}</h3>
+            <div class="flex gap-1">
+              <button v-for="metric in (['cost', 'requests'] as const)" :key="metric" type="button"
+                class="rounded px-2 py-1 text-xs text-[var(--subtle)] aria-pressed:bg-[var(--card)] aria-pressed:text-[var(--fg)]"
+                :aria-pressed="accountMetric === metric" @click="accountMetric = metric">{{ t('dashboard.charts.' + metric) }}</button>
+            </div>
+          </div>
           <div class="h-64">
             <Line
               v-if="trendChartData"
@@ -472,17 +477,16 @@
         <!-- Model Distribution -->
         <ModelDistributionChart :model-stats="stats.models" :loading="false" />
 
+        <div class="flex gap-1">
+          <button v-for="source in (['inbound', 'upstream'] as const)" :key="source" type="button"
+            class="rounded px-2 py-1 text-xs text-[var(--subtle)] aria-pressed:bg-[var(--card)] aria-pressed:text-[var(--fg)]"
+            :aria-pressed="endpoint === source" @click="endpoint = source">
+            {{ t(source === 'inbound' ? 'usage.inboundEndpoint' : 'usage.upstreamEndpoint') }}
+          </button>
+        </div>
         <EndpointDistributionChart
-          :endpoint-stats="stats.endpoints || []"
-          :loading="false"
-          :title="t('usage.inboundEndpoint')"
-        />
-
-        <EndpointDistributionChart
-          :endpoint-stats="stats.upstream_endpoints || []"
-          :loading="false"
-          :title="t('usage.upstreamEndpoint')"
-        />
+          :endpoint-stats="(endpoint === 'inbound' ? stats.endpoints : stats.upstream_endpoints) || []"
+          :loading="false" :title="t('usage.endpointDistribution')" />
       </template>
 
       <!-- No Data State -->
@@ -567,6 +571,8 @@ const chartColors = computed(() => ({
 }))
 
 // Line chart data
+const endpoint = ref<'inbound' | 'upstream'>('inbound')
+const accountMetric = ref<'cost' | 'requests'>('cost')
 const trendChartData = computed(() => {
   if (!stats.value?.history?.length) return null
 
@@ -580,7 +586,7 @@ const trendChartData = computed(() => {
           borderColor: '#ef4444',
           backgroundColor: 'rgba(239, 68, 68, 0.1)',
           fill: false,
-          tension: 0.3,
+          tension: 0,
           yAxisID: 'y1'
         }
       ]
@@ -592,33 +598,33 @@ const trendChartData = computed(() => {
       {
         label: t('usage.accountBilled') + ' (USD)',
         data: stats.value.history.map((h) => h.actual_cost),
-        borderColor: '#3b82f6',
+        borderColor: '#5486b2',
         backgroundColor: 'rgba(59, 130, 246, 0.1)',
         fill: true,
-        tension: 0.3,
+        tension: 0,
         yAxisID: 'y'
       },
       {
         label: t('usage.userBilled') + ' (USD)',
         data: stats.value.history.map((h) => h.user_cost),
-        borderColor: '#aa7149',
+        borderColor: '#d47c55',
         backgroundColor: 'rgba(170, 113, 73, 0.08)',
         fill: false,
-        tension: 0.3,
+        tension: 0,
         borderDash: [5, 5],
         yAxisID: 'y'
       },
       {
         label: t('admin.accounts.stats.requests'),
         data: stats.value.history.map((h) => h.requests),
-        borderColor: '#f97316',
+        borderColor: '#2d9b82',
         backgroundColor: 'rgba(249, 115, 22, 0.1)',
         fill: false,
-        tension: 0.3,
+        tension: 0,
         yAxisID: 'y1'
       },
       ...upstreamErrorDatasets
-    ]
+    ].filter(dataset => dataset.yAxisID === (accountMetric.value === 'cost' ? 'y' : 'y1'))
   }
 })
 
@@ -648,20 +654,20 @@ const capacityChartData = computed(() => {
     {
       label: t('admin.accounts.stats.peakConcurrent'),
       data: trend.map((p) => p.peak_concurrent),
-      borderColor: '#2563eb',
+      borderColor: '#5486b2',
       backgroundColor: 'rgba(37, 99, 235, 0.12)',
       fill: true,
-      tension: 0.25,
+      tension: 0,
       pointRadius: 0,
       pointHoverRadius: 3
     },
     {
       label: t('admin.accounts.stats.avgConcurrent'),
       data: trend.map((p) => p.avg_concurrent),
-      borderColor: '#aa7149',
+      borderColor: '#d47c55',
       backgroundColor: 'rgba(170, 113, 73, 0.08)',
       fill: false,
-      tension: 0.25,
+      tension: 0,
       pointRadius: 0,
       pointHoverRadius: 3
     }
@@ -737,13 +743,13 @@ const lineChartOptions = computed(() => ({
     },
     y: {
       type: 'linear' as const,
-      display: true,
+      display: accountMetric.value === 'cost',
       position: 'left' as const,
       grid: {
         color: chartColors.value.grid
       },
       ticks: {
-        color: '#3b82f6',
+        color: '#5486b2',
         font: {
           size: 10
         },
@@ -752,7 +758,7 @@ const lineChartOptions = computed(() => ({
       title: {
         display: true,
         text: t('usage.accountBilled') + ' (USD)',
-        color: '#3b82f6',
+        color: '#5486b2',
         font: {
           size: 11
         }
@@ -760,13 +766,13 @@ const lineChartOptions = computed(() => ({
     },
     y1: {
       type: 'linear' as const,
-      display: true,
-      position: 'right' as const,
+      display: accountMetric.value === 'requests',
+      position: 'left' as const,
       grid: {
-        drawOnChartArea: false
+        color: chartColors.value.grid
       },
       ticks: {
-        color: '#f97316',
+        color: '#2d9b82',
         font: {
           size: 10
         },
@@ -775,7 +781,7 @@ const lineChartOptions = computed(() => ({
       title: {
         display: true,
         text: t('admin.accounts.stats.requests'),
-        color: '#f97316',
+        color: '#2d9b82',
         font: {
           size: 11
         }
@@ -851,7 +857,7 @@ const capacityChartOptions = computed(() => ({
         color: chartColors.value.grid
       },
       ticks: {
-        color: '#2563eb',
+        color: '#5486b2',
         font: {
           size: 10
         },
@@ -860,7 +866,7 @@ const capacityChartOptions = computed(() => ({
       title: {
         display: true,
         text: t('admin.accounts.stats.concurrentUsage'),
-        color: '#2563eb',
+        color: '#5486b2',
         font: {
           size: 11
         }

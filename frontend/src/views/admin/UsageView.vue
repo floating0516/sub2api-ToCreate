@@ -517,7 +517,15 @@ const loadChartData = async () => {
     if (seq !== chartReqSeq) return
     trendData.value = snapshot.trend || []
     groupStats.value = snapshot.groups || []
-  } catch (error) { console.error('Failed to load chart data:', error) } finally { if (seq === chartReqSeq) chartsLoading.value = false }
+  } catch (error) {
+    if (seq !== chartReqSeq) return
+    trendData.value = []
+    groupStats.value = []
+    appStore.showError(t('admin.dashboard.failedToLoad'))
+    console.error('Failed to load chart data:', error)
+  } finally {
+    if (seq === chartReqSeq) chartsLoading.value = false
+  }
 }
 const applyFilters = () => {
   pagination.page = 1

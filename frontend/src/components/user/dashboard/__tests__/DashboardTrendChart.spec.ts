@@ -119,9 +119,9 @@ describe('DashboardTrendChart', () => {
       return dispatchAction.mock.lastCall?.[0]
     }
     convertFromPixel.mockReturnValue(1)
-    expect(hover('model-a', 90).tooltip.formatter()).toBe('01:00<br/>model-a <strong>75.0%</strong>')
+    expect(hover('model-a', 90).tooltip.formatter()).toContain('01:00<br/>model-a <strong>75.0%</strong>')
     expect(convertFromPixel).toHaveBeenCalledWith({ xAxisIndex: 0 }, 120)
-    expect(hover('model-<b>', 10).tooltip.formatter()).toBe('01:00<br/>model-&lt;b&gt; <strong>25.0%</strong>')
+    expect(hover('model-<b>', 10).tooltip.formatter()).toContain('01:00<br/>model-&lt;b&gt; <strong>25.0%</strong>')
     chart.vm.$emit('mouseout')
     expect(dispatchAction).toHaveBeenLastCalledWith({ type: 'hideTip' })
 

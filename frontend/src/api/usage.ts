@@ -350,7 +350,7 @@ export async function getDashboardTrend(params?: TrendParams): Promise<TrendResp
 }
 
 export async function getDashboardModelTrends(
-  params?: TrendParams & { limit?: number }
+  params?: TrendParams & { limit?: number; include_rollups?: boolean }
 ): Promise<ModelTrendResponse> {
   const { data } = await apiClient.get<ModelTrendResponse>('/usage/dashboard/model-trends', {
     params

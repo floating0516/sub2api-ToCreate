@@ -2,12 +2,19 @@
   <div class="trend-explorer">
     <div class="trend-plot">
       <div class="trend-modes" role="group" :aria-label="t('dashboard.tokenUsageTrend')">
-        <button v-for="mode in modes" :key="mode" type="button" :aria-pressed="view === mode" @click="view = mode">
+        <button v-for="mode in availableModes" :key="mode" type="button" :aria-pressed="view === mode" @click="view = mode">
           {{ t('dashboard.overview.' + mode) }}
         </button>
-        <span v-if="visibleTotal" class="trend-total">{{ compact(visibleTotal) }} Token</span>
+        <label v-if="view === 'trend' && series.length > 1 && unit === 'tokens'" class="trend-extra">
+          <input v-model="showTotal" type="checkbox" />{{ t('dashboard.charts.total') }}
+        </label>
+        <select v-if="hidden.size" v-model="basis" :aria-label="t('dashboard.overview.share')" class="trend-basis">
+          <option value="all">{{ t('dashboard.charts.ofAll') }}</option>
+          <option value="selected">{{ t('dashboard.charts.ofSelection') }}</option>
+        </select>
+        <span v-if="visibleTotal && unit !== 'percent'" class="trend-total" :title="visibleTotal.toLocaleString()">{{ unit === 'usd' ? '$' + visibleTotal.toFixed(2) : compact(visibleTotal) + ' Token' }}</span>
       </div>
-      <DashboardTrendChart :labels="labels" :series="visible" :loading="loading" :share="view === 'share'" />
+      <DashboardTrendChart :labels="labels" :series="plotted" :loading="loading" :share="view === 'share'" :denominator="totals" :unit="unit" />
     </div>
     <aside class="trend-key">
       <header>
@@ -17,14 +24,15 @@
           <Icon name="refresh" size="sm" />
         </button>
       </header>
+      <input v-if="searchable" v-model="query" type="search" class="trend-search" :placeholder="t('dashboard.charts.filter')" />
       <ol v-if="rows.length">
-        <li v-for="(row, index) in rows" :key="row.label">
-          <label :title="row.label + ' · ' + compact(row.total)">
+        <li v-for="(row, index) in filtered" :key="row.label">
+          <label :title="row.label + ' · ' + row.total.toLocaleString()">
             <span class="dashboard-legend-rank sr-only">{{ index + 1 }}</span>
             <input type="checkbox" :checked="!hidden.has(row.label)" :style="{ accentColor: row.color }"
               :disabled="visible.length === 1 && !hidden.has(row.label)" @change="toggle(row.label)" />
             <span class="truncate">{{ row.label }}</span>
-            <span class="trend-share">{{ hidden.has(row.label) || !visibleTotal ? '-' : (row.total / visibleTotal * 100).toFixed(1) + '%' }}</span>
+            <span v-if="unit !== 'percent'" class="trend-share">{{ hidden.has(row.label) || !denominator ? '-' : (row.total / denominator * 100).toFixed(1) + '%' }}</span>
             <i :style="{ background: row.color }" />
           </label>
         </li>
@@ -41,10 +49,17 @@ import Icon from '@/components/icons/Icon.vue'
 import { formatCompactNumber as compact } from '@/utils/format'
 import DashboardTrendChart, { type DashboardTrendSeries } from './DashboardTrendChart.vue'
 
-const props = defineProps<{ labels: string[]; series: DashboardTrendSeries[]; loading?: boolean; title: string }>()
+const props = withDefaults(defineProps<{
+  labels: string[]; series: DashboardTrendSeries[]; loading?: boolean; title: string
+  unit?: 'tokens' | 'percent' | 'usd'; searchable?: boolean; initialCount?: number
+}>(), { unit: 'tokens' })
 const { t } = useI18n()
 const modes = ['trend', 'share'] as const
 const view = ref<typeof modes[number]>('trend')
+const showTotal = ref(false)
+const basis = ref<'all' | 'selected'>('all')
+const query = ref('')
+const availableModes = computed<readonly (typeof modes[number])[]>(() => props.unit === 'tokens' && props.series.length > 1 ? modes : ['trend'])
 const hidden = ref(new Set<string>())
 const rows = computed(() => props.series.map(row => ({
   ...row, total: row.total ?? row.values.reduce((sum, value) => sum + value, 0)
@@ -52,10 +67,27 @@ const rows = computed(() => props.series.map(row => ({
 const visible = computed(() => rows.value.filter(row => !hidden.value.has(row.label)))
 const visibleTotal = computed(() => visible.value.reduce((sum, row) => sum + row.total, 0))
 
-watch(() => props.series.map(row => row.label), (labels) => {
+const filtered = computed(() => rows.value.filter(row => row.label.toLowerCase().includes(query.value.trim().toLowerCase())))
+const base = computed(() => basis.value === 'all' ? rows.value : visible.value)
+const denominator = computed(() => base.value.reduce((sum, row) => sum + row.total, 0))
+const totals = computed(() => props.labels.map((_, i) => base.value.reduce((sum, row) => sum + (row.values[i] ?? 0), 0)))
+const plotted = computed(() => {
+  if (view.value !== 'trend' || !showTotal.value || props.unit !== 'tokens' || visible.value.length < 2) return visible.value
+  return [...visible.value, { label: t('dashboard.charts.total'), color: '#8b929c',
+    values: props.labels.map((_, i) => visible.value.reduce((sum, row) => sum + row.values[i], 0)) }]
+})
+
+watch(() => [props.unit, props.series.length], () => {
+  if (props.unit !== 'tokens' || props.series.length === 1) view.value = 'trend'
+})
+watch(() => props.series.map(row => row.label), (labels, previous) => {
+  if (props.initialCount && labels.join('\n') !== previous?.join('\n')) {
+    hidden.value = new Set(labels.slice(props.initialCount))
+    query.value = ''
+  }
   for (const label of hidden.value) if (!labels.includes(label)) hidden.value.delete(label)
   if (!visible.value.length) hidden.value.clear()
-})
+}, { immediate: true })
 
 function toggle(label: string) {
   if (hidden.value.has(label)) hidden.value.delete(label)
@@ -75,7 +107,10 @@ function toggle(label: string) {
 .trend-plot { min-width: 0; }
 .trend-plot :deep(.dashboard-trend-stage) { height: clamp(290px, 38vh, 420px); min-height: 0; }
 .trend-modes, .trend-key header, .trend-key label { display: flex; align-items: center; gap: 10px; }
-.trend-modes { gap: 18px; margin-bottom: 8px; }
+.trend-extra { display:flex; align-items:center; gap:5px; color:var(--subtle); accent-color:var(--accent); }
+.trend-basis, .trend-search { min-width:0; color:var(--fg); background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-size:12px; }
+.trend-search { width:100%; margin-bottom:6px; }
+.trend-modes { flex-wrap:wrap; gap: 12px; margin-bottom: 8px; }
 .trend-modes button { color: var(--subtle); padding-block: 5px; border-bottom: 2px solid transparent; }
 .trend-modes button[aria-pressed=true] { color: var(--fg); border-color: var(--accent); }
 .trend-total, .trend-share { margin-left: auto; font-family: ui-monospace, monospace; color: var(--subtle); white-space: nowrap; }

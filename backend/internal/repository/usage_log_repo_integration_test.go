@@ -936,6 +936,15 @@ func (s *UsageLogRepoSuite) TestUserDashboardRetainsDeletedUsage() {
 		s.Require().True(calendar[0].Archived)
 		s.Require().Equal(int64(155), calendar[0].TotalTokens)
 		s.Require().Equal(int64(70), calendar[1].TotalTokens)
+		series, err := s.repo.GetUserModelBreakdown(s.ctx, user.ID, first.AddDate(0, 0, -1), today.AddDate(0, 0, 1), "day", 1)
+		s.Require().NoError(err)
+		var requests, tokens int64
+		for _, point := range series {
+			requests += point.Requests
+			tokens += point.TotalTokens
+		}
+		s.Require().Equal(stats.TotalRequests, requests)
+		s.Require().Equal(stats.TotalTokens, tokens)
 		if boundary.Equal(today) {
 			s.Require().Equal(int64(70), stats.TodayTokens)
 		} else {

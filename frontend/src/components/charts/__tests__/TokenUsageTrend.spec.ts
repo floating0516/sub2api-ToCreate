@@ -18,15 +18,9 @@ vi.mock('vue-i18n', async () => {
   }
 })
 
-vi.mock('vue-chartjs', () => ({
-  Line: {
-    props: ['data', 'options'],
-    template: '<div class="chart-data">{{ JSON.stringify(data) }}</div>',
-  },
-}))
 
 describe('TokenUsageTrend', () => {
-  it('calculates cache hit rate against all prompt tokens', () => {
+  it('calculates cache hit rate against all prompt tokens', async () => {
     const wrapper = mount(TokenUsageTrend, {
       props: {
         trendData: [
@@ -44,20 +38,18 @@ describe('TokenUsageTrend', () => {
       },
       global: {
         stubs: {
-          LoadingSpinner: true,
+          TrendExplorer: true,
         },
       },
     })
 
-    const chartData = JSON.parse(wrapper.find('.chart-data').text())
-    const hitRateDataset = chartData.datasets.find(
-      (ds: any) => ds.label === 'Cache Hit Rate'
-    )
+    await wrapper.findAll('button')[1].trigger('click')
+    const series = wrapper.getComponent({ name: 'TrendExplorer' }).props('series')
     // Hit rate = 1500 / (500 + 1500 + 0) * 100 = 75%
-    expect(hitRateDataset.data[0]).toBe(75)
+    expect(series[0].values[0]).toBe(75)
   })
 
-  it('returns 0 hit rate when all prompt tokens are zero', () => {
+  it('returns 0 hit rate when all prompt tokens are zero', async () => {
     const wrapper = mount(TokenUsageTrend, {
       props: {
         trendData: [
@@ -75,19 +67,17 @@ describe('TokenUsageTrend', () => {
       },
       global: {
         stubs: {
-          LoadingSpinner: true,
+          TrendExplorer: true,
         },
       },
     })
 
-    const chartData = JSON.parse(wrapper.find('.chart-data').text())
-    const hitRateDataset = chartData.datasets.find(
-      (ds: any) => ds.label === 'Cache Hit Rate'
-    )
-    expect(hitRateDataset.data[0]).toBe(0)
+    await wrapper.findAll('button')[1].trigger('click')
+    const series = wrapper.getComponent({ name: 'TrendExplorer' }).props('series')
+    expect(series[0].values[0]).toBe(0)
   })
 
-  it('includes cache_creation_tokens in denominator for Anthropic models', () => {
+  it('includes cache_creation_tokens in denominator for Anthropic models', async () => {
     const wrapper = mount(TokenUsageTrend, {
       props: {
         trendData: [
@@ -105,16 +95,14 @@ describe('TokenUsageTrend', () => {
       },
       global: {
         stubs: {
-          LoadingSpinner: true,
+          TrendExplorer: true,
         },
       },
     })
 
-    const chartData = JSON.parse(wrapper.find('.chart-data').text())
-    const hitRateDataset = chartData.datasets.find(
-      (ds: any) => ds.label === 'Cache Hit Rate'
-    )
+    await wrapper.findAll('button')[1].trigger('click')
+    const series = wrapper.getComponent({ name: 'TrendExplorer' }).props('series')
     // Hit rate = 500 / (200 + 500 + 300) * 100 = 50%
-    expect(hitRateDataset.data[0]).toBe(50)
+    expect(series[0].values[0]).toBe(50)
   })
 })

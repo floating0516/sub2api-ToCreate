@@ -43,7 +43,7 @@
       </section>
       <section class="dashboard-trend-card">
         <header class="section-heading">
-          <h2 :title="chartScopeLabel">{{ t('dashboard.overview.tokenUsage') }}</h2>
+          <h2 :title="chartScopeLabel">{{ t('dashboard.overview.tokenUsage') }} <small class="font-normal text-[var(--muted)]">UTC+8</small></h2>
           <div class="dashboard-chart-controls">
             <DashboardDateRangePicker
               v-if="granularity === 'day'"
@@ -91,11 +91,18 @@
             </label>
 
             <label v-if="groupMode === 'api_key'" class="dashboard-select-shell dashboard-key-select">
-              <select v-model="selectedApiKeyID" :aria-label="t('dashboard.overview.selectApiKey')" @change="loadTrendSeries">
+              <select v-model="selectedApiKeyID" :aria-label="t('dashboard.overview.selectApiKey')" @change="compareKeyID = null; loadTrendSeries()">
                 <option :value="null">{{ t('dashboard.overview.allApiKeys') }}</option>
                 <option v-for="key in apiKeys" :key="key.id" :value="key.id">
                   {{ apiKeyLabel(key) }}
                 </option>
+              </select>
+              <Icon name="chevronDown" size="sm" />
+            </label>
+            <label v-if="groupMode === 'api_key' && selectedApiKeyID && apiKeys.length > 1" class="dashboard-select-shell dashboard-key-select">
+              <select v-model="compareKeyID" :aria-label="t('dashboard.charts.compare')" @change="loadTrendSeries">
+                <option :value="null">{{ t('dashboard.charts.compare') }}</option>
+                <option v-for="key in apiKeys.filter(k => k.id !== selectedApiKeyID)" :key="key.id" :value="key.id">{{ apiKeyLabel(key) }}</option>
               </select>
               <Icon name="chevronDown" size="sm" />
             </label>
@@ -105,7 +112,7 @@
           :title="groupMode === 'model' ? t('dashboard.model') : t('usage.apiKeyFilter')" />
       </section>
 
-      <section>
+      <section v-if="!compareKeyID">
         <header class="section-heading">
           <h2>{{ t('dashboard.modelDistribution') }}</h2>
           <router-link to="/usage">{{ t('nav.usage') }} <Icon name="chevronRight" size="xs" /></router-link>
@@ -132,12 +139,12 @@
                 <span>{{ row.model }}</span>
               </span></td>
               <td>{{ formatCompactNumber(row.requests) }}</td>
-              <td class="wide">{{ formatCompactNumber(row.total_tokens) }}</td>
+              <td class="wide" :title="row.known ? row.total_tokens.toLocaleString() : ''">{{ row.known ? formatCompactNumber(row.total_tokens) : '' }}</td>
               <td>
                 <span class="share-bar"><span :style="{ width: row.share + '%', background: row.color }" /></span>
-                {{ row.share.toFixed(1) }}%
+                {{ row.known ? row.share.toFixed(1) + '%' : '' }}
               </td>
-              <td class="wide">{{ formatSpend(row.actual_cost) }}</td>
+              <td class="wide">{{ row.known ? formatSpend(row.actual_cost) : '' }}</td>
             </tr>
           </tbody>
         </table>
@@ -230,8 +237,12 @@ const CALENDAR_DAY_COUNT = 365
 
 const { t, locale } = useI18n()
 const authStore = useAuthStore()
-const endDate = ref(formatDateLocalInput(new Date()))
-const startDate = ref(formatDateLocalInput(new Date(Date.now() - 29 * DAY_MS)))
+const siteDate = (date: Date) => new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
+}).format(date)
+const today = siteDate(new Date())
+const endDate = ref(today)
+const startDate = ref(siteDate(new Date(Date.now() - 29 * DAY_MS)))
 const hourDate = ref(endDate.value)
 const granularity = ref<Granularity>('day')
 const groupMode = ref<GroupMode>('model')
@@ -241,7 +252,9 @@ const dashboardStats = ref<UserDashboardStats | null>(null)
 const paymentSummary = ref<UserPaymentSummary | null>(null)
 const apiKeys = ref<ApiKey[]>([])
 const expanded = ref(false)
-const modelStats = ref<ModelStat[]>([])
+type ModelRow = Pick<ModelStat, 'model' | 'total_tokens' | 'actual_cost' | 'requests'> & { missing?: number }
+const modelStats = ref<ModelRow[]>([])
+const compareKeyID = ref<number | null>(null)
 const modelError = ref(false)
 const chartLabels = ref<string[]>([])
 const chartSeries = ref<DashboardTrendSeries[]>([])
@@ -257,7 +270,7 @@ let calendarRequestID = 0
 let apiKeysPromise: Promise<void> | null = null
 
 const numberLocale = computed(() => (locale.value.startsWith('zh') ? 'zh-CN' : 'en-US'))
-const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+const siteTimezone = 'Asia/Shanghai'
 
 const addDays = (value: string, days: number): string => {
   const date = new Date(`${value}T00:00:00`)
@@ -271,10 +284,6 @@ const inclusiveDayCount = (start: string, end: string): number => {
   return Math.max(1, Math.round((endTime - startTime) / DAY_MS) + 1)
 }
 
-const siteDate = (date: Date) => new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
-}).format(date)
-const today = siteDate(new Date())
 const recentStart = addDays(today, -(CALENDAR_DAY_COUNT - 1))
 const calendarPage = ref(0)
 const calendarEndDate = computed(() => addDays(today, -calendarPage.value * CALENDAR_DAY_COUNT))
@@ -288,7 +297,7 @@ const chartScopeLabel = computed(() => {
 
 const accountStartDate = computed(() => {
   const createdAt = authStore.user?.created_at
-  return createdAt ? formatDateLocalInput(new Date(createdAt)) : '1970-01-01'
+  return createdAt ? siteDate(new Date(createdAt)) : '1970-01-01'
 })
 
 const usageStartDate = computed(() => {
@@ -336,6 +345,7 @@ const modelRows = computed(() => {
   const colors = new Map(chartSeries.value.map(series => [series.label, series.color]))
   return [...modelStats.value].sort((a, b) => b.total_tokens - a.total_tokens).map((row, index) => ({
     ...row,
+    known: !row.missing || row.requests !== row.missing,
     share: total ? row.total_tokens * 100 / total : 0,
     color: colors.get(row.model) ?? MODEL_COLOR_PALETTE[index % MODEL_COLOR_PALETTE.length],
     platform: modelPlatform(row.model)
@@ -460,42 +470,44 @@ const trendParams = (extra: { model?: string; api_key_id?: number } = {}) => ({
   start_date: granularity.value === 'hour' ? hourDate.value : startDate.value,
   end_date: granularity.value === 'hour' ? hourDate.value : endDate.value,
   granularity: granularity.value,
-  timezone: browserTimezone,
+  timezone: siteTimezone,
   ...extra
 })
 
-const normalizeModelTrend = (
-  trend: ModelTrendPoint[],
-  model: string,
-  buckets: string[]
-): number[] => {
-  const values = new Map(
-    trend.filter((point) => point.model === model).map((point) => [point.date, point.total_tokens])
-  )
-  return buckets.map((bucket) => values.get(bucket) || 0)
-}
-
 const loadModelTrendSeries = async (requestID: number, buckets: string[]) => {
   const response = await usageAPI.getDashboardModelTrends({
-    ...trendParams(),
-    limit: MAX_CHART_MODEL_SERIES
+    ...trendParams(), limit: MAX_CHART_MODEL_SERIES, include_rollups: true
   })
   if (requestID !== chartRequestID) return
 
-  const trend = response.trend || []
-  const modelTotals = trend.reduce((totals, point) => {
-    totals.set(point.model, (totals.get(point.model) || 0) + point.total_tokens)
-    return totals
-  }, new Map<string, number>())
-  const rankedModels = [...modelTotals.entries()]
-    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
-    .map(([model]) => model)
-  chartSeries.value = rankedModels.map((model, index) => ({
-    label: model,
-    color: MODEL_COLOR_PALETTE[index % MODEL_COLOR_PALETTE.length],
-    values: normalizeModelTrend(trend, model, buckets),
-    total: modelTotals.get(model) || 0
-  }))
+  const groups = new Map<number, ModelTrendPoint[]>()
+  for (const point of response.trend || []) {
+    const group = groups.get(point.rank) ?? []
+    group.push(point)
+    groups.set(point.rank, group)
+  }
+  const rows: ModelRow[] = []
+  const series: DashboardTrendSeries[] = []
+  for (const [rank, points] of [...groups].sort(([a], [b]) => a - b)) {
+    const first = points[0]
+    const label = first.kind === 'archive' ? t('dashboard.charts.archive')
+      : first.kind === 'other' ? t('dashboard.charts.others') : first.model
+    const byDate = new Map(points.map(point => [point.date, point.total_tokens]))
+    const total = points.reduce((sum, point) => sum + point.total_tokens, 0)
+    rows.push({
+      model: label, total_tokens: total,
+      requests: points.reduce((sum, point) => sum + point.requests, 0),
+      missing: points.reduce((sum, point) => sum + (point.missing_requests || 0), 0),
+      actual_cost: points.reduce((sum, point) => sum + (point.actual_cost || 0), 0)
+    })
+    if (total > 0) series.push({
+      label, total, values: buckets.map(bucket => byDate.get(bucket) ?? 0),
+      color: first.kind === 'archive' ? '#a28769' : first.kind === 'other' ? '#91989c'
+        : MODEL_COLOR_PALETTE[(rank - 1) % MODEL_COLOR_PALETTE.length]
+    })
+  }
+  modelStats.value = rows
+  chartSeries.value = series
 }
 
 const loadCalendarUsage = async () => {
@@ -503,8 +515,8 @@ const loadCalendarUsage = async () => {
   loadingCalendar.value = true
   try {
     const response = await usageAPI.getDashboardTrend({
-      start_date: calendarStartDate.value,
-      end_date: calendarEndDate.value,
+      start_date: '1970-01-01',
+      end_date: today,
       granularity: 'day',
       calendar: true,
       timezone: 'Asia/Shanghai'
@@ -542,39 +554,52 @@ const ensureApiKeys = async (): Promise<void> => {
 const loadApiKeyTrendSeries = async (requestID: number, buckets: string[]) => {
   await ensureApiKeys()
   if (requestID !== chartRequestID) return
-  const selectedKey = apiKeys.value.find((key) => key.id === selectedApiKeyID.value)
-  const response = await usageAPI.getDashboardTrend(
-    trendParams(selectedKey ? { api_key_id: selectedKey.id } : {})
-  )
-  if (requestID !== chartRequestID) return
-  chartSeries.value = [{
-    label: selectedKey ? apiKeyLabel(selectedKey) : t('dashboard.overview.allApiKeys'),
-    color: API_KEY_COLOR,
-    values: normalizeTrend(response.trend || [], buckets),
-    total: (response.trend || []).reduce((sum, point) => sum + point.total_tokens, 0)
-  }]
+  const ids = compareKeyID.value ? [selectedApiKeyID.value, compareKeyID.value] : [selectedApiKeyID.value]
+  const series = await Promise.all(ids.map(async (id, index) => {
+    const key = apiKeys.value.find(key => key.id === id)
+    const response = await usageAPI.getDashboardTrend({
+      ...trendParams(id ? { api_key_id: id } : {}),
+      calendar: !id && granularity.value === 'day'
+    })
+    return {
+      label: key ? apiKeyLabel(key) : t('dashboard.overview.allApiKeys'),
+      color: index ? MODEL_COLOR_PALETTE[1] : API_KEY_COLOR,
+      values: normalizeTrend(response.trend || [], buckets),
+      total: (response.trend || []).reduce((sum, point) => sum + point.total_tokens, 0)
+    }
+  }))
+  if (requestID === chartRequestID) chartSeries.value = series
 }
 
 const loadTrendSeries = async () => {
   const requestID = ++chartRequestID
   loadingChart.value = true
   modelStats.value = []
+  chartSeries.value = []
   modelError.value = false
   const buckets = buildBucketKeys()
   chartLabels.value = buckets.map(formatBucketLabel)
   try {
-    await Promise.all([
-      groupMode.value === 'api_key'
-        ? loadApiKeyTrendSeries(requestID, buckets)
-        : loadModelTrendSeries(requestID, buckets),
-      usageAPI.getDashboardModels(trendParams({ api_key_id: selectedApiKeyID.value ?? undefined }))
-        .then(response => {
-          if (requestID === chartRequestID) modelStats.value = response.models || []
-        })
-        .catch(() => {
-          if (requestID === chartRequestID) modelError.value = true
-        })
-    ])
+    if (groupMode.value === 'model') {
+      await loadModelTrendSeries(requestID, buckets)
+    } else if (!selectedApiKeyID.value) {
+      await Promise.all([ensureApiKeys(), loadModelTrendSeries(requestID, buckets)])
+      if (requestID === chartRequestID && chartSeries.value.length) {
+        const values = buckets.map((_, i) => chartSeries.value.reduce((sum, row) => sum + row.values[i], 0))
+        chartSeries.value = [{ label: t('dashboard.overview.allApiKeys'), color: API_KEY_COLOR, values }]
+      }
+    } else {
+      await Promise.all([
+        loadApiKeyTrendSeries(requestID, buckets),
+        !compareKeyID.value && usageAPI.getDashboardModels(trendParams({ api_key_id: selectedApiKeyID.value }))
+          .then(response => {
+            if (requestID === chartRequestID) modelStats.value = response.models || []
+          })
+          .catch(() => {
+            if (requestID === chartRequestID) modelError.value = true
+          })
+      ])
+    }
   } catch (error) {
     if (requestID !== chartRequestID) return
     console.error('Failed to load dashboard trend:', error)
@@ -590,11 +615,11 @@ const loadOverview = async () => {
   try {
     const [dashboard, currentPayment] =
       await Promise.all([
-        usageAPI.getDashboardStats({ summary_only: true, timezone: browserTimezone }),
+        usageAPI.getDashboardStats({ summary_only: true, timezone: siteTimezone }),
         paymentAPI.getSummary({
           start_date: accountStartDate.value,
-          end_date: formatDateLocalInput(new Date()),
-          timezone: browserTimezone
+          end_date: today,
+          timezone: siteTimezone
         }),
         authStore.refreshUser()
       ])
@@ -619,7 +644,6 @@ const refreshDashboard = async () => {
 
 const changePeriod = (delta: number) => {
   calendarPage.value += delta
-  void loadCalendarUsage()
 }
 
 const openDailyReport = (date: string) => {
@@ -639,6 +663,7 @@ const onHourDateChange = async (value: { startDate: string; endDate: string }) =
 }
 
 const onGroupModeChange = async () => {
+  compareKeyID.value = null
   if (groupMode.value === 'model') selectedApiKeyID.value = null
   await loadTrendSeries()
 }

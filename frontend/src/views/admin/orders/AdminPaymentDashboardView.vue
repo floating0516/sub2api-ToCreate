@@ -123,15 +123,19 @@ function formatMoney(currency: string, amount: number): string {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount)
 }
 
+let sequence = 0
 async function loadDashboard() {
+  const request = ++sequence
   loading.value = true
   try {
     const res = await adminPaymentAPI.getDashboard(days.value)
-    stats.value = res.data
+    if (request === sequence) stats.value = res.data
   } catch (err: unknown) {
+    if (request !== sequence) return
+    stats.value = null
     appStore.showError(extractI18nErrorMessage(err, t, 'payment.errors', t('common.error')))
   } finally {
-    loading.value = false
+    if (request === sequence) loading.value = false
   }
 }
 

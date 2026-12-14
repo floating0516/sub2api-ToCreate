@@ -635,7 +635,15 @@ func (h *UsageHandler) DashboardModelTrends(c *gin.Context) {
 		limit = parsedLimit
 	}
 
-	trend, err := h.usageService.GetUserModelUsageTrend(
+	loadTrend := h.usageService.GetUserModelUsageTrend
+	if c.Query("include_rollups") == "true" {
+		if c.Query("timezone") != "Asia/Shanghai" || (granularity != "hour" && granularity != "day") {
+			response.BadRequest(c, "Invalid model breakdown range")
+			return
+		}
+		loadTrend = h.usageService.GetUserModelBreakdown
+	}
+	trend, err := loadTrend(
 		c.Request.Context(),
 		subject.UserID,
 		parsed.StartTime,

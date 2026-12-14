@@ -107,7 +107,14 @@
           <div v-if="loading" class="dashboard-calendar-loading">
             <LoadingSpinner size="md" />
           </div>
-          <VChart
+          <div v-if="activityMode === 'weekly'" class="week-plot">
+            <div v-for="week in weekBars" :key="week.day" class="week-column" tabindex="0"
+              :aria-label="week.label" :data-label="week.label">
+              <i :style="{ height: week.height + '%' }" />
+              <span v-if="week.tick">{{ week.tick }}</span>
+            </div>
+          </div>
+          <VChart v-else
             :key="isDark ? 'dark' : 'light'"
             class="dashboard-calendar-chart"
             :option="chartOption"
@@ -118,7 +125,7 @@
           <div v-if="!loading && !hasData" class="dashboard-calendar-empty">
             {{ t('dashboard.noDataAvailable') }}
           </div>
-          <div class="dashboard-calendar-legend" aria-hidden="true">
+          <div v-if="activityMode !== 'weekly'" class="dashboard-calendar-legend" aria-hidden="true">
             <span>{{ t('dashboard.overview.lessUsage') }}</span>
             <i v-for="color in legendColors" :key="color" :style="{ backgroundColor: color }" />
             <span>{{ t('dashboard.overview.moreUsage') }}</span>
@@ -291,7 +298,7 @@ const formatWeekRange = (day: string): string => {
 
 const weeklyTotals = computed(() => {
   const values = new Map<string, number>()
-  dailyWindowEntries.value.forEach(([day, value]) => {
+  usageByDay.value.forEach((value, day) => {
     const week = formatDayKey(startOfWeek(parseDay(day)))
     values.set(week, (values.get(week) || 0) + value)
   })
@@ -299,15 +306,8 @@ const weeklyTotals = computed(() => {
 })
 
 const heatmapEntries = computed<[string, number][]>(() => {
-  if (activityMode.value === 'weekly') {
-    return dailyWindowEntries.value.map(([day]) => {
-      const week = formatDayKey(startOfWeek(parseDay(day)))
-      return [day, weeklyTotals.value.get(week) || 0] as [string, number]
-    })
-  }
-
   if (activityMode.value === 'cumulative') {
-    let runningTotal = 0
+    let runningTotal = props.data.reduce((sum, p) => sum + (p.day < props.startDate ? p.value : 0), 0)
     return dailyWindowEntries.value.map(([day, value]) => {
       runningTotal += value
       return [day, runningTotal] as [string, number]
@@ -334,7 +334,21 @@ const visibleHeatmapEntries = computed(() => heatmapEntries.value.filter(([day])
   day >= visibleCalendarStartDate.value && day <= visibleCalendarEndDate.value
 )))
 
-const hasData = computed(() => visibleHeatmapEntries.value.some(([day, value]) => value > 0 || points.value.get(day)?.requests))
+const weekBars = computed(() => {
+  const first = startOfWeek(parseDay(visibleCalendarStartDate.value))
+  const last = parseDay(visibleCalendarEndDate.value)
+  const bars = []
+  for (let cursor = first; cursor <= last; cursor += 7 * DAY_IN_MS) {
+    const day = formatDayKey(cursor)
+    const value = weeklyTotals.value.get(day) ?? 0
+    const tick = cursor === first || day.slice(5, 7) !== formatDayKey(cursor - 7 * DAY_IN_MS).slice(5, 7)
+      ? day.slice(5, 7) : ''
+    bars.push({ day, tick, value, label: formatWeekRange(day) + ' · ' + value.toLocaleString() + ' Token' })
+  }
+  const max = Math.max(1, ...bars.map(bar => bar.value))
+  return bars.map(bar => ({ ...bar, height: bar.value * 100 / max }))
+})
+const hasData = computed(() => activityMode.value === 'weekly' ? weekBars.value.some(bar => bar.value > 0) : visibleHeatmapEntries.value.some(([day, value]) => value > 0 || points.value.get(day)?.requests))
 const canMoveCalendarBackward = computed(() => visibleCalendarStartDate.value > props.startDate)
 const canMoveCalendarForward = computed(() => visibleCalendarEndDate.value < props.endDate)
 
@@ -466,7 +480,7 @@ const chartOption = computed<EChartsOption>(() => {
         }
         const heading = activityMode.value === 'weekly' ? formatWeekRange(day) : day
         const label = activityMode.value === 'cumulative'
-          ? t('dashboard.overview.windowCumulative')
+          ? t('dashboard.overview.cumulativeToken')
           : t('dashboard.overview.tokenUsage')
         const detail = record?.archived ? activityText(record) : t('dashboard.dailyReport.open')
         return `${heading}<br>${label} <strong>${formatValue(Number(value))}</strong><br><span style="color:${text}">${detail}</span>`
@@ -555,6 +569,14 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.week-plot { display:flex; align-items:stretch; position:absolute; inset:24px 6px 26px; gap:3px; border-bottom:1px solid var(--border); background:repeating-linear-gradient(to top, var(--border) 0 1px,transparent 1px 25%); }
+.week-column { position:relative; display:flex; flex:1; min-width:0; align-items:flex-end; }
+.week-column i { width:100%; background:var(--accent); opacity:.78; border-radius:3px 3px 0 0; }
+.week-column span { position:absolute; top:100%; font:11px/24px ui-monospace,monospace; color:var(--subtle); }
+.week-column:is(:focus,:hover) { background:var(--card); }
+.week-column:is(:focus,:hover) i { opacity:1; }
+.week-column:is(:focus,:hover)::before { content:attr(data-label); position:absolute; bottom:94%; left:0; padding:5px 8px; background:var(--surface); color:var(--fg); border:1px solid var(--border); border-radius:5px; z-index:2; width:max-content; max-width:180px; font-size:11px; }
+.week-column:nth-last-child(-n+16)::before { left:auto; right:0; }
 .archive-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0; color: var(--subtle); font-size: 12px; }
 .archive-detail button { padding: 4px; }
 .dashboard-activity-layout {

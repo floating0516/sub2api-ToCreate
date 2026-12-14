@@ -30,7 +30,7 @@
             <h2 class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('admin.dailyReport.trend') }}</h2>
             <div class="flex items-center gap-3">
               <div class="inline-flex rounded border border-gray-200 p-0.5 dark:border-dark-600">
-                <button v-for="option in trendOptions" :key="option.value" class="rounded-sm px-2.5 py-1 text-xs transition-colors" :class="trendMetric === option.value ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'" @click="trendMetric = option.value">{{ option.label }}</button>
+                <button v-for="option in trendOptions" :key="option.value" class="rounded-sm px-2.5 py-1 text-xs transition-colors" :class="trendMetric === option.value ? 'bg-[var(--surface)] text-[var(--fg)] ring-1 ring-[var(--border)]' : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'" @click="trendMetric = option.value">{{ option.label }}</button>
               </div>
               <span class="text-xs text-gray-500">{{ report.timezone }}</span>
             </div>
@@ -38,7 +38,7 @@
           <div class="grid h-44 grid-cols-7 items-end gap-2">
             <div v-for="point in trendPoints" :key="point.date" class="flex h-full min-w-0 flex-col justify-end">
               <div class="mb-1 truncate text-center text-xs font-medium text-gray-700 dark:text-gray-200">{{ formatTrendValue(point) }}</div>
-              <div class="mx-auto w-full max-w-14 rounded-t bg-emerald-500/80" :style="{ height: trendHeight(trendValue(point)) }"></div>
+              <div class="mx-auto w-full max-w-14 rounded-t bg-[var(--accent)]" :style="{ height: trendHeight(trendValue(point)) }"></div>
               <div class="mt-2 truncate text-center text-xs text-gray-500">{{ point.date.slice(5) }}</div>
             </div>
           </div>
@@ -81,7 +81,7 @@
             <div class="space-y-3">
               <div v-for="item in report.multipliers" :key="item.rate_multiplier" class="border-b border-gray-100 pb-2 dark:border-dark-700">
                 <div class="flex items-center justify-between text-sm"><span class="font-semibold text-gray-900 dark:text-white">{{ formatMultiplier(item.rate_multiplier) }}</span><span class="font-medium text-emerald-600">${{ formatCost(item.actual_cost) }}</span></div>
-                <div class="mt-1 h-1.5 overflow-hidden rounded bg-gray-100 dark:bg-dark-700"><div class="h-full bg-emerald-500" :style="{ width: percent(item.actual_cost, report.summary.total_actual_cost) }"></div></div>
+                <div class="mt-1 h-1.5 overflow-hidden rounded bg-gray-100 dark:bg-dark-700"><div class="h-full bg-[var(--accent)]" :style="{ width: percent(item.actual_cost, report.summary.total_actual_cost) }"></div></div>
                 <div class="mt-1 flex justify-between text-xs text-gray-500"><span>{{ formatNumber(item.active_users) }} {{ t('admin.dailyReport.users') }}</span><span>{{ formatNumber(item.requests) }} {{ t('admin.dailyReport.requests') }}</span></div>
               </div>
               <p v-if="report.multipliers.length === 0" class="py-8 text-center text-sm text-gray-500">{{ t('admin.dailyReport.noData') }}</p>
@@ -165,7 +165,7 @@ const trendPoints = computed(() => {
 const trendValue = (point: DailyReportResponse['trend'][number]) => point[trendMetric.value]
 const formatTrendValue = (point: DailyReportResponse['trend'][number]) => trendMetric.value === 'actual_cost' ? '$' + formatCost(point.actual_cost) : formatNumber(trendValue(point))
 const trendMax = computed(() => Math.max(0, ...trendPoints.value.map(trendValue)))
-const trendHeight = (value: number) => (trendMax.value > 0 ? Math.max(4, value / trendMax.value * 120) : 4) + 'px'
+const trendHeight = (value: number) => (trendMax.value > 0 ? Math.max(0, value / trendMax.value * 120) : 0) + 'px'
 
 async function loadReport() {
   loading.value = true

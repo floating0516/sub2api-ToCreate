@@ -286,7 +286,7 @@
                   <i
                     class="monitor-error-bar"
                     :class="row.ignored ? 'is-ignored' : ''"
-                    :style="{ width: `${Math.max(2, row.rate * 100)}%` }"
+                    :style="{ width: `${Math.min(100, Math.max(0, row.rate * 100))}%` }"
                   />
                 </span>
                 <small class="monitor-error-rate">{{ formatPercent(row.rate) }}</small>

@@ -56,7 +56,7 @@
               </div>
             </div>
           </div>
-          <TrendExplorer :labels="bucketLabels" :series="tokenSeries" :loading="chartsLoading" :title="t('admin.dashboard.tokens')" />
+          <TokenUsageTrend :trend-data="trendData" :loading="chartsLoading" compact />
 
           <dl class="overview-breakdown">
             <div>
@@ -108,7 +108,6 @@
               :end-date="endDate"
               @ranking-click="goToUserUsage"
             />
-            <TokenUsageTrend :trend-data="trendData" :loading="chartsLoading" />
           </div>
 
           <!-- User Usage Trend (Full Width) -->
@@ -117,29 +116,15 @@
               <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('admin.dashboard.recentUsage') }} (Top 12)</h3>
               <div class="flex gap-1" role="group" :aria-label="t('admin.dashboard.recentUsage')">
                 <button v-for="metric in (['tokens', 'actual_cost'] as const)" :key="metric" type="button"
-                  class="rounded px-2 py-1 text-xs" :class="userTrendMetric === metric ? 'bg-blue-600 text-white' : 'text-gray-600 dark:text-gray-300'"
+                  class="rounded px-2 py-1 text-xs" :class="userTrendMetric === metric ? 'bg-[var(--card)] text-[var(--fg)]' : 'text-gray-600 dark:text-gray-300'"
                   :aria-pressed="userTrendMetric === metric" @click="setUserTrendMetric(metric)">
                   {{ t(metric === 'tokens' ? 'admin.dashboard.tokens' : 'admin.dashboard.actualSpending') }}
                 </button>
               </div>
             </div>
-            <div class="h-64">
-              <div v-if="userTrendLoading" class="flex h-full items-center justify-center">
-                <LoadingSpinner size="md" />
-              </div>
-              <Line
-                v-else-if="userTrendChartData"
-                :key="isDarkMode ? 'dark' : 'light'"
-                :data="userTrendChartData"
-                :options="lineOptions"
-              />
-              <div
-                v-else
-                class="flex h-full items-center justify-center text-sm text-gray-500 dark:text-gray-400"
-              >
-                {{ t('admin.dashboard.noDataAvailable') }}
-              </div>
-            </div>
+            <TrendExplorer :labels="userTrendChartData.labels" :series="userTrendChartData.series"
+              :loading="userTrendLoading" :title="t('admin.dashboard.users')" :initial-count="5" searchable
+              :unit="userTrendMetric === 'tokens' ? 'tokens' : 'usd'" />
           </div>
         </div>
       </template>
@@ -175,32 +160,6 @@ import TokenUsageTrend from '@/components/charts/TokenUsageTrend.vue'
 import TrendExplorer from '@/components/user/dashboard/TrendExplorer.vue'
 import { dashboardModelTrendPalette } from '@/components/user/dashboard/dashboardActivityTheme'
 import { useBatchImageAccess } from '@/composables/useBatchImageAccess'
-import { useHtmlDarkMode } from '@/composables/useHtmlDarkMode'
-import { activityAxisColor, activityGridColor } from '@/components/user/dashboard/dashboardActivityTheme'
-
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Tooltip,
-  Legend,
-  Filler
-} from 'chart.js'
-import { Line } from 'vue-chartjs'
-
-// Register Chart.js components
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Tooltip,
-  Legend,
-  Filler
-)
-
 const appStore = useAppStore()
 const router = useRouter()
 const { canUseBatchImage, refreshBatchImageAccess } = useBatchImageAccess()
@@ -243,13 +202,6 @@ const rankingError = ref(false)
 
 // Chart data
 const trendData = ref<TrendDataPoint[]>([])
-const bucketLabels = computed(() => trendData.value.map(point => point.date))
-const tokenSeries = computed(() => [
-  { label: t('dashboard.overview.inputTokens'), values: trendData.value.map(point => point.input_tokens) },
-  { label: t('dashboard.overview.outputTokens'), values: trendData.value.map(point => point.output_tokens) },
-  { label: t('usage.cacheCreationTokensLabel'), values: trendData.value.map(point => point.cache_creation_tokens) },
-  { label: t('usage.cacheReadTokensLabel'), values: trendData.value.map(point => point.cache_read_tokens) }
-].map((row, i) => ({ ...row, color: dashboardModelTrendPalette[i] })))
 const modelStats = ref<ModelStat[]>([])
 const userTrend = ref<UserUsageTrendPoint[]>([])
 const userTrendMetric = ref<'tokens' | 'actual_cost'>('tokens')
@@ -288,79 +240,7 @@ const granularityOptions = computed(() => [
   { value: 'hour', label: t('admin.dashboard.hour') }
 ])
 
-const isDarkMode = useHtmlDarkMode()
-
-const chartColors = computed(() => ({
-  text: activityAxisColor(isDarkMode.value),
-  grid: activityGridColor(isDarkMode.value)
-}))
-
-// Line chart options (for user trend chart)
-const lineOptions = computed(() => ({
-  responsive: true,
-  maintainAspectRatio: false,
-  color: chartColors.value.text,
-  interaction: {
-    intersect: false,
-    mode: 'index' as const
-  },
-  plugins: {
-    legend: {
-      position: 'top' as const,
-      labels: {
-        color: chartColors.value.text,
-        usePointStyle: true,
-        pointStyle: 'circle',
-        padding: 15,
-        font: {
-          size: 11
-        }
-      }
-    },
-    tooltip: {
-      itemSort: (a: any, b: any) => {
-        const aValue = typeof a?.raw === 'number' ? a.raw : Number(a?.parsed?.y ?? 0)
-        const bValue = typeof b?.raw === 'number' ? b.raw : Number(b?.parsed?.y ?? 0)
-        return bValue - aValue
-      },
-      callbacks: {
-        label: (context: any) => {
-          return `${context.dataset.label}: ${formatUserTrendValue(Number(context.raw))}`
-        }
-      }
-    }
-  },
-  scales: {
-    x: {
-      grid: {
-        color: chartColors.value.grid
-      },
-      ticks: {
-        color: chartColors.value.text,
-        font: {
-          size: 10
-        }
-      }
-    },
-    y: {
-      grid: {
-        color: chartColors.value.grid
-      },
-      ticks: {
-        color: chartColors.value.text,
-        font: {
-          size: 10
-        },
-        callback: (value: string | number) => formatUserTrendValue(Number(value))
-      }
-    }
-  }
-}))
-
-// User trend chart data
 const userTrendChartData = computed(() => {
-  if (!userTrend.value?.length) return null
-
   const getDisplayName = (point: UserUsageTrendPoint): string => {
     const username = point.username?.trim()
     if (username) {
@@ -389,39 +269,19 @@ const userTrendChartData = computed(() => {
   })
 
   const sortedDates = Array.from(allDates).sort()
-  const colors = [
-    '#3b82f6',
-    '#10b981',
-    '#f59e0b',
-    '#ef4444',
-    '#8b5cf6',
-    '#ec4899',
-    '#aa7149',
-    '#f97316',
-    '#6366f1',
-    '#84cc16',
-    '#06b6d4',
-    '#a855f7'
-  ]
-
-  const datasets = Array.from(userGroups.values()).map((group, idx) => ({
-    label: group.name,
-    data: sortedDates.map((date) => group.data.get(date) || 0),
-    borderColor: colors[idx % colors.length],
-    backgroundColor: `${colors[idx % colors.length]}20`,
-    fill: false,
-    tension: 0.3
-  }))
-
+  const ranked = Array.from(userGroups.entries()).map(([id, group]) => ({
+    id, name: group.name, values: sortedDates.map(date => group.data.get(date) ?? 0),
+    total: Array.from(group.data.values()).reduce((sum, value) => sum + value, 0)
+  })).sort((a, b) => b.total - a.total)
   return {
     labels: sortedDates,
-    datasets
+    series: ranked.map((row, i) => ({
+      label: ranked.some(other => other.id !== row.id && other.name === row.name) ? row.name + ' #' + row.id : row.name,
+      color: dashboardModelTrendPalette[i % dashboardModelTrendPalette.length],
+      values: row.values, total: row.total
+    }))
   }
 })
-
-// Format helpers
-const formatUserTrendValue = (value: number): string =>
-  userTrendMetric.value === 'tokens' ? formatTokens(value) : `$${formatCost(value)}`
 
 const formatTokens = (value: number | undefined): string => {
   if (value === undefined || value === null) return '0'
@@ -521,6 +381,8 @@ const loadDashboardSnapshot = async (includeStats: boolean) => {
     modelStats.value = response.models || []
   } catch (error) {
     if (currentSeq !== chartLoadSeq) return
+    trendData.value = []
+    modelStats.value = []
     appStore.showError(t('admin.dashboard.failedToLoad'))
     console.error('Error loading dashboard snapshot:', error)
   } finally {
@@ -637,7 +499,7 @@ onMounted(() => {
 .overview-charts th, .overview-charts td { padding: 10px 0 10px 12px; white-space: nowrap; border-bottom: 1px solid var(--border); }
 .overview-charts th { font-weight: 500; color: var(--subtle); }
 .overview-charts tr > :first-child { padding-left: 0; }
-.overview-secondary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.overview-secondary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .overview-charts :deep(.card) { border: 0; padding-inline: 0; box-shadow: none; min-width: 0; }
 @media (max-width: 1100px) {
   .overview-kpis dd { font-size: 22px; }

@@ -108,14 +108,10 @@ const isOpen = ref(false)
 const draftStart = ref(props.startDate)
 const draftEnd = ref(props.endDate)
 
-const formatDateInput = (date: Date): string => {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-const today = computed(() => formatDateInput(new Date()))
+const siteToday = () => new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'
+}).format(new Date())
+const today = computed(siteToday)
 const displayValue = computed(() => {
   if (props.mode === 'single') return props.endDate
   const preset = visiblePresets.value.find(item => {
@@ -140,11 +136,11 @@ const visiblePresets = computed(() => (
 ))
 
 const rangeForPreset = (preset: DatePreset) => {
-  const end = new Date()
-  if (preset.value === 'yesterday') end.setDate(end.getDate() - 1)
+  const end = new Date(siteToday() + 'T12:00:00Z')
+  if (preset.value === 'yesterday') end.setUTCDate(end.getUTCDate() - 1)
   const start = new Date(end)
-  start.setDate(start.getDate() - Math.max(0, preset.days - 1))
-  return { start: formatDateInput(start), end: formatDateInput(end) }
+  start.setUTCDate(start.getUTCDate() - Math.max(0, preset.days - 1))
+  return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) }
 }
 
 const isPresetActive = (preset: DatePreset): boolean => {

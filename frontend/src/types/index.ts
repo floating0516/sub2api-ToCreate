@@ -2121,6 +2121,9 @@ export interface TrendDataPoint {
 }
 
 export interface ModelTrendPoint {
+  kind?: 'model' | 'other' | 'archive'
+  missing_requests?: number
+  actual_cost?: number
   date: string
   model: string
   rank: number

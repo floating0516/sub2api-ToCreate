@@ -83,6 +83,28 @@ export default {
       moreThanYesterday: '比昨天多 {value}%',
       lessThanYesterday: '比昨天少 {value}%'
     },
+    charts: {
+      others: '其他模型',
+      archive: '历史汇总',
+      ofAll: '占全部',
+      ofSelection: '占所选',
+      compare: '对比密钥',
+      total: '总量',
+      hitRate: '缓存命中率',
+      last5h: '近 5 小时',
+      cost: '费用',
+      requests: '请求与错误',
+      siteTime: '北京时间',
+      prev: '上一页',
+      next: '下一页',
+      filter: '按用户筛选',
+      weekTotal: '周累计',
+      selected: '已选',
+      all: '全量',
+      currency: '按币种',
+      failure: '失败率',
+      bucketQuota: '每格平均额度'
+    },
     overview: {
       coreMetrics: '核心指标',
       totalSpend: '总消费',

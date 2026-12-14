@@ -61,6 +61,8 @@ const props = defineProps<{
   series: DashboardTrendSeries[]
   loading?: boolean
   share?: boolean
+  denominator?: number[]
+  unit?: 'percent' | 'usd' | 'tokens'
 }>()
 
 const { t } = useI18n()
@@ -75,7 +77,8 @@ let themeObserver: MutationObserver | null = null
 
 const hasData = computed(() => props.series.some((item) => item.values.some((value) => value > 0)))
 
-const formatTokens = (value: number): string => formatCompactNumber(Math.round(value))
+const formatTokens = (value: number): string => props.unit === 'percent' ? value.toFixed(1) + '%'
+  : props.unit === 'usd' ? '$' + value.toFixed(2) : formatCompactNumber(Math.round(value))
 
 type DashboardTooltipParam = {
   axisValue?: string | number
@@ -107,7 +110,7 @@ const formatTrendTooltip = (params: TooltipComponentFormatterCallbackParams): st
   const rows = sortedPoints.map(({ point, value }) => {
     const marker = point.marker ?? ''
     const label = escapeTooltipText(point.seriesName)
-    return `${marker}${label} <strong>${formatTokens(value)}</strong>`
+    return `${marker}${label} <strong>${props.unit === 'percent' || props.unit === 'usd' ? formatTokens(value) : value.toLocaleString()}</strong>`
   })
 
   return [escapeTooltipText(heading), ...rows].join('<br/>')
@@ -115,7 +118,7 @@ const formatTrendTooltip = (params: TooltipComponentFormatterCallbackParams): st
 
 const chartSeries = computed(() => {
   if (!props.share) return props.series
-  const totals = props.labels.map((_, i) => props.series.reduce((sum, row) => sum + (row.values[i] || 0), 0))
+  const totals = props.denominator ?? props.labels.map((_, i) => props.series.reduce((sum, row) => sum + (row.values[i] || 0), 0))
   return props.series.map((item) => ({
     ...item,
     values: item.values.map((value, i) => totals[i] ? value * 100 / totals[i] : null)
@@ -140,7 +143,7 @@ const showShareTooltip = ({ seriesName, event }: ECElementEvent) => {
   const label = escapeTooltipText(band.label)
   chart.value.dispatchAction({
     type: 'showTip', x, y,
-    tooltip: { formatter: () => `${heading}<br/>${marker}${label} <strong>${value.toFixed(1)}%</strong>` }
+    tooltip: { formatter: () => `${heading}<br/>${marker}${label} <strong>${value.toFixed(1)}%</strong> · ${props.series.find(item => item.label === band.label)?.values[index]?.toLocaleString() ?? ''}` }
   })
 }
 
@@ -232,7 +235,7 @@ const chartOption = computed<EChartsOption>(() => {
     yAxis: {
       type: 'value',
       min: 0,
-      max: props.share ? 100 : undefined,
+      max: props.share || props.unit === 'percent' ? 100 : undefined,
       interval: props.share ? 25 : undefined,
       splitNumber: 4,
       axisLine: { show: false },
@@ -242,7 +245,7 @@ const chartOption = computed<EChartsOption>(() => {
         fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
         fontSize: 11,
         margin: 12,
-        formatter: (value: number) => props.share ? value + '%' : formatTokens(value)
+        formatter: (value: number) => props.share || props.unit === 'percent' ? value + '%' : formatTokens(value)
       },
       splitLine: {
         show: true,

@@ -1,8 +1,12 @@
 <template>
   <div class="card p-4">
-    <h3 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">
-      {{ t('payment.admin.dailyRevenue') }}
-    </h3>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <h3 class="text-sm font-semibold">{{ t('payment.admin.dailyRevenue') }}</h3>
+      <select v-if="currencies.length > 1" v-model="currency" :aria-label="t('dashboard.charts.currency')"
+        class="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs text-[var(--fg)]">
+        <option v-for="code in currencies" :key="code" :value="code">{{ code }}</option>
+      </select>
+    </div>
     <div class="h-64">
       <div v-if="loading" class="flex h-full items-center justify-center">
         <LoadingSpinner size="md" />
@@ -24,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useHtmlDarkMode } from '@/composables/useHtmlDarkMode'
 import { activityAxisColor, activityGridColor } from '@/components/user/dashboard/dashboardActivityTheme'
 import { useI18n } from 'vue-i18n'
@@ -51,34 +55,26 @@ const props = defineProps<{
   loading?: boolean
 }>()
 
-const colors = [
-  ['rgb(59, 130, 246)', 'rgba(59, 130, 246, 0.1)'],
-  ['rgb(168, 85, 247)', 'rgba(168, 85, 247, 0.1)'],
-  ['rgb(245, 158, 11)', 'rgba(245, 158, 11, 0.1)'],
-  ['rgb(239, 68, 68)', 'rgba(239, 68, 68, 0.1)'],
-]
+const currencies = computed(() => [...new Set(props.data.flatMap(day => Object.keys(day.amount)))].sort())
+const currency = ref('')
+watch(currencies, codes => {
+  if (!codes.includes(currency.value)) currency.value = codes[0] ?? ''
+}, { immediate: true })
 
 const chartData = computed(() => {
   if (!props.data || props.data.length === 0) return null
-  const currencies = [...new Set(props.data.flatMap(day => Object.keys(day.amount)))].sort()
   return {
     labels: props.data.map(d => d.date),
     datasets: [
-      ...currencies.map((currency, index) => {
-        const [borderColor, backgroundColor] = colors[index % colors.length]
-        return {
-          label: `${currency} ${t('payment.admin.revenue')}`,
-          data: props.data.map(day => day.amount[currency] || 0),
-          borderColor,
-          backgroundColor,
-          fill: true,
-          tension: 0.3,
-          pointRadius: 3,
-          pointHoverRadius: 5,
-        }
-      }),
       {
-        label: t('payment.admin.orderCount'),
+        label: currency.value + ' ' + t('payment.admin.revenue'),
+        data: props.data.map(day => day.amount[currency.value] || 0),
+        borderColor: '#d47c55',
+        backgroundColor: 'rgba(212, 124, 85, .09)',
+        fill: true, tension: 0, pointRadius: 1, pointHoverRadius: 4
+      },
+      {
+        label: t('payment.admin.orderCount') + ' (' + t('common.total') + ')',
         data: props.data.map(d => d.count),
         borderColor: 'rgb(16, 185, 129)',
         backgroundColor: 'rgba(16, 185, 129, 0.1)',
@@ -110,7 +106,7 @@ const chartOptions = computed(() => ({
       type: 'linear' as const,
       display: true,
       position: 'left' as const,
-      title: { display: true, text: t('payment.admin.revenue'), color: axisColor.value },
+      title: { display: true, text: t('payment.admin.revenue') + ' ' + currency.value, color: axisColor.value },
       grid: { color: gridColor.value },
       ticks: { color: axisColor.value, font: { size: 10 } },
     },

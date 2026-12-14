@@ -354,6 +354,53 @@ func (r *usageLogRepository) GetUserModelUsageTrend(ctx context.Context, userID 
 	return results, nil
 }
 
+// GetUserModelBreakdown keeps the top models, tail and daily archive in one
+// snapshot. Archive totals cannot be attributed to individual hours or keys.
+func (r *usageLogRepository) GetUserModelBreakdown(ctx context.Context, userID int64, start, end time.Time, granularity string, limit int) ([]usagestats.ModelTrendPoint, error) {
+	query := fmt.Sprintf(`
+		WITH buckets AS (
+			SELECT TO_CHAR(created_at AT TIME ZONE 'Asia/Shanghai', '%s') AS bucket,
+				%s AS model_name, COUNT(*) AS requests,
+				SUM(input_tokens + output_tokens + cache_creation_tokens + cache_read_tokens) AS tokens,
+				SUM(actual_cost) AS cost
+			FROM usage_logs
+			WHERE user_id = $1 AND created_at >= $2 AND created_at < $3
+			GROUP BY 1, 2
+		), ranked AS (
+			SELECT model_name, ROW_NUMBER() OVER (ORDER BY SUM(tokens) DESC, model_name) AS pos
+			FROM buckets WHERE model_name <> '' GROUP BY model_name
+		), series AS (
+			SELECT bucket, COALESCE(r.model_name, '') AS label, COALESCE(pos, $4 + 1) AS position,
+				CASE WHEN pos IS NULL THEN 'other' ELSE 'model' END AS kind,
+				SUM(requests), SUM(tokens), SUM(cost), 0 AS missing
+			FROM buckets b LEFT JOIN ranked r ON b.model_name = r.model_name AND pos <= $4
+			GROUP BY 1, 2, 3, 4
+			UNION ALL
+			SELECT TO_CHAR(usage_day, 'YYYY-MM-DD'), '', $4 + 2, 'archive', requests,
+				input_tokens + output_tokens + cache_creation_tokens + cache_read_tokens,
+				actual_cost, missing_requests
+			FROM user_usage_daily_archive
+			WHERE $5 AND user_id = $1
+				AND usage_day >= ($2::timestamptz AT TIME ZONE 'Asia/Shanghai')::date
+				AND usage_day < ($3::timestamptz AT TIME ZONE 'Asia/Shanghai')::date
+		) SELECT * FROM series ORDER BY bucket, position
+	`, safeDateFormat(granularity), resolveModelDimensionExpression(usagestats.ModelSourceRequested))
+	rows, err := r.sql.QueryContext(ctx, query, userID, start, end, limit, granularity == "day")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	result := make([]usagestats.ModelTrendPoint, 0)
+	for rows.Next() {
+		var p usagestats.ModelTrendPoint
+		if err := rows.Scan(&p.Date, &p.Model, &p.Rank, &p.Kind, &p.Requests, &p.TotalTokens, &p.ActualCost, &p.MissingRequests); err != nil {
+			return nil, err
+		}
+		result = append(result, p)
+	}
+	return result, rows.Err()
+}
+
 // GetUserModelStats 获取指定用户的模型统计
 func (r *usageLogRepository) GetUserModelStats(ctx context.Context, userID int64, startTime, endTime time.Time) (results []ModelStat, err error) {
 	return r.getModelStatsWithFiltersBySource(ctx, startTime, endTime, userID, 0, 0, 0, "", nil, nil, nil, usagestats.ModelSourceRequested, "", nil, nil)

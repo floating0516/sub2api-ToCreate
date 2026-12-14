@@ -136,7 +136,7 @@ const options = computed(() => {
         <svg class="h-4 w-4 text-teal-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h10M7 12h6m-6 5h3" />
         </svg>
-        {{ t('admin.ops.switchRateTrend') }}
+        {{ t('admin.ops.switchRateTrend') }} <small class="font-normal text-[var(--subtle)]">{{ t('dashboard.charts.last5h') }}</small>
         <HelpTooltip v-if="!props.fullscreen" :content="t('admin.ops.tooltips.switchRateTrend')" />
       </h3>
     </div>

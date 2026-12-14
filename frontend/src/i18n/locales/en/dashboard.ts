@@ -83,6 +83,28 @@ export default {
       moreThanYesterday: '{value}% more than yesterday',
       lessThanYesterday: '{value}% less than yesterday'
     },
+    charts: {
+      others: 'Other models',
+      archive: 'Historical total',
+      ofAll: 'Of all',
+      ofSelection: 'Of selection',
+      compare: 'Compare key',
+      total: 'Total',
+      hitRate: 'Cache hit rate',
+      last5h: 'Last 5 hours',
+      cost: 'Cost',
+      requests: 'Requests & errors',
+      siteTime: 'Beijing time',
+      prev: 'Previous',
+      next: 'Next',
+      filter: 'Filter users',
+      weekTotal: 'Weekly total',
+      selected: 'Selected',
+      all: 'All',
+      currency: 'Currency',
+      failure: 'Failure rate',
+      bucketQuota: 'Average quota per interval'
+    },
     overview: {
       coreMetrics: 'Core metrics',
       totalSpend: 'Total Spend',

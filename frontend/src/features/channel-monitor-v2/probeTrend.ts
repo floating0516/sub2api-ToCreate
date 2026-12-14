@@ -93,11 +93,7 @@ export function buildProbeMatrixRows(
           ? points.map((point) => point.status)
           : [item.primary_status],
       ),
-      availability: probeAvailability(points) ?? (
-        item.availability_7d != null && !Number.isNaN(item.availability_7d)
-          ? item.availability_7d
-          : null
-      ),
+      availability: probeAvailability(points),
       latency: formatMonitorMs(item.primary_latency_ms ?? averageNullable(points.map((point) => point.latency_ms))),
       ping: formatMonitorMs(item.primary_ping_latency_ms ?? averageNullable(points.map((point) => point.ping_latency_ms))),
       cells: buildAlignedCells(points, start, now, formatStatus, noSample),

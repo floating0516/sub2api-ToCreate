@@ -1488,7 +1488,7 @@ const formatPercent = (share: number | null | undefined): string => {
 const getModelShareWidth = (share: number | null | undefined): string => {
   const percent = normalizeSharePercent(share)
   if (percent <= 0) return '0%'
-  return `${Math.min(100, Math.max(2, percent))}%`
+  return `${Math.min(100, percent)}%`
 }
 
 const formatModelName = (model: string | null | undefined): string => {

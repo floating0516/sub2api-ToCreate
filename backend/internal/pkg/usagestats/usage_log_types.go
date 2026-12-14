@@ -97,11 +97,14 @@ type TrendDataPoint struct {
 
 // ModelTrendPoint represents one model's usage in a time bucket.
 type ModelTrendPoint struct {
-	Date        string `json:"date"`
-	Model       string `json:"model"`
-	Rank        int    `json:"rank"`
-	Requests    int64  `json:"requests"`
-	TotalTokens int64  `json:"total_tokens"`
+	Kind            string  `json:"kind,omitempty"`
+	ActualCost      float64 `json:"actual_cost,omitempty"`
+	MissingRequests int64   `json:"missing_requests,omitempty"`
+	Date            string  `json:"date"`
+	Model           string  `json:"model"`
+	Rank            int     `json:"rank"`
+	Requests        int64   `json:"requests"`
+	TotalTokens     int64   `json:"total_tokens"`
 }
 
 // ModelStat represents usage statistics for a single model

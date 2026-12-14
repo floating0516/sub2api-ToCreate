@@ -460,6 +460,16 @@ func (s *UsageService) GetUserModelUsageTrend(ctx context.Context, userID int64,
 	return trend, nil
 }
 
+func (s *UsageService) GetUserModelBreakdown(ctx context.Context, userID int64, start, end time.Time, granularity string, limit int) ([]usagestats.ModelTrendPoint, error) {
+	repo, ok := s.usageRepo.(interface {
+		GetUserModelBreakdown(context.Context, int64, time.Time, time.Time, string, int) ([]usagestats.ModelTrendPoint, error)
+	})
+	if !ok {
+		return nil, errors.New("user model breakdown is not supported")
+	}
+	return repo.GetUserModelBreakdown(ctx, userID, start, end, granularity, limit)
+}
+
 // GetUserModelStats returns per-user model usage stats.
 func (s *UsageService) GetUserModelStats(ctx context.Context, userID int64, startTime, endTime time.Time) ([]usagestats.ModelStat, error) {
 	stats, err := s.usageRepo.GetUserModelStats(ctx, userID, startTime, endTime)
