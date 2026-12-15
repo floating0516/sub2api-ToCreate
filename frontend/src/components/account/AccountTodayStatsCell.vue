@@ -18,8 +18,8 @@
         <span :title="t('admin.accounts.stats.requests') + ': ' + props.stats.requests">
           {{ t('admin.accounts.stats.compactRequests', { count: formatNumber(props.stats.requests) }) }}
         </span>
-        <span :title="t('admin.accounts.stats.tokens') + ': ' + props.stats.tokens">
-          {{ formatTokens(props.stats.tokens) }} {{ t('admin.accounts.stats.tokens') }}
+        <span :title="formatTokenCount(props.stats.tokens, 'exact')">
+          {{ formatTokenCount(props.stats.tokens) }}
         </span>
       </div>
       <!-- Requests -->
@@ -37,7 +37,7 @@
           >{{ t('admin.accounts.stats.tokens') }}:</span
         >
         <span class="font-medium text-gray-700 dark:text-gray-300">{{
-          formatTokens(props.stats.tokens)
+          formatTokenCount(props.stats.tokens)
         }}</span>
       </div>
       <!-- Cost (Account) -->
@@ -81,6 +81,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { useI18n } from 'vue-i18n'
 import type { WindowStats } from '@/types'
 import { formatNumber, formatCurrency } from '@/utils/format'
@@ -101,15 +102,6 @@ const props = withDefaults(
 
 const { t } = useI18n()
 
-// Format large token numbers (e.g., 1234567 -> 1.23M)
-const formatTokens = (tokens: number): string => {
-  if (tokens >= 1000000) {
-    return `${(tokens / 1000000).toFixed(2)}M`
-  } else if (tokens >= 1000) {
-    return `${(tokens / 1000).toFixed(1)}K`
-  }
-  return tokens.toString()
-}
 </script>
 
 <style scoped>

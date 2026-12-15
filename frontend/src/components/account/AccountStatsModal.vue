@@ -217,7 +217,7 @@
                   t('admin.accounts.stats.tokens')
                 }}</span>
                 <span class="text-sm font-semibold text-gray-900 dark:text-white">{{
-                  formatTokens(stats.summary.today?.tokens || 0)
+                  formatTokenCount(stats.summary.today?.tokens || 0)
                 }}</span>
               </div>
             </div>
@@ -336,7 +336,7 @@
                   t('admin.accounts.stats.totalTokens')
                 }}</span>
                 <span class="text-sm font-semibold text-gray-900 dark:text-white">{{
-                  formatTokens(stats.summary.total_tokens)
+                  formatTokenCount(stats.summary.total_tokens)
                 }}</span>
               </div>
               <div class="flex items-center justify-between">
@@ -344,7 +344,7 @@
                   t('admin.accounts.stats.dailyAvgTokens')
                 }}</span>
                 <span class="text-sm font-semibold text-gray-900 dark:text-white">{{
-                  formatTokens(Math.round(stats.summary.avg_daily_tokens))
+                  formatTokenCount(Math.round(stats.summary.avg_daily_tokens))
                 }}</span>
               </div>
             </div>
@@ -409,7 +409,7 @@
                   t('admin.accounts.stats.todayTokens')
                 }}</span>
                 <span class="text-sm font-semibold text-gray-900 dark:text-white">{{
-                  formatTokens(stats.summary.today?.tokens || 0)
+                  formatTokenCount(stats.summary.today?.tokens || 0)
                 }}</span>
               </div>
               <div class="flex items-center justify-between">
@@ -489,6 +489,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -728,17 +729,6 @@ const formatNumber = (value: number): string => {
     return (value / 1_000_000).toFixed(2) + 'M'
   } else if (value >= 1_000) {
     return (value / 1_000).toFixed(2) + 'K'
-  }
-  return value.toLocaleString()
-}
-
-const formatTokens = (value: number): string => {
-  if (value >= 1_000_000_000) {
-    return `${(value / 1_000_000_000).toFixed(2)}B`
-  } else if (value >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(2)}M`
-  } else if (value >= 1_000) {
-    return `${(value / 1_000).toFixed(2)}K`
   }
   return value.toLocaleString()
 }

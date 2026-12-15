@@ -13,7 +13,10 @@
           <option value="all">{{ t('dashboard.charts.ofAll') }}</option>
           <option value="selected">{{ t('dashboard.charts.ofSelection') }}</option>
         </select>
-        <span v-if="visibleTotal && (unit === 'tokens' || (unit === 'usd' && searchable))" class="trend-total" :title="visibleTotal.toLocaleString()">{{ unit === 'usd' ? '$' + visibleTotal.toFixed(2) : compact(visibleTotal) + ' Token' }}</span>
+        <span v-if="visibleTotal && (unit === 'tokens' || (unit === 'usd' && searchable))" class="trend-total"
+          :title="unit === 'tokens' ? formatTokenCount(visibleTotal, 'exact') : undefined">
+          {{ unit === 'usd' ? '$' + visibleTotal.toFixed(2) : formatTokenCount(visibleTotal) }}
+        </span>
       </div>
       <DashboardTrendChart :labels="labels" :series="plotted" :loading="loading" :share="view === 'share'"
         :variant="view === 'share' ? 'trend' : view" :denominator="totals" :unit="unit" />
@@ -29,7 +32,7 @@
       <input v-if="searchable" v-model="query" type="search" class="trend-search" :placeholder="t('dashboard.charts.filter')" />
       <ol v-if="rows.length">
         <li v-for="(row, index) in filtered" :key="row.label">
-          <label :title="row.label + ' · ' + row.total.toLocaleString()">
+          <label :title="row.label + ' · ' + (unit === 'tokens' ? formatTokenCount(row.total, 'exact') : row.total.toLocaleString())">
             <span class="dashboard-legend-rank sr-only">{{ index + 1 }}</span>
             <input type="checkbox" :checked="!hidden.has(row.label)" :style="{ accentColor: row.color }"
               :disabled="visible.length === 1 && !hidden.has(row.label)" @change="toggle(row.label)" />
@@ -50,7 +53,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
-import { formatCompactNumber as compact } from '@/utils/format'
+import { formatTokenCount } from '@/utils/tokenCount'
 import DashboardTrendChart, { type DashboardTrendSeries } from './DashboardTrendChart.vue'
 
 const props = withDefaults(defineProps<{

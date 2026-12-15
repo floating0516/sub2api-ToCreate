@@ -31,7 +31,7 @@ describe('AccountTodayStatsCell upstream errors', () => {
     const rows = wrapper.findAll('.today-summary > div')
     expect(rows).toHaveLength(3)
     expect(rows[0].text()).toContain('admin.accounts.stats.compactRequests')
-    expect(rows[0].text()).toContain('1.0K')
+    expect(rows[0].text()).toContain('1K Token')
     expect(rows[1].text()).toContain('usage.accountBilled')
     expect(rows[2].text()).toContain('usage.userBilled')
     expect(wrapper.find('[data-testid="today-upstream-errors"]').exists()).toBe(false)

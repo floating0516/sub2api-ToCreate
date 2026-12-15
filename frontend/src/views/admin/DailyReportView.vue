@@ -95,7 +95,7 @@
             <table class="min-w-full text-sm">
               <thead class="bg-gray-50 text-left text-xs text-gray-500 dark:bg-dark-800 dark:text-gray-400"><tr><th class="px-3 py-2">#</th><th class="px-3 py-2">{{ t('admin.dailyReport.user') }}</th><th class="px-3 py-2 text-right">{{ t('admin.dailyReport.requests') }}</th><th class="px-3 py-2 text-right">{{ t('admin.dailyReport.tokens') }}</th><th class="px-3 py-2 text-right">{{ t('admin.dailyReport.standardCost') }}</th><th class="px-3 py-2 text-right">{{ t('admin.dailyReport.actualCost') }}</th></tr></thead>
               <tbody class="divide-y divide-gray-100 dark:divide-dark-700">
-                <tr v-for="(user, index) in report.users" :key="user.user_id"><td class="px-3 py-2 text-gray-400">{{ index + 1 }}</td><td class="px-3 py-2"><button class="text-left" :title="t('admin.dailyReport.viewUsage')" @click="viewUserUsage(user.user_id)"><div class="font-medium text-gray-900 hover:text-emerald-600 hover:underline dark:text-white">{{ user.email }}</div><div v-if="user.username" class="text-xs text-gray-500">{{ user.username }}</div></button></td><td class="px-3 py-2 text-right">{{ formatNumber(user.requests) }}</td><td class="px-3 py-2 text-right">{{ formatNumber(user.total_tokens) }}</td><td class="px-3 py-2 text-right">${{ formatCost(user.cost) }}</td><td class="px-3 py-2 text-right font-medium text-emerald-600">${{ formatCost(user.actual_cost) }}</td></tr>
+                <tr v-for="(user, index) in report.users" :key="user.user_id"><td class="px-3 py-2 text-gray-400">{{ index + 1 }}</td><td class="px-3 py-2"><button class="text-left" :title="t('admin.dailyReport.viewUsage')" @click="viewUserUsage(user.user_id)"><div class="font-medium text-gray-900 hover:text-emerald-600 hover:underline dark:text-white">{{ user.email }}</div><div v-if="user.username" class="text-xs text-gray-500">{{ user.username }}</div></button></td><td class="px-3 py-2 text-right">{{ formatNumber(user.requests) }}</td><td class="px-3 py-2 text-right">{{ formatTokenCount(user.total_tokens) }}</td><td class="px-3 py-2 text-right">${{ formatCost(user.cost) }}</td><td class="px-3 py-2 text-right font-medium text-emerald-600">${{ formatCost(user.actual_cost) }}</td></tr>
               </tbody>
             </table>
           </div>
@@ -106,6 +106,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -137,7 +138,7 @@ const metric = (key: string, label: string, value: string, current: number, prev
 const headlineMetrics = computed(() => report.value ? [
   metric('users', t('admin.dailyReport.activeUsers'), formatNumber(report.value.summary.active_users), report.value.summary.active_users, report.value.previous_summary.active_users),
   metric('requests', t('admin.dailyReport.requests'), formatNumber(report.value.summary.total_requests), report.value.summary.total_requests, report.value.previous_summary.total_requests),
-  metric('tokens', t('admin.dailyReport.tokens'), formatNumber(report.value.summary.total_tokens), report.value.summary.total_tokens, report.value.previous_summary.total_tokens),
+  metric('tokens', t('admin.dailyReport.tokens'), formatTokenCount(report.value.summary.total_tokens), report.value.summary.total_tokens, report.value.previous_summary.total_tokens),
   metric('cost', t('admin.dailyReport.standardCost'), '$' + formatCost(report.value.summary.total_cost), report.value.summary.total_cost, report.value.previous_summary.total_cost),
   metric('actual', t('admin.dailyReport.actualCost'), '$' + formatCost(report.value.summary.total_actual_cost), report.value.summary.total_actual_cost, report.value.previous_summary.total_actual_cost),
   metric('account', t('admin.dailyReport.accountCost'), '$' + formatCost(report.value.summary.total_account_cost), report.value.summary.total_account_cost, report.value.previous_summary.total_account_cost)

@@ -25,13 +25,13 @@
           </div>
           <div>
             <dt>{{ t('admin.dashboard.todayTokens') }}</dt>
-            <dd>{{ formatTokens(stats.today_tokens) }}</dd>
-            <small>{{ t('admin.dashboard.totalTokens') }} {{ formatTokens(stats.total_tokens) }}</small>
+            <dd>{{ formatTokenCount(stats.today_tokens) }}</dd>
+            <small>{{ t('admin.dashboard.totalTokens') }} {{ formatTokenCount(stats.total_tokens) }}</small>
           </div>
           <div>
             <dt>{{ t('admin.dashboard.performance') }}</dt>
-            <dd>{{ formatTokens(stats.rpm) }} <span>RPM</span></dd>
-            <small>{{ formatTokens(stats.tpm) }} TPM</small>
+            <dd>{{ formatCompactNumber(stats.rpm) }} <span>RPM</span></dd>
+            <small>{{ formatCompactNumber(stats.tpm) }} TPM</small>
           </div>
           <div>
             <dt>{{ t('admin.dashboard.concurrencyNow') }}</dt>
@@ -133,6 +133,8 @@
 </template>
 
 <script setup lang="ts">
+import { formatCompactNumber } from '@/utils/format'
+import { formatTokenCount } from '@/utils/tokenCount'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
 import { useAdminSettingsStore } from '@/stores/adminSettings'
@@ -282,18 +284,6 @@ const userTrendChartData = computed(() => {
     }))
   }
 })
-
-const formatTokens = (value: number | undefined): string => {
-  if (value === undefined || value === null) return '0'
-  if (value >= 1_000_000_000) {
-    return `${(value / 1_000_000_000).toFixed(2)}B`
-  } else if (value >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(2)}M`
-  } else if (value >= 1_000) {
-    return `${(value / 1_000).toFixed(2)}K`
-  }
-  return value.toLocaleString()
-}
 
 const toFiniteNumber = (value: unknown): number => {
   const numberValue = Number(value)

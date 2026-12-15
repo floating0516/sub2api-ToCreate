@@ -63,13 +63,13 @@
                     <svg v-else-if="enableBreakdown && group.group_id > 0" class="h-3 w-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                     {{ group.group_name || t('admin.dashboard.noGroup') }}
                   </span>
-                  <ShareBar :value="metric === 'actual_cost' ? group.actual_cost : group.total_tokens" :total="distributionTotal" />
+                  <ShareBar :tokens="metric === 'tokens'" :value="metric === 'actual_cost' ? group.actual_cost : group.total_tokens" :total="distributionTotal" />
                 </td>
                 <td class="py-1.5 text-right text-gray-600 dark:text-gray-400">
                   {{ formatNumber(group.requests) }}
                 </td>
                 <td class="py-1.5 text-right text-gray-600 dark:text-gray-400">
-                  {{ formatTokens(group.total_tokens) }}
+                  {{ formatTokenCount(group.total_tokens) }}
                 </td>
                 <td class="py-1.5 text-right text-green-600 dark:text-green-400">
                   ${{ formatCost(group.actual_cost) }}
@@ -106,6 +106,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ShareBar from './ShareBar.vue'
@@ -182,17 +183,6 @@ const displayGroupStats = computed(() => {
 const distributionTotal = computed(() => displayGroupStats.value.reduce(
   (sum, row) => sum + (props.metric === 'actual_cost' ? row.actual_cost : row.total_tokens), 0
 ))
-
-const formatTokens = (value: number): string => {
-  if (value >= 1_000_000_000) {
-    return `${(value / 1_000_000_000).toFixed(2)}B`
-  } else if (value >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(2)}M`
-  } else if (value >= 1_000) {
-    return `${(value / 1_000).toFixed(2)}K`
-  }
-  return value.toLocaleString()
-}
 
 const formatNumber = (value: number): string => {
   return toFiniteNumber(value).toLocaleString()

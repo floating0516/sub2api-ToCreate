@@ -26,7 +26,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { format, use, type ECElementEvent } from 'echarts/core'
-import { formatCompactNumber } from '@/utils/format'
+import { formatTokenCount } from '@/utils/tokenCount'
 import { BarChart, LineChart, type BarSeriesOption, type LineSeriesOption } from 'echarts/charts'
 import {
   AriaComponent,
@@ -81,8 +81,8 @@ const hasData = computed(() => props.series.some(item => item.values.some(value 
   props.unit === 'percent' || props.unit === 'usd' ? Number.isFinite(value) : value > 0
 )))
 
-const formatTokens = (value: number): string => props.unit === 'percent' ? value.toFixed(1) + '%'
-  : props.unit === 'usd' ? '$' + value.toFixed(2) : formatCompactNumber(Math.round(value))
+const formatMetric = (value: number): string => props.unit === 'percent' ? value.toFixed(1) + '%'
+  : props.unit === 'usd' ? '$' + value.toFixed(2) : formatTokenCount(Math.round(value))
 
 type DashboardTooltipParam = {
   axisValue?: string | number
@@ -114,7 +114,7 @@ const formatTrendTooltip = (params: TooltipComponentFormatterCallbackParams): st
   const rows = sortedPoints.map(({ point, value }) => {
     const marker = point.marker ?? ''
     const label = escapeTooltipText(point.seriesName)
-    return `${marker}${label} <strong>${props.unit === 'percent' || props.unit === 'usd' ? formatTokens(value) : value.toLocaleString()}</strong>`
+    return `${marker}${label} <strong>${formatMetric(value)}</strong>`
   })
 
   return [escapeTooltipText(heading), ...rows].join('<br/>')
@@ -147,7 +147,7 @@ const showShareTooltip = ({ seriesName, event }: ECElementEvent) => {
   const label = escapeTooltipText(band.label)
   chart.value.dispatchAction({
     type: 'showTip', x, y,
-    tooltip: { formatter: () => `${heading}<br/>${marker}${label} <strong>${value.toFixed(1)}%</strong> · ${props.series.find(item => item.label === band.label)?.values[index]?.toLocaleString() ?? ''}` }
+    tooltip: { formatter: () => `${heading}<br/>${marker}${label} <strong>${value.toFixed(1)}%</strong> · ${formatTokenCount(props.series.find(item => item.label === band.label)?.values[index])}` }
   })
 }
 
@@ -253,7 +253,7 @@ const chartOption = computed<EChartsOption>(() => {
         fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
         fontSize: 11,
         margin: 12,
-        formatter: (value: number) => props.share || props.unit === 'percent' ? value + '%' : formatTokens(value)
+        formatter: (value: number) => props.share || props.unit === 'percent' ? value + '%' : formatMetric(value)
       },
       splitLine: {
         show: true,
@@ -321,7 +321,7 @@ const chartOption = computed<EChartsOption>(() => {
         }
       },
       tooltip: {
-        valueFormatter: (value: unknown) => formatTokens(Number(value))
+        valueFormatter: (value: unknown) => formatMetric(Number(value))
       }
     }))
   }

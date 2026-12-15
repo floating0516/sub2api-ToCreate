@@ -2,11 +2,11 @@
   <div class="composition">
     <div class="composition-layout">
       <div v-if="total > 0" class="composition-summary">
-        <div class="composition-ring" :title="focused?.name ?? total.toLocaleString()">
+        <div class="composition-ring" :title="focused?.name ?? (money ? formatValue(total) : formatTokenCount(total, 'exact'))">
           <VChart class="ring-plot" :option="option" autoresize
             @mouseover="pick" @click="pick" @globalout="active = -1" @mouseout="active = -1" />
           <div class="ring-label">
-            <span>{{ focused?.name ?? (money ? t('admin.dashboard.actual') : 'Token') }}</span>
+            <span>{{ focused?.name ?? (money ? t('admin.dashboard.actual') : t('dashboard.charts.total')) }}</span>
             <strong>{{ focused ? percentage(focused.value) : formatValue(total) }}</strong>
             <small v-if="focused">{{ formatValue(focused.value) }}</small>
           </div>
@@ -27,6 +27,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { use, type ECElementEvent } from 'echarts/core'
@@ -70,7 +71,7 @@ const pick = (event: ECElementEvent) => { active.value = event.dataIndex ?? -1 }
 const percentage = (value: number) => (value * 100 / total.value).toFixed(1) + '%'
 const formatValue = (value: number) => props.money
   ? '$' + (value >= 1000 ? formatCompactNumber(value) : value.toFixed(2))
-  : formatCompactNumber(value)
+  : formatTokenCount(value)
 watch(() => props.items, () => { active.value = -1 })
 
 const option = computed<EChartsOption>(() => ({
@@ -103,8 +104,9 @@ const option = computed<EChartsOption>(() => ({
 .composition-ring { width:184px; aspect-ratio:1; position:relative; flex:none; }
 .ring-plot { width:100%; height:100%; }
 .ring-label { position:absolute; inset:18%; pointer-events:none; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-.ring-label strong { font:600 18px/1.6 ui-monospace,monospace; color:var(--fg); }
+.ring-label strong { font:600 16px/1.25 ui-monospace,monospace; color:var(--fg); text-align:center; }
 .ring-label span, .ring-label small { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; color:var(--subtle); }
+.ring-label small { white-space: normal; text-align:center; }
 .composition-legend { display:none; }
 @container (max-width:750px) {
   .composition-layout { display:block; }
@@ -119,6 +121,6 @@ const option = computed<EChartsOption>(() => ({
 }
 @container (max-width:310px) {
   .composition-summary { gap:8px; }
-  .composition-ring { width:102px; }
+  .composition-ring { width:112px; }
 }
 </style>

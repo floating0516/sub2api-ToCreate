@@ -157,7 +157,7 @@ describe('admin UsageTable tooltip', () => {
       const text = wrapper.get('.fixed').text()
       expect(text).toContain('30m')
       expect(text).toContain('12h')
-      expect(text).toContain('2,390')
+      expect(text).toContain('2,390 Token')
       expect(text).not.toContain('5m')
       expect(text).not.toMatch(/\b1h\b/)
     } finally {

@@ -41,7 +41,7 @@
               <dt>{{ t('admin.accounts.stats.requests') }}</dt>
               <dd>{{ item.stats.requests.toLocaleString() }}</dd>
               <dt>{{ t('admin.accounts.stats.tokens') }}</dt>
-              <dd>{{ item.stats.tokens.toLocaleString() }}</dd>
+              <dd>{{ formatTokenCount(item.stats.tokens) }}</dd>
               <dt>{{ t('usage.accountBilled') }}</dt>
               <dd>${{ item.stats.cost.toFixed(2) }}</dd>
               <template v-if="item.stats.user_cost != null">
@@ -64,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime } from '@/utils/format'

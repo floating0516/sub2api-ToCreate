@@ -147,7 +147,7 @@
                 <DashboardSparkline v-if="row.values?.length" :values="row.values" :color="row.color" />
               </td>
               <td>{{ formatCompactNumber(row.requests) }}</td>
-              <td class="wide" :title="row.known ? row.total_tokens.toLocaleString() : ''">{{ row.known ? formatCompactNumber(row.total_tokens) : '' }}</td>
+              <td class="wide" :title="row.known ? formatTokenCount(row.total_tokens, 'exact') : ''">{{ row.known ? formatTokenCount(row.total_tokens) : '' }}</td>
               <td>
                 {{ row.known ? row.share.toFixed(1) + '%' : '' }}
               </td>
@@ -190,6 +190,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
@@ -388,27 +389,27 @@ const metrics = computed<MetricItem[]>(() => {
         },
         {
           label: t('dashboard.overview.tokensPerRequest'),
-          value: knownRequests ? formatCompactNumber(Math.round(tokens / knownRequests)) : '--'
+          value: knownRequests ? formatTokenCount(Math.round(tokens / knownRequests)) : '--'
         }
       ]
     },
     {
       key: 'tokens',
       label: t('dashboard.totalTokens'),
-      value: known(formatCompactNumber(tokens)),
+      value: known(formatTokenCount(tokens)),
       scope: usageScope.value,
       details: [
         {
           label: t('dashboard.overview.inputTokens'),
-          value: known(formatCompactNumber(current?.total_input_tokens || 0))
+          value: known(formatTokenCount(current?.total_input_tokens || 0))
         },
         {
           label: t('dashboard.overview.outputTokens'),
-          value: known(formatCompactNumber(current?.total_output_tokens || 0))
+          value: known(formatTokenCount(current?.total_output_tokens || 0))
         },
         {
           label: t('dashboard.overview.cacheTokens'),
-          value: known(formatCompactNumber(
+          value: known(formatTokenCount(
             (current?.total_cache_creation_tokens || 0) +
             (current?.total_cache_read_tokens || 0)
           ))

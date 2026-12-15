@@ -91,7 +91,7 @@ describe('DashboardDailyReportDialog', () => {
       'gemini-light'
     ])
     expect(models[0].get('[data-test="model-requests"]').text()).toContain('120')
-    expect(models[0].get('[data-test="model-tokens"]').text()).toContain('1.2M')
+    expect(models[0].get('[data-test="model-tokens"]').text()).toContain('1.2M Token')
     expect(models[0].text()).toContain('80.0%')
     expect(wrapper.text()).not.toContain('internal-report-writer')
     expect(wrapper.text()).not.toContain('dashboard.dailyReport.templateGenerated')

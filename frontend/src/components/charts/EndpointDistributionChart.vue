@@ -116,7 +116,7 @@
                   {{ formatNumber(item.requests) }}
                 </td>
                 <td class="py-1.5 text-right text-gray-600 dark:text-gray-400">
-                  {{ formatTokens(item.total_tokens) }}
+                  {{ formatTokenCount(item.total_tokens) }}
                 </td>
                 <td class="py-1.5 text-right text-green-600 dark:text-green-400">
                   ${{ formatCost(item.actual_cost) }}
@@ -149,6 +149,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dashboardModelTrendPalette as palette } from '@/components/user/dashboard/dashboardActivityTheme'
@@ -253,17 +254,6 @@ const segments = computed(() => displayEndpointStats.value.map((row, i) => {
     label: distributionTotal.value > 0 ? share.toFixed(1) + '%' : '-'
   }
 }))
-
-const formatTokens = (value: number): string => {
-  if (value >= 1_000_000_000) {
-    return `${(value / 1_000_000_000).toFixed(2)}B`
-  } else if (value >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(2)}M`
-  } else if (value >= 1_000) {
-    return `${(value / 1_000).toFixed(2)}K`
-  }
-  return value.toLocaleString()
-}
 
 const formatNumber = (value: number): string => {
   return value.toLocaleString()

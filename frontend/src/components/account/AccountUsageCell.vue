@@ -458,7 +458,7 @@
           <UsageProgressBar
             v-if="grokFreeTokenBar"
             label="24h"
-            :title="t('admin.accounts.usageWindow.grokFreeQuota24hHint', { limit: formatCompactNumber(grokFreeTokenBar.limit) })"
+            :title="t('admin.accounts.usageWindow.grokFreeQuota24hHint', { limit: formatTokenCount(grokFreeTokenBar.limit) })"
             :utilization="grokFreeTokenBar.utilization"
             :window-stats="grokFreeQuotaUsage"
             :show-now-when-idle="true"
@@ -773,6 +773,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { ref, computed, onMounted, onBeforeUnmount, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
@@ -1776,7 +1777,7 @@ const formatKeyRequests = computed(() => {
 
 const formatKeyTokens = computed(() => {
   if (!props.todayStats) return ''
-  return formatCompactNumber(props.todayStats.tokens)
+  return formatTokenCount(props.todayStats.tokens)
 })
 
 const formatKeyCost = computed(() => {

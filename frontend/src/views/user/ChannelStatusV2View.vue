@@ -345,7 +345,7 @@
                   </td>
                   <td>
                     <span class="monitor-num">{{ formatCount(row.metrics.request_count) }}</span>
-                    <small class="monitor-sub-num">{{ t('channelMonitorV2.metrics.tokenCountValue', { value: formatCount(row.metrics.token_count) }) }}</small>
+                    <small class="monitor-sub-num">{{ formatTokenCount(row.metrics.token_count) }}</small>
                   </td>
                   <td>
                     <span class="monitor-num">{{ formatPercent(displayedSuccessRate(row.metrics)) }}</span>
@@ -391,6 +391,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { useI18n } from 'vue-i18n'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

@@ -30,7 +30,7 @@
         <span>
           {{ t('dashboard.overview.peakDay') }}
           <b v-if="!loading && summary.peakDay">
-            {{ formatDay(summary.peakDay) }} · {{ formatValue(summary.peakValue) }}
+            {{ formatDay(summary.peakDay) }} · {{ formatTokenCount(summary.peakValue) }}
           </b>
           <b v-else-if="!loading">--</b>
           <i v-else class="dashboard-activity-skeleton dashboard-activity-skeleton-inline" />
@@ -137,6 +137,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { use } from 'echarts/core'
@@ -150,7 +151,7 @@ import {
 import { CanvasRenderer } from 'echarts/renderers'
 import type { EChartsOption } from 'echarts'
 import VChart from 'vue-echarts'
-import { formatCompactNumber as formatValue } from '@/utils/format'
+import { formatCompactNumber } from '@/utils/format'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import Icon from '@/components/icons/Icon.vue'
 import {
@@ -246,9 +247,9 @@ const points = computed(() => new Map(props.data.map(p => [p.day, p])))
 const archiveDate = ref('')
 const selectedArchive = computed(() => points.value.get(archiveDate.value))
 const activityText = (p: DashboardCalendarPoint) => {
-  const count = t('dashboard.overview.requestCount', { count: formatValue(p.requests) })
+  const count = t('dashboard.overview.requestCount', { count: formatCompactNumber(p.requests) })
   if (p.missing && p.missing === p.requests) return count
-  return count + ' · ' + t('dashboard.overview.tokenUsage') + ' ' + formatValue(p.value)
+  return count + ' · ' + t('dashboard.overview.tokenUsage') + ' ' + formatTokenCount(p.value)
 }
 const selectDay = (day: string) => {
   if (points.value.get(day)?.archived) archiveDate.value = day
@@ -344,7 +345,7 @@ const weekBars = computed(() => {
     const value = weeklyTotals.value.get(day) ?? 0
     const tick = day.slice(5, 7) !== formatDayKey(cursor - 7 * DAY_IN_MS).slice(5, 7)
       ? day.slice(5, 7) : ''
-    bars.push({ day, tick, value, label: formatWeekRange(day) + ' · ' + value.toLocaleString() + ' Token' })
+    bars.push({ day, tick, value, label: formatWeekRange(day) + ' · ' + formatTokenCount(value) })
   }
   const max = Math.max(1, ...bars.map(bar => bar.value))
   return bars.map((bar, i) => ({ ...bar, right: i >= bars.length / 2, height: bar.value * 100 / max }))
@@ -387,19 +388,19 @@ const summaryMetrics = computed(() => [
   {
     key: 'daily',
     label: t('dashboard.overview.dailyToken'),
-    value: formatValue(summary.value.endDay),
+    value: formatTokenCount(summary.value.endDay),
     caption: formatDay(props.endDate)
   },
   {
     key: 'weekly',
     label: t('dashboard.overview.weeklyToken'),
-    value: formatValue(summary.value.currentWeek),
+    value: formatTokenCount(summary.value.currentWeek),
     caption: summary.value.weekRange
   },
   {
     key: 'cumulative',
     label: t('dashboard.overview.cumulativeToken'),
-    value: props.unknownTotal ? '--' : formatValue(props.totalTokens || 0),
+    value: props.unknownTotal ? '--' : formatTokenCount(props.totalTokens || 0),
     caption: props.usageScope || t('dashboard.overview.recordedUsage')
   }
 ])
@@ -484,7 +485,7 @@ const chartOption = computed<EChartsOption>(() => {
           ? t('dashboard.overview.cumulativeToken')
           : t('dashboard.overview.tokenUsage')
         const detail = record?.archived ? activityText(record) : record ? t('dashboard.dailyReport.open') : ''
-        return `${heading}<br>${label} <strong>${formatValue(Number(value))}</strong><br><span style="color:${text}">${detail}</span>`
+        return `${heading}<br>${label} <strong>${formatTokenCount(Number(value))}</strong><br><span style="color:${text}">${detail}</span>`
       },
       extraCssText: `border-radius: 8px; box-shadow: 0 10px 28px rgba(17, 24, 39, ${dark ? '0.24' : '0.10'});`
     },
@@ -682,7 +683,7 @@ onUnmounted(() => {
 .dashboard-token-summary > div {
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(94px, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(76px, 0.7fr) minmax(0, 1.3fr);
   align-items: center;
   gap: 16px;
 }
@@ -707,14 +708,13 @@ onUnmounted(() => {
 
 .dashboard-token-summary strong {
   max-width: 100%;
-  overflow: hidden;
+  text-align: end;
   color: var(--dashboard-text, #111318);
   font-size: 19px;
   font-variant-numeric: tabular-nums;
   font-weight: 650;
-  line-height: 23px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
+  white-space: normal;
 }
 
 .dashboard-token-summary dd small {

@@ -555,7 +555,7 @@
                 <span>{{ t('admin.users.last30d') }} {{ formatCompactNumber(getUsageSummary(row).requests_30d) }}</span>
               </div>
               <div class="flex flex-wrap gap-x-2">
-                <span :title="formatTokenCount(getUsageSummary(row).tokens_30d)">{{ t('admin.users.tokens30d') }} {{ formatCompactNumber(getUsageSummary(row).tokens_30d) }}</span>
+                <span :title="formatTokenCount(getUsageSummary(row).tokens_30d, 'exact')">{{ t('admin.users.tokens30d') }} {{ formatTokenCount(getUsageSummary(row).tokens_30d) }}</span>
                 <span>{{ t('admin.users.cost30d') }} {{ formatUsageCost(getUsageSummary(row).actual_cost_30d) }}</span>
               </div>
             </div>
@@ -907,7 +907,7 @@
                   </div>
                   <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-500 dark:text-dark-400">
                     <span>{{ formatRequestCount(pref.requests) }} {{ t('admin.users.requests') }}</span>
-                    <span>{{ formatTokenCount(pref.tokens) }} {{ t('admin.users.tokens') }}</span>
+                    <span>{{ formatTokenCount(pref.tokens) }}</span>
                     <span>{{ formatUsageCost(pref.actual_cost) }}</span>
                   </div>
                 </div>
@@ -1008,6 +1008,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
@@ -1466,9 +1467,6 @@ const getModelPreferences = (user: AdminUser): AdminUserModelPreference[] =>
 const formatRequestCount = (value: number | null | undefined): string =>
   formatNumber(value ?? 0)
 
-const formatTokenCount = (value: number | null | undefined): string =>
-  formatNumber(value ?? 0)
-
 const formatUsageCost = (value: number | null | undefined): string =>
   formatCurrency(value ?? 0)
 
@@ -1497,7 +1495,7 @@ const formatModelName = (model: string | null | undefined): string => {
 }
 
 const getModelPreferenceTitle = (pref: AdminUserModelPreference): string =>
-  `${formatModelName(pref.model)} · ${formatPercent(pref.share)} · ${formatRequestCount(pref.requests)} ${t('admin.users.requests')} · ${formatTokenCount(pref.tokens)} ${t('admin.users.tokens')} · ${formatUsageCost(pref.actual_cost)}`
+  `${formatModelName(pref.model)} · ${formatPercent(pref.share)} · ${formatRequestCount(pref.requests)} ${t('admin.users.requests')} · ${formatTokenCount(pref.tokens)} · ${formatUsageCost(pref.actual_cost)}`
 
 const formatDateTimeOrDash = (value: string | null | undefined): string =>
   value ? formatDateTime(value) : '-'

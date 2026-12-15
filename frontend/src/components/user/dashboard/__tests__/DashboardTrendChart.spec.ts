@@ -45,6 +45,26 @@ vi.mock('vue-echarts', async () => {
 })
 
 describe('DashboardTrendChart', () => {
+  it('labels token quantities on the axis and in tooltips without relabeling prices or rates', async () => {
+    const wrapper = mount(DashboardTrendChart, {
+      props: {
+        labels: ['00:00'],
+        series: [{ label: 'a', color: '#279e81', values: [1250] }],
+        unit: 'tokens'
+      }
+    })
+    const chart = () => wrapper.getComponent({ name: 'VChart' }).props('option')
+    const tick = (n: number) => chart().yAxis.axisLabel.formatter(n)
+    expect([0, 850, 1250, 999999, 3400000, 2800000000, 1e12].map(tick)).toEqual([
+      '0 Token', '850 Token', '1.25K Token', '1M Token', '3.4M Token', '2.8B Token', '1T Token'
+    ])
+    expect(chart().tooltip.formatter([{ value: 1250 }])).toContain('1.25K Token')
+    await wrapper.setProps({ unit: 'usd' })
+    expect(tick(12)).toBe('$12.00')
+    await wrapper.setProps({ unit: 'percent' })
+    expect(tick(12)).toBe('12%')
+  })
+
   it('rounds trend lines without averaging peaks or bridging gaps', () => {
     const wrapper = mount(DashboardTrendChart, {
       props: {
@@ -133,6 +153,7 @@ describe('DashboardTrendChart', () => {
       { axisValueLabel: '00:00', seriesName: 'gemini-2.5-pro', value: 40, marker: '' }
     ])
 
+    expect(output).toContain('90 Token')
     expect(output.indexOf('claude-sonnet')).toBeLessThan(output.indexOf('gemini-2.5-pro'))
     expect(output.indexOf('gemini-2.5-pro')).toBeLessThan(output.indexOf('gpt-5.6-sol'))
   })
@@ -157,7 +178,7 @@ describe('DashboardTrendChart', () => {
       return dispatchAction.mock.lastCall?.[0]
     }
     convertFromPixel.mockReturnValue(1)
-    expect(hover('model-a', 90).tooltip.formatter()).toContain('01:00<br/>model-a <strong>75.0%</strong>')
+    expect(hover('model-a', 90).tooltip.formatter()).toContain('01:00<br/>model-a <strong>75.0%</strong> · 15 Token')
     expect(convertFromPixel).toHaveBeenCalledWith({ xAxisIndex: 0 }, 120)
     expect(hover('model-<b>', 10).tooltip.formatter()).toContain('01:00<br/>model-&lt;b&gt; <strong>25.0%</strong>')
     chart.vm.$emit('mouseout')
