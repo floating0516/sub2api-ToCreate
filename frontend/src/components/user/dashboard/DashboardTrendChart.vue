@@ -38,7 +38,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 import type { EChartsOption, TooltipComponentFormatterCallbackParams } from 'echarts'
 import VChart from 'vue-echarts'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
-import { activityAxisColor } from '@/components/user/dashboard/dashboardActivityTheme'
+import { activityAxisColor, trendSmoothness } from '@/components/user/dashboard/dashboardActivityTheme'
 
 use([
   CanvasRenderer,
@@ -287,7 +287,7 @@ const chartOption = computed<EChartsOption>(() => {
       showSymbol: showSymbols,
       symbol: 'circle',
       symbolSize: 5,
-      smooth: false,
+      smooth: props.share || area ? false : trendSmoothness,
       smoothMonotone: 'x',
       connectNulls: false,
       clip: true,

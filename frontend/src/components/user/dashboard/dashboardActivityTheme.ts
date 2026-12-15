@@ -10,6 +10,7 @@ export const activityEmpty = '#f0eee6'
 export const activityEmptyDark = '#1f1e1d'
 export const activityAxisLight = '#5e5d59'
 export const activityAxisDark = '#b0aea5'
+export const trendSmoothness = 0.32
 
 export function activityAxisColor(dark: boolean): string {
   return dark ? activityAxisDark : activityAxisLight

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 
 import DashboardTrendChart from '../DashboardTrendChart.vue'
+import DashboardSparkline from '../DashboardSparkline.vue'
 
 vi.mock('vue-i18n', async () => {
   const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
@@ -44,6 +45,19 @@ vi.mock('vue-echarts', async () => {
 })
 
 describe('DashboardTrendChart', () => {
+  it('rounds trend lines without averaging peaks or bridging gaps', () => {
+    const wrapper = mount(DashboardTrendChart, {
+      props: {
+        labels: ['00:00', '01:00', '02:00', '03:00'],
+        series: [{ label: 'a', color: '#279e81', values: [0, 90, 0, 0] }]
+      }
+    })
+    const [line] = wrapper.getComponent({ name: 'VChart' }).props('option').series
+    expect(line).toMatchObject({ data: [0, 90, 0, 0], smoothMonotone: 'x', connectNulls: false })
+    expect(line.smooth).toBeGreaterThan(0)
+    expect(line.smooth).toBeLessThan(0.5)
+  })
+
   it('stacks tokens but compares billed and standard prices side by side', async () => {
     const wrapper = mount(DashboardTrendChart, {
       props: {
@@ -61,7 +75,7 @@ describe('DashboardTrendChart', () => {
     await wrapper.setProps({ unit: 'usd' })
     expect(chart().series[0].stack).toBeUndefined()
     await wrapper.setProps({ unit: 'tokens', variant: 'area' })
-    expect(chart().series[1]).toMatchObject({ type: 'line', stack: 'usage' })
+    expect(chart().series[1]).toMatchObject({ type: 'line', stack: 'usage', smooth: false })
     expect(chart().series[1].areaStyle).toBeDefined()
     await wrapper.setProps({ variant: 'trend' })
     expect(chart().series[1].stack).toBeUndefined()
@@ -135,6 +149,7 @@ describe('DashboardTrendChart', () => {
     const option = chart.props('option')
     expect(option.tooltip.triggerOn).toBe('none')
     expect(option.series[0].triggerEvent).toBe(true)
+    expect(option.series[0].smooth).toBe(false)
     expect(option.series[0].data).toEqual([null, 75])
 
     const hover = (seriesName: string, offsetY: number) => {
@@ -152,5 +167,17 @@ describe('DashboardTrendChart', () => {
     expect(hover('model-<b>', 10).tooltip.formatter()).toContain('100.0%')
     convertFromPixel.mockReturnValue(0)
     expect(hover('model-<b>', 10)).toEqual({ type: 'hideTip' })
+  })
+})
+
+describe('DashboardSparkline', () => {
+  it('keeps peaks at the measured positions and flat samples level', async () => {
+    const wrapper = mount(DashboardSparkline, { props: { values: [0, 90, 0] } })
+    const path = () => wrapper.get('path').attributes('d')
+    expect(path()).toMatch(/^M2,24\.0 C[^C]+ 42\.00,4\.0 C[^C]+ 82\.00,24\.0$/)
+    for (const values of [[], [5], [5, 5, 5]]) {
+      await wrapper.setProps({ values })
+      expect(path()).toBe('M2,14 H82')
+    }
   })
 })
