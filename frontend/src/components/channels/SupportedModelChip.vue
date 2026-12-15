@@ -189,6 +189,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PricingRow from './PricingRow.vue'
@@ -273,6 +274,9 @@ const billingModeLabel = computed(() => {
 })
 
 function formatRange(min: number, max: number | null): string {
+  if (props.model.pricing?.billing_mode === BILLING_MODE_TOKEN) {
+    return max == null ? `>${formatTokenCount(min, 'exact')}` : `(${min.toLocaleString('en-US')}, ${max.toLocaleString('en-US')}] Token`
+  }
   const maxLabel = max == null ? '∞' : String(max)
   return `(${min}, ${maxLabel}]`
 }

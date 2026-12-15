@@ -131,7 +131,7 @@
                   :key="idx"
                   class="whitespace-nowrap text-xs leading-5"
                 >
-                  <span class="mr-1 font-sans font-normal text-gray-400 dark:text-dark-500" :title="tierHint(m)">{{ tierLabel(iv) }}</span>
+                  <span class="mr-1 font-sans font-normal text-gray-400 dark:text-dark-500" :title="tierHint(m)">{{ tierLabel(iv, true) }}</span>
                   {{ paidPerMillion(iv.input_price, period) }}
                 </div>
               </template>
@@ -235,7 +235,7 @@
                 :key="idx"
                 class="whitespace-nowrap leading-5"
               >
-                <span class="mr-1 font-sans text-gray-400 dark:text-dark-500" :title="t('modelPlaza.table.tierHint')">{{ tierLabel(iv) }}</span>
+                <span class="mr-1 font-sans text-gray-400 dark:text-dark-500" :title="t('modelPlaza.table.tierHint')">{{ tierLabel(iv, billingMode(m) === BILLING_MODE_TOKEN) }}</span>
                 {{ official(iv.input_price) }}
               </div>
             </template>
@@ -329,6 +329,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
@@ -567,13 +568,15 @@ function requestIntervals(m: PlazaModel): UserPricingInterval[] {
  * 档位标签:优先后端/管理员给出的 tier_label,否则按区间生成统一形态——
  * 有上限为「≤上限」,末档为「>下限」;档位升序排列,相邻的 ≤100K / ≤200K 即表示 (100K,200K]。
  */
-function tierLabel(iv: UserPricingInterval): string {
+function tierLabel(iv: UserPricingInterval, isTokenTier = false): string {
   if (iv.tier_label) return iv.tier_label
   const { min_tokens: min, max_tokens: max } = iv
-  return max == null ? `>${formatTokenCount(min)}` : `≤${formatTokenCount(max)}`
+  const limit = max ?? min
+  const label = isTokenTier ? formatTokenCount(limit) : formatTierLimit(limit)
+  return max == null ? `>${label}` : `≤${label}`
 }
 
-function formatTokenCount(n: number): string {
+function formatTierLimit(n: number): string {
   if (n >= 1_000_000) return `${trimZero(n / 1_000_000)}M`
   if (n >= 1_000) return `${trimZero(n / 1_000)}K`
   return String(n)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatTokenCount } from '@/utils/tokenCount'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Select from '@/components/common/Select.vue'
@@ -509,7 +510,7 @@ const metrics = computed(() => {
   if (!ov) return []
   const requests = {
     label: t('admin.ops.totalRequests'), help: 'totalRequests', value: compact(ov.request_count_total),
-    note: compact(ov.token_consumed) + ' Token', exact: ov.request_count_total?.toLocaleString() + ' / ' + ov.token_consumed?.toLocaleString() + ' Token',
+    note: formatTokenCount(ov.token_consumed), exact: ov.request_count_total?.toLocaleString() + ' / ' + formatTokenCount(ov.token_consumed, 'exact'),
     action: () => openDetails()
   }
   const sla = {
